@@ -1,3 +1,7 @@
+import {setAutoStart,restartLocalService,requestCertificateTrust} from './lib/startup.mjs';
+import {createWorkflowStore,createWorkflowJobs} from './lib/workflows.mjs';
+import {chooseFiles,createExportJobs} from './lib/file-dialog.mjs';
+import {runPdfAction,PDF_ACTIONS} from './lib/pdf-actions.mjs';
 import {openDocument} from './lib/open-document.mjs';
 import {saveNew} from './lib/print-tools.mjs';
 import {createTemplateLibrary} from './lib/template-library.mjs';
@@ -29,7 +33,7 @@ import { planRename, applyRename, undoRename } from './lib/rename-files.mjs';
 import { convertParagraphs as jaStyleConvert } from './lib/ja-style.mjs';
 import { createMaskVault, exportRecordCsv, scanModules, maskModules, restoreModules } from './lib/masking.mjs';
 import { createPostalStore } from './lib/postal-jp.mjs';
-import {createSettingsStore,outputDirectory} from './lib/settings.mjs';
+import {validateSettings,createSettingsStore,outputDirectory} from './lib/settings.mjs';
 import {systemPaths,launchWps,wpsEnvironment,proxySettings,officeEnvironment} from './lib/windows.mjs';
 import {saveModuleToDesktop} from './lib/module-export.mjs';
 import {startOfficeServer} from './lib/office-server.mjs';
@@ -51,7 +55,7 @@ export async function collectDiagnostics({version=VERSION,settingsState,cardsCou
     settings:{language:s.ui?.language,hiddenCount:(s.hiddenIds||[]).length,cardLimit:s.cards?.limit,backupDirectoryConfigured:!!s.backups?.directory,autoOpenWps:!!s.launch?.autoOpenWps},
     cards:{count:cardsCount},wps:environmentSummary(environment),office:officeSummary(office),proxy:proxySummary(proxy),addins:hostSummary(hosts),recentFiles:recentFiles.map(x=>({at:x.at,status:x.status})),serviceErrors:errorLog,serviceLog});
 }
-export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model = MODEL, fetchImpl = fetch, aiEnabled = false, studioDir=null, openPresentation=openStudioFile, cardsFile=null, pasteBarFile=null, clipboardWatcher=watchClipboard, clipboardReader=readClipboardText, backupDir=path.join(os.homedir(),'Documents','办公工具箱备份'),outputHome=os.homedir(),settingsFile=null,pathsProvider=systemPaths,launchProgram=launchWps,environmentProvider=wpsEnvironment,proxyProvider=proxySettings,officeProvider=officeEnvironment,aiFile=path.join(ROOT,'generated','ai.json'),aiFetch=fetch,aiSecrets=null,privacyPluginDir=path.join(ROOT,'plugins'),docToolsOptions={},maskFile=path.join(ROOT,'generated','masking.json'),maskSecrets=null,postalFile=path.join(ROOT,'generated','postal-jp.json.gz'),postalOptions={} } = {}) {
+export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model = MODEL, fetchImpl = fetch, aiEnabled = false, studioDir=null, openPresentation=openStudioFile, cardsFile=null, pasteBarFile=null, clipboardWatcher=watchClipboard, clipboardReader=readClipboardText, backupDir=path.join(os.homedir(),'Documents','办公工具箱备份'),outputHome=os.homedir(),settingsFile=null,pathsProvider=systemPaths,launchProgram=launchWps,environmentProvider=wpsEnvironment,proxyProvider=proxySettings,officeProvider=officeEnvironment,aiFile=path.join(ROOT,'generated','ai.json'),aiFetch=fetch,aiSecrets=null,privacyPluginDir=path.join(ROOT,'plugins'),docToolsOptions={},maskFile=path.join(ROOT,'generated','masking.json'),maskSecrets=null,postalFile=path.join(ROOT,'generated','postal-jp.json.gz'),postalOptions={},startupSetter=enabled=>setAutoStart(ROOT,enabled),serviceRestarter=()=>restartLocalService(ROOT) } = {}) {
   // 客户自己的 AI 服务（OpenAI 兼容接口）；密钥只在本机文件里，接口只返回打码后的提示。
   // 数据脱敏的词表和对照表（2026-11-25）。词表设了“发给 AI 前也隐藏”时，AI 的隐私保护一起用。
   const maskVault=createMaskVault(maskFile,maskSecrets?{secrets:maskSecrets}:{});
@@ -68,6 +72,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
   const pasteBar=createPasteBar(pasteBarFile);let clipWatch=null,clipSkipped=0;
   function syncClipboardWatch(s){const want=!!(s&&s.pasteBar&&s.pasteBar.watch);if(want&&!clipWatch){clipWatch=clipboardWatcher?clipboardWatcher(text=>{if(sensitiveReason(text)){clipSkipped++;return;}pasteBar.add(text,'clipboard','clipboard').then(item=>autoMask('paste',item)).catch(()=>{});}):null;}else if(!want&&clipWatch){clipWatch.stop();clipWatch=null;}}
   settings.get().then(s=>syncClipboardWatch(s.settings),()=>{});
+  const exportJobs=createExportJobs();const workflows=createWorkflowStore(cardsFile?path.join(path.dirname(cardsFile),'workflows.json'):null),workflowJobs=createWorkflowJobs(workflows);
   const token = randomBytes(24).toString('hex');
   const mcp=createMcpBridge(),mcpConfig=createMcpConfig({root:ROOT});
   const mcpMasker=createMcpMasker({vault:maskVault,execute:input=>mcp.execute(input),getLanguage:async()=>{
@@ -100,12 +105,12 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
     const url = new URL(req.url, `http://${expectedHost}`);
     try {
       if(url.pathname==='/api/library'){
-        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败。'});
+        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败。'});
         if(req.method!=='POST')return json(res,405,{error:'只接受 POST。'});let size=0,chunks=[];for await(const c of req){size+=c.length;if(size>100000)return json(res,413,{error:'内容过大。'});chunks.push(c);}try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(input.action==='list')return json(res,200,{items:await templates.list()});if(docBusy)return json(res,409,{error:'上一个文件还在处理，请稍等。'});docBusy=true;try{return json(res,200,await templates.run(input));}finally{docBusy=false;}}catch(e){return json(res,422,{error:e.message});}
       }
       if(url.pathname.startsWith('/api/mcp/')){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败。'});
         if(req.method!=='POST')return json(res,405,{error:'只接受 POST。'});
         let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>300000)return json(res,413,{error:'请求过大。'});chunks.push(chunk);}
         try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}'),action=url.pathname.slice('/api/mcp/'.length);
@@ -121,7 +126,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       const linked=url.pathname.match(/^\/api\/modules\/([A-Za-z0-9_-]{1,80})\/(refresh|links)(?:\/([a-f0-9]{20}))?$/);
       if(linked){
-        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接已过期，请重新打开工具箱。'});
+        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开工具箱。'});
         try{
           if(req.method==='DELETE'&&linked[2]==='links'&&linked[3]){await cards.detach(linked[1],linked[3]);return json(res,200,{ok:true});}
           if(req.method!=='POST')return json(res,405,{error:'不支持此操作。'});
@@ -133,12 +138,12 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       const desktopModule=url.pathname.match(/^\/api\/modules\/([A-Za-z0-9_-]{1,80})\/desktop$/);
       if(desktopModule){
-        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接已过期，请重新打开页面。'});
+        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
         if(req.method!=='POST')return json(res,405,{error:'请点击“保存到桌面”。'});
         try{const card=(await cards.list()).find(c=>c.id===desktopModule[1]);if(!card)return json(res,404,{error:'这个模块已不存在，请刷新模块栏。'});const preferences=(await settings.get()).settings,paths=await pathsProvider();return json(res,200,await saveModuleToDesktop(card,preferences.export[card.sourceHost]||'docx',paths.desktop));}catch(e){return json(res,422,{error:e.message});}
       }
-      if(['/api/settings','/api/settings/migrate','/api/startup','/api/features','/api/launch-wps','/api/cards/export','/api/cards/import','/api/environment','/api/host-info','/api/diagnostics','/api/updates'].includes(url.pathname)){
-        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接已过期，请重新打开页面。'});
+      if(['/api/settings','/api/settings/migrate','/api/startup','/api/service/restart','/api/office/trust','/api/features','/api/launch-wps','/api/cards/export','/api/cards/import','/api/environment','/api/host-info','/api/diagnostics','/api/updates'].includes(url.pathname)){
+        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
         if(req.method==='GET'){
           if(url.pathname==='/api/settings')return json(res,200,await settings.get());
           if(url.pathname==='/api/environment'){let env={installs:[],registration:{found:false,hosts:{wps:false,et:false,wpp:false},file:''}};try{env=await environmentProvider();}catch{}let proxy=null,office=null;try{proxy=await proxyProvider();}catch{}try{office=await officeProvider();}catch{}return json(res,200,{...env,proxy,office,hosts:hostInfo,office:await officeProvider().catch(()=>null),recentFiles});}
@@ -161,7 +166,9 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
         const chunks=[];let size=0;for await(const part of req){size+=part.length;if(size>(url.pathname==='/api/cards/import'?8*1024*1024:30000))return json(res,413,{error:'提交内容过长。'});chunks.push(part);}let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'提交内容格式不正确。'});}
         try{
-          if(url.pathname==='/api/settings'){if(input.patch?.cards?.limit<(await cards.list()).length)throw Error('上限不能少于当前已有卡片数量。请先导出或手动删除不需要的卡片。');const saved=await settings.update(input.patch,input.expectedRevision);syncClipboardWatch(saved.settings);return json(res,200,saved);}
+          if(url.pathname==='/api/office/trust')return json(res,200,await requestCertificateTrust(ROOT));
+          if(url.pathname==='/api/service/restart')return json(res,200,await serviceRestarter());
+          if(url.pathname==='/api/settings'){const prior=await settings.get();if(input.patch?.launch?.autoStart!==undefined&&input.patch.launch.autoStart!==prior.settings.launch.autoStart){validateSettings(input.patch,prior.settings);if(input.expectedRevision!==undefined&&input.expectedRevision!==prior.revision)return json(res,409,{error:'设置已在另一窗口修改，请重新读取。'});await startupSetter(input.patch.launch.autoStart);}if(input.patch?.cards?.limit<(await cards.list()).length)throw Error('上限不能少于当前已有卡片数量。请先导出或手动删除不需要的卡片。');const saved=await settings.update(input.patch,input.expectedRevision);syncClipboardWatch(saved.settings);return json(res,200,saved);}
           if(url.pathname==='/api/settings/migrate')return json(res,200,await settings.migrate(input));
           if(url.pathname==='/api/cards/import')return json(res,200,await cards.merge(input.cards));
           if(url.pathname==='/api/host-info'){const host=input.host;if(!['wps','et','wpp'].includes(host))throw Error('来源应用无效。');const text=v=>typeof v==='string'?v.slice(0,80):'';const caps={};for(const [k,v] of Object.entries(input.caps||{}).slice(0,20))if(/^[a-zA-Z]{1,30}$/.test(k))caps[k]=v===true?true:v===false?false:null;const page=['main','pane','settings'].includes(input.page)?input.page:'main',prev=hostInfo[host]||{},pages={...(prev.pages||{})};pages[page]={lang:text(input.ui&&input.ui.lang),pref:text(input.ui&&input.ui.pref),probe:typeof (input.ui&&input.ui.probe)==='string'?input.ui.probe.slice(0,200):'',errors:(Array.isArray(input.errors)?input.errors:[]).slice(-5).map(e=>String(e).slice(0,200)),at:Date.now()};hostInfo[host]={version:text(input.version)||prev.version||'',build:text(input.build)||prev.build||'',name:text(input.name)||prev.name||'',language:text(input.language)||prev.language||'',caps:Object.keys(caps).length?caps:prev.caps||{},pages,at:Date.now()};return json(res,200,{ok:true});}
@@ -172,7 +179,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       if(req.method==='GET'&&url.pathname==='/api/ai/config'){const v=await aiStore.publicView(),i=await guard.info();return json(res,200,{...v,privacy:{mode:i.mode,apiVersion:i.apiVersion,plugins:i.plugins,failed:i.failed.map(f=>({file:f.file,error:f.error}))}});}
       if(req.method==='POST'&&['/api/ai/config','/api/ai/test','/api/ai/models','/api/ai/ppt-outline','/api/ai/translate','/api/ai/formula','/api/ai/write','/api/ai/chat','/api/ai/plugins/reload'].includes(url.pathname)){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接已过期，请刷新页面后重试。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请刷新页面后重试。'});
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
         let chunks=[],size=0;const cap=url.pathname==='/api/ai/chat'?160000:80000;for await(const chunk of req){size+=chunk.length;if(size>cap)return json(res,413,{error:'内容过长，请缩短后重试。'});chunks.push(chunk);}
         let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}');}catch{return json(res,400,{error:'请求格式不对。'});}
@@ -219,7 +226,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if(req.method==='POST'&&['/api/studio/preview','/api/studio/export','/api/studio/open'].includes(url.pathname)){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接已过期，请重新尝试。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新尝试。'});
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>14*1024*1024)return json(res,413,{error:"大纲或图片过大，请压缩图片或分批制作。"});chunks.push(chunk);}
         try{
@@ -238,7 +245,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       // Microsoft Office 版导出 PDF：侧栏用 Office 接口生成 PDF 内容后交给本服务，保存到备份文件夹（新文件名，不覆盖任何文件）。
       if (url.pathname === '/api/save-pdf' && req.method === 'POST') {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>110*1024*1024)return json(res,413,{error:'PDF 超过 80 MB，请在 Office 里用「另存为 PDF」。'});chunks.push(chunk);}
         try{
@@ -252,15 +259,36 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           return json(res,200,{path:target});
         }catch(e){return json(res,422,{error:e.message});}
       }
+      if(url.pathname==='/api/workflows'&&req.method==='POST'){
+        const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败。'});
+        let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)return json(res,413,{error:'流程内容太大。'});chunks.push(chunk);}try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
+        if(input.action==='list')result={workflows:await workflows.list()};
+        else if(input.action==='save')result={workflow:await workflows.save(input.workflow)};
+        else if(input.action==='delete')result=await workflows.remove(input.id);
+        else if(input.action==='import'){let data=input.data;if(input.path){const p=String(input.path);if(!path.isAbsolute(p)||path.extname(p).toLowerCase()!=='.json')throw Error('请选择流程 JSON 文件。');if((await fs.stat(p)).size>500000)throw Error('流程文件太大。');data=await fs.readFile(p,'utf8');}result={workflow:await workflows.import(data)};}
+        else if(input.action==='export')result=await workflows.export(input.id,await outputDir());
+        else if(input.action==='history')result={history:await workflows.history()};
+        else if(input.action==='files')result=await workflowJobs.files(input.folder,input.host);
+        else if(input.action==='prepare')result=await workflowJobs.prepare(input.workflow,input.paths,await outputDir());
+        else if(input.action==='step')result=await workflowJobs.step(input.id,input.step,input.paths,input.options||{});
+        else if(input.action==='export-target')result=await workflowJobs.exportTarget(input.id,input.path);
+        else if(input.action==='finish')result=await workflowJobs.finish(input.id,input.paths,input.log,input.stopped);
+        else return json(res,404,{error:'没有这个流程操作。'});return json(res,200,result);
+        }catch(e){return json(res,422,{error:e.message});}
+      }
       if (url.pathname.startsWith('/api/tools/') && req.method === 'POST') {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
-        const name=url.pathname.slice('/api/tools/'.length);if(!['ocr','pdf-to-word','extract-images','compress-images','history','reveal','auto-backup','exists','mail-merge','pdf','codes','stitch','rename','ja-style','mask','postal'].includes(name))return json(res,404,{error:'没有这个功能。'});
+        const name=url.pathname.slice('/api/tools/'.length);if(!['ocr','pdf-to-word','extract-images','compress-images','history','reveal','auto-backup','exists','mail-merge','pdf','codes','stitch','rename','ja-style','mask','postal','file-dialog','export-prepare','export-cleanup','open-result'].includes(name))return json(res,404,{error:'没有这个功能。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>120*1024*1024)return json(res,413,{error:'文件太大了（上传最多约 80 MB）。'});chunks.push(chunk);}
         let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'提交内容格式不正确。'});}
         const backupDir=(await settings.get()).settings.backups.directory;
         try{
+          if(name==='file-dialog')return json(res,200,await chooseFiles({folder:!!input.folder}));
+          if(name==='export-prepare')return json(res,200,await exportJobs.prepare(input.paths,await outputDir()));
+          if(name==='export-cleanup')return json(res,200,await exportJobs.cleanup(String(input.id||'')));
+          if(name==='open-result'){const p=String(input.path||'');if(!path.isAbsolute(p)||!(/\.(pdf|png|jpe?g|txt|json|docx?|xlsx?|pptx?)$/i.test(p)))throw Error('请选择生成的文档或图片。');await openDocument(p);return json(res,200,{ok:true});}
           if(name==='history')return json(res,200,await docTools.history(input,backupDir));
           // 按名单批量生成：preview 只读名单和模板，返回列名对照；正式生成放到“生成文件”文件夹。
           if(name==='mail-merge'){const template=String(input.template||''),list=String(input.list||'');if(!path.isAbsolute(template)||!path.isAbsolute(list))throw Error('请先保存模板文档，并选择名单文件。');
@@ -269,15 +297,10 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
             if(input.open&&result.path)await openDocument(result.path,{prefer:'wps'}).catch(()=>{});else if(input.open&&result.folder)await docTools.reveal({path:result.folder}).catch(()=>{});
             return json(res,200,result);}
           // PDF 工具：合并、提取 / 删除页、拆分、图片转 PDF、PDF 转图片。结果放进“生成文件”文件夹，原文件不改；open 时在文件夹里选中结果。
-          if(name==='pdf'){const act=String(input.action||''),paths=[].concat(input.paths||[]).map(String).slice(0,300),one=String(input.path||'');let result;
-            if(act==='info')return json(res,200,await pdfInfo({path:one}));
-            const dir=await outputDir();
-            if(act==='merge')result=await mergePdfs({paths,outputDir:dir});else if(act==='pick')result=await pickPages({path:one,pages:String(input.pages||''),mode:input.mode==='remove'?'remove':'keep',outputDir:dir});
-            else if(act==='split')result=await splitPdf({path:one,every:input.every,ranges:String(input.ranges||''),outputDir:dir});else if(act==='images-to-pdf')result=await imagesToPdf({paths,size:input.size==='fit'?'fit':'A4',outputDir:dir});
-            else if(act==='to-images'){if(docBusy)return json(res,409,{error:'上一个转换还没完成，请稍等。'});docBusy=true;try{result=await pdfToImages({path:one,pages:String(input.pages||''),dpi:input.dpi,outputDir:dir});}finally{docBusy=false;}}
-            else return json(res,404,{error:'没有这个功能。'});
-            if(input.open)await docTools.reveal({path:result.path||result.folder}).catch(()=>{});return json(res,200,result);}
-          // 2026-11-24：批量二维码 / 条形码、PPT 拼长图、批量重命名。结果都放进“生成文件”文件夹，原文件不改（重命名除外，会留记录可改回）。
+          if(name==='pdf'){
+            if(!PDF_ACTIONS.includes(input.action))return json(res,404,{error:'没有这个功能。'});
+            if(docBusy)return json(res,409,{error:'上一个转换还没完成，请稍等。'});
+            docBusy=true;try{const result=await runPdfAction({...input,outputDir:await outputDir()});if(input.open&&(result.path||result.folder))await docTools.reveal({path:result.path||result.folder}).catch(()=>{});return json(res,200,result);}finally{docBusy=false;}}          // 2026-11-24：批量二维码 / 条形码、PPT 拼长图、批量重命名。结果都放进“生成文件”文件夹，原文件不改（重命名除外，会留记录可改回）。
           if(name==='codes'){const result=await makeCodes({items:input.items,kind:input.kind==='barcode'?'barcode':'qr',outputDir:await outputDir()});if(input.base64){if(result.files.length>200)throw Error('Office 版一次最多 200 个。');result.data=await Promise.all(result.files.map(f=>f?fs.readFile(f).then(b=>b.toString('base64')):''));}return json(res,200,result);}
           if(name==='stitch'){const paths=[].concat(input.paths||[]).map(String),first=paths[0]||'';if(!path.isAbsolute(first))throw Error('图片位置无效。');const out=path.join(path.dirname(first),String(input.name||'长图').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,60)+'.png');const result=await stitchVertical({paths,output:out});if(input.open)await docTools.reveal({path:result.path}).catch(()=>{});return json(res,200,result);}
           if(name==='rename'){const logDir=path.join(await outputDir(),'重命名记录'),act=String(input.action||'preview');
@@ -339,7 +362,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if (url.pathname === '/api/backup' && req.method === 'POST') {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>8000)return json(res,413,{error:'请求过大。'});chunks.push(chunk);}
         try{
@@ -361,7 +384,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if (/^\/api\/pastebar(\/(pin|clipboard))?$/.test(url.pathname) && ['GET','POST','DELETE'].includes(req.method)) {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         const state=async()=>({items:await pasteBar.list(),watching:!!clipWatch,skipped:clipSkipped});
         try{
           if(req.method==='GET')return json(res,200,await state());
@@ -376,7 +399,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if (url.pathname === '/api/cards' && ['GET','POST','DELETE'].includes(req.method)) {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         if(req.method==='GET')return json(res,200,{cards:(await cards.list()).map(visibleCard)});
         if(req.method==='DELETE'){const id=url.searchParams.get('id');if(id){if(!await cards.remove(id))return json(res,404,{error:'这张卡片已经不存在了。'});}else await cards.clear();return json(res,200,{ok:true});}
         if(!/^application\/json\b/i.test(req.headers['content-type']||''))return json(res,415,{error:'需要 JSON 请求。'});
@@ -385,7 +408,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if (url.pathname === '/api/local-transfer' && ['GET','POST','DELETE'].includes(req.method)) {
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);
-        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{error:'本机连接校验失败，请重新打开工具箱。'});
+        if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败，请重新打开工具箱。'});
         if(req.method==='DELETE'){transfer=null;return json(res,200,{ok:true});}
         if(req.method==='GET'){if(!transfer||Date.now()-transfer.created>1800000){transfer=null;return json(res,404,{error:'中转区为空或已过期，请先在来源文档中点击“选区放入中转区”。'});}return json(res,200,{block:transfer.block,sourceHost:transfer.sourceHost});}
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>80000)return json(res,413,{error:'中转内容过长，请缩小选区。'});chunks.push(chunk);}
@@ -413,7 +436,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         if(!aiEnabled)return json(res,200,{app:'wps-ai-coach',product:'办公工具箱',version:VERSION,localTools:true,aiEnabled:false});
         let installed = false, engine = false;
         try { const response = await fetchImpl(`${ollamaUrl}/api/tags`, { signal: AbortSignal.timeout(2500) }); const data = await response.json(); engine = response.ok; installed = (data.models || []).some(m => m.name === model || m.model === model); } catch {}
-        return json(res, 200, { app: 'wps-ai-coach', version: '0.2.0', model, engine, installed, busy });
+        return json(res, 200, { app: 'wps-ai-coach', version: VERSION, model, engine, installed, busy });
       }
       if (req.method === 'POST' && url.pathname === '/api/ask') {
         if(!aiEnabled)return json(res,410,{error:'当前版本为本地办公插件，未启用 AI。'});

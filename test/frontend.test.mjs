@@ -35,27 +35,15 @@ test('完成提示请求前置；切换工作簿和语言清理旧状态；侧�
  assert.equal(app.StatusBar,false);assert.equal(app.panes.at(-1).title,'JA:办公工具箱');assert.equal(app.panes[0].deleted,true);
 });
 
-test('表格功能区常用三项只显示一份，后部入口仍可见',()=>{
- const w=openWorld({host:'et'});
- for(const id of ['spotlight','sheetCheck','formulaOpen']){assert.equal(w.ribbon.GetVisible({Id:id}),false);assert.equal(w.ribbon.GetVisible({Id:'ce_'+id}),true);}
- for(const id of ['dateMenu','officeMenu','printMenu'])assert.equal(w.ribbon.GetVisible({Id:id}),true);
+test('功能区按程序展示整理组，PDF 与流程独立，菜单不重复',()=>{
+ const w=openWorld({host:'et'});for(const id of ['spotlight','sheetCheck','formulaOpen'])assert.equal(w.ribbon.GetVisible({Id:id}),true);
  assert.equal(w.ribbon.GetVisible({Id:'sheetCompactGroup'}),true);
+ const word=openWorld({host:'wps'});assert.equal(word.ribbon.GetVisible({Id:'sheetCompactGroup'}),false);
+ for(const id of ['deleteBlankPages','bodyFormat','docGroup'])assert.equal(word.ribbon.GetVisible({Id:id}),true);
+ assert.equal(word.ribbon.GetVisible({Id:'officialFormatCn'}),true);assert.equal(word.ribbon.GetVisible({Id:'businessFormatJa'}),false);
  const xml=fs.readFileSync(new URL('../public/ribbon.xml',import.meta.url),'utf8');
- for(const id of ['sheetGroup','sheetPlusGroup','sheetDataGroup'])assert.match(xml,new RegExp('<menu id="'+id+'"'));
  const ids=[...xml.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
- assert.doesNotMatch(xml,/<button[^>]*id="ce_[^"]+"[^>]*size="large"/);
- for(const id of ['officeGroup','printGroup'])assert.ok(xml.indexOf('id="'+id+'"')<xml.indexOf('id="fileGroup"'));
-});
-
-test('文字功能区：常用组已有的按钮后面不重复，公文 / 日文商务各显示一份，文字排版收成一个菜单',()=>{
- const w=openWorld({host:'wps'});
- for(const id of ['deleteBlankPages','proofCheck','jaStyle','bodyFormat']){assert.equal(w.ribbon.GetVisible({Id:id}),false,id);assert.equal(w.ribbon.GetVisible({Id:'cw_'+id}),true,'cw_'+id);}
- assert.equal(w.ribbon.GetVisible({Id:'officialFormatCn'}),false);assert.equal(w.ribbon.GetVisible({Id:'cw_officialFormatCn'}),true);
- assert.equal(w.ribbon.GetVisible({Id:'businessFormatJa'}),true);assert.equal(w.ribbon.GetVisible({Id:'cw_businessFormatJa'}),false);
- for(const id of ['wordGroup','docGroup','dataMask','macroCheck','heading1','toc'])assert.equal(w.ribbon.GetVisible({Id:id}),true,id);
- const xml=fs.readFileSync(new URL('../public/ribbon.xml',import.meta.url),'utf8');
- assert.doesNotMatch(xml,/<group id="wordGroup"/);assert.match(xml,/<group id="docGroup"[^>]*><menu id="wordGroup"[^>]*size="large"/);
- const ids=[...xml.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
+ for(const id of ['pdfFlowGroup','sheetDataGroup','dataSafetyGroup'])assert.ok(xml.includes('<group id="'+id+'"'));
 });
 
 test('完成提示窗自己画边框和顶部色条（WPS 小窗口没有边框，白底压在白文档上像透明）',()=>{

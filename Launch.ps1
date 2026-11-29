@@ -1,10 +1,10 @@
-﻿param([switch]$NoOpen)
+﻿param([switch]$NoOpen, [switch]$RestartOwned, [ValidateSet('start','pdf')][string]$Page='start', [string]$PdfQuery='')
 $ErrorActionPreference = 'Stop'
 $appDirectory = Split-Path -Parent $MyInvocation.MyCommand.Path
 # 报错提示的语言：设置里选的界面语言 > 日文版安装包 > Windows 显示语言
 function Get-ToolboxLanguage {
   try {
-    $saved = (Get-Content -LiteralPath (Join-Path $appDirectory 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).ui.language
+    $saved = (Get-Content -LiteralPath (Join-Path $appDirectory 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
     if ($saved -eq 'ja' -or $saved -eq 'zh') { return $saved }
   } catch {}
   try { if ((Get-Content -LiteralPath (Join-Path $appDirectory 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return 'ja' } } catch {}
@@ -18,7 +18,7 @@ $texts = @{
   old      = @('本地服务版本较旧，请从已安装目录启动办公工具箱。', 'ローカルサービスのバージョンが古いです。インストール先のフォルダーから オフィスツールボックスを起動してください。')
   restart  = @('正在重新启动本应用的旧服务。', '古いサービスを再起動しています。')
   failed   = @('服务未能启动：', 'サービスを起動できませんでした：')
-  slow     = @('服务启动比平时慢，请稍等几秒后再双击桌面上的“Office Toolbox”图标。', 'サービスの起動に時間がかかっています。数秒待ってから、デスクトップの「Office Toolbox」アイコンをもう一度ダブルクリックしてください。')
+  slow     = @('两分钟内服务没有就绪。请检查安装文件是否被安全软件隔离，并查看安装目录的 service-error.log。', '2 分以内に起動しませんでした。セキュリティソフトの隔離とインストール先の service-error.log を確認してください。')
   wps      = @('启动页已打开，自动打开 WPS 未完成，请在页面点击“开始”。', 'スタートページを開きましたが、WPS を自動で開けませんでした。ページの「開始」をクリックしてください。')
   title    = @('办公工具箱', 'オフィスツールボックス')
 }
@@ -26,6 +26,12 @@ function T([string]$key) { if ($isJa) { return $texts[$key][1] } return $texts[$
 try {
   $nodeRuntime = Join-Path $appDirectory 'runtime\node.exe'
   if (-not (Test-Path -LiteralPath $nodeRuntime)) { throw (T 'missing') }
+  if ($PdfQuery -and ($Page -ne 'pdf' -or $PdfQuery -notmatch '^\?')) { throw 'Invalid PDF URL' }
+  $installedVersion = (Get-Content -LiteralPath (Join-Path $appDirectory 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
+  if ($RestartOwned) {
+    $serverPath = Join-Path $appDirectory 'server.mjs'
+    Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $nodeRuntime -and $_.CommandLine -and $_.CommandLine.Contains('"'+$serverPath+'"') } | ForEach-Object { Stop-Process -Id $_.ProcessId -ErrorAction Stop }
+  }
   $serviceReady = $false
   try {
     $health = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/health' -TimeoutSec 6
@@ -42,15 +48,20 @@ try {
   } catch {}
   if (-not $serviceReady) {
     $service = Start-Process -FilePath $nodeRuntime -ArgumentList ('"' + (Join-Path $appDirectory 'server.mjs') + '"') -WorkingDirectory $appDirectory -WindowStyle Hidden -RedirectStandardOutput (Join-Path $appDirectory 'service.log') -RedirectStandardError (Join-Path $appDirectory 'service-error.log') -PassThru
-    # 重启电脑后第一次启动会慢很多（系统和杀毒软件会先检查运行组件），最多等 45 秒；服务进程提前退出就不再空等。
-    for ($attempt = 0; $attempt -lt 90; $attempt++) {
+    # Wait by elapsed time, including health-request timeouts; no second double-click.
+    $waiting = $null
+    if (-not $NoOpen) { Add-Type -AssemblyName System.Windows.Forms; $waiting=New-Object System.Windows.Forms.Form; $waiting.Text=T 'title'; $waiting.Width=460; $waiting.Height=130; $waiting.StartPosition='CenterScreen'; $label=New-Object System.Windows.Forms.Label; $label.Dock='Fill'; $label.Text=$(if($isJa){'起動しています。ログイン後の初回は時間がかかる場合があります。'}else{'正在启动，开机后第一次会慢一些，请稍候…'}); $waiting.Controls.Add($label); $waiting.Show() }
+    $deadline = [DateTime]::UtcNow.AddMinutes(2)
+    while ([DateTime]::UtcNow -lt $deadline) {
+      if ($waiting) { [System.Windows.Forms.Application]::DoEvents() }
       Start-Sleep -Milliseconds 500
-      try { $health = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/health' -TimeoutSec 3; if ($health.app -eq 'wps-ai-coach') { $serviceReady = $true; break } } catch {}
+      try { $health = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/health' -TimeoutSec 3; if ($health.app -eq 'wps-ai-coach' -and $health.version -eq $installedVersion) { $serviceReady = $true; break } } catch {}
       if ($service -and $service.HasExited) { break }
     }
   }
+  if ($waiting) { $waiting.Close(); $waiting.Dispose() }
   # 连续双击两次时，第二个服务会因端口已被占用而退出，但第一个其实已经在运行：报错前再确认一次。
-  if (-not $serviceReady) { try { $health = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/health' -TimeoutSec 3; if ($health.app -eq 'wps-ai-coach') { $serviceReady = $true } } catch {} }
+  if (-not $serviceReady) { try { $health = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/health' -TimeoutSec 3; if ($health.app -eq 'wps-ai-coach' -and $health.version -eq $installedVersion) { $serviceReady = $true } } catch {} }
   if (-not $serviceReady) {
     $detail = ''
     try { $detail = (Get-Content -LiteralPath (Join-Path $appDirectory 'service-error.log') -TotalCount 5 -ErrorAction Stop) -join "`n" } catch {}
@@ -58,7 +69,7 @@ try {
     throw (T 'slow')
   }
   if (-not $NoOpen) {
-    $startUrl = 'http://127.0.0.1:39127/start.html'
+    $startUrl = 'http://127.0.0.1:39127/' + $Page + '.html' + $PdfQuery
     $edgePaths = @(
       (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
       (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
@@ -72,7 +83,7 @@ try {
       $session = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/session' -TimeoutSec 5
       $headers = @{ 'X-Coach-Token' = $session.token }
       $preferences = Invoke-RestMethod -Uri 'http://127.0.0.1:39127/api/settings' -Headers $headers -TimeoutSec 5
-      if ($preferences.settings.launch.autoOpenWps) { Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:39127/api/launch-wps' -Headers $headers -ContentType 'application/json' -Body '{}' -TimeoutSec 10 | Out-Null }
+      if ($Page -eq 'start' -and $preferences.settings.launch.autoOpenWps) { Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:39127/api/launch-wps' -Headers $headers -ContentType 'application/json' -Body '{}' -TimeoutSec 10 | Out-Null }
     } catch { Write-Warning (T 'wps') }
   }
 } catch {

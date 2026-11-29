@@ -186,27 +186,11 @@ test('数据脱敏：功能区、侧栏、Office 版、日文词条都接上了'
   assert.match(read('main.js'),/dataMask:'jumpMask'/);assert.match(read('quick-panel.js'),/id:'jumpMask'/);assert.match(read('tools.html'),/mask-panel\.js/);assert.match(read('office/taskpane.html'),/\.\.\/mask-panel\.js/);
   assert.match(root('lib/office-server.mjs'),/'\/mask-engine\.js','\/mask-host\.js','\/mask-panel\.js'/);assert.match(read('office/office-batch2.js'),/TOOLS\.word\.dataMask=maskJump/);assert.match(read('i18n-ja-extra.js'),/"数据脱敏":"データのマスキング"/);
 });
-test('功能区「常用工具」：文字、表格、演示各放自己的常用功能，公文格式按界面语言换成ビジネス文書',()=>{
-  const xml=read('ribbon.xml'),g=xml.slice(xml.indexOf('<group id="toolsGroup"'),xml.indexOf('</group>',xml.indexOf('<group id="toolsGroup"')));
-  const ids=[...g.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m=>m[1]);
-  same(ids.filter(i=>i.startsWith('cw_')),['cw_bodyFormat','cw_officialFormatCn','cw_businessFormatJa','cw_deleteBlankPages','cw_proofCheck','cw_jaStyle','cw_exportPdf']);
-  same(ids.filter(i=>i.startsWith('ce_')),['ce_spotlight','ce_sheetCheck','ce_formulaOpen','ce_removeDuplicates','ce_textToNumber','ce_exportPdf']);
-  same(ids.filter(i=>i.startsWith('cp_')),['cp_studioOpen','cp_unifyDeckFont','cp_applyDesign','cp_slideNumbers','cp_slidesToImages','cp_slimDeck']);
-  // 共用的组放在各程序自己的组后面，并收进菜单
-  const order=[...xml.matchAll(/<group id="([^"]+)"/g)].map(m=>m[1]);assert.ok(order.indexOf('fileGroup')>order.indexOf('slideOutGroup'));assert.ok(order.indexOf('favGroup')===1);
-  assert.match(xml,/<menu id="transferMenu"[^>]*size="large">/);assert.match(xml,/<menu id="officeMenu"[^>]*size="large">/);
-  // main.js：按程序和语言显示，文字和动作用原来的按钮
-  const calls=[];const ctx={location:{origin:'http://x'},setInterval(){}};ctx.window=ctx;let host='wps',lng='zh',hidden=[];
-  ctx.OfficeTools={host:()=>host,isHidden:id=>hidden.includes(id),list:()=>[],app:()=>({}),runFromUi:id=>{calls.push(id);return Promise.resolve('ok');},version:'x'};
-  ctx.OfficeI18n={t:x=>x,lang:()=>lng};ctx.OfficeRibbonText={bodyFormat:{label:'正文排版',tip:'t'}};ctx.ToolIcons={forAction:id=>'icons/'+id+'.svg'};ctx.PaneBridge={view:v=>v};ctx.fetch=undefined;
-  vm.runInNewContext(read('main.js'),ctx);
-  const V=id=>ctx.GetVisible({Id:id});
-  assert.equal(V('cw_bodyFormat'),true);assert.equal(V('ce_spotlight'),false);assert.equal(V('cw_officialFormatCn'),true);assert.equal(V('cw_businessFormatJa'),false);
-  lng='ja';assert.equal(V('cw_officialFormatCn'),false);assert.equal(V('cw_businessFormatJa'),true);
-  hidden=['bodyFormat'];assert.equal(V('cw_bodyFormat'),false);hidden=[];
-  host='wpp';assert.equal(V('cp_slimDeck'),true);assert.equal(V('cw_bodyFormat'),false);assert.equal(V('studioOpen'),false);host='et';assert.equal(V('studioOpen'),true);
-  assert.equal(ctx.GetLabel({Id:'cw_bodyFormat'}),'正文排版');assert.equal(ctx.GetImage({Id:'ce_spotlight'}),'icons/spotlight.svg');
+test('常用组提供找功能，宿主操作保留在各自的组',()=>{
+ const xml=read('ribbon.xml'),g=xml.slice(xml.indexOf('<group id="toolsGroup"'),xml.indexOf('</group>'));
+ assert.ok(g.includes('id="findTools"'));assert.ok(g.includes('id="toolsOpen"'));assert.doesNotMatch(g,/id="c[wep]_/);
 });
+
 test('GitHub 自动测试：三个系统跑测试，Mac 上装一次、检查、卸载；日文安装包能打',()=>{
   const root=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
   // 工作流文件的“原件”放在 scripts/ci/workflows（远程工具不能写 .github）；上 GitHub 时复制到 .github/workflows，两边要一样。

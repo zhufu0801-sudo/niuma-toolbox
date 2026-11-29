@@ -131,7 +131,7 @@ test('常用语：内置按界面语言，自己写的会存下来排在最前�
 test('功能区：常用工具除了各程序的常用按钮，只留打开工具箱、技巧导航、设置和工作室；文件、AI、检查与校对、数据工具、导出与瘦身各成一组；新按钮都有文字和图标',()=>{
   const xml=read('ribbon.xml'),text=JSON.parse(/window\.OfficeRibbonText=(\{.*\});?/s.exec(read('ribbon-text.js'))[1]);
   const g=xml.slice(xml.indexOf('<group id="toolsGroup"'),xml.indexOf('</group>',xml.indexOf('<group id="toolsGroup"')));
-  assert.equal([...g.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m=>m[1]).filter(id=>!/^c[wep]_/.test(id)).join(','),'toolsOpen,settingsOpen,studioOpen');
+  assert.equal([...g.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m=>m[1]).filter(id=>!/^c[wep]_/.test(id)).join(','),'findTools,toolsOpen,settingsOpen');
   for(const id of ['fileGroup','aiGroup','proofGroup','sheetDataGroup','slideOutGroup','sendCheck','proofCheck','compareDocs','exportComments','captionNumbers','fixListNumbering','idCheck','mergeWorkbooks','wanUnit','codesBatch','attendanceStats','slidesToImages','handoutPdf','slimDeck','batchRename','insertPhrase']){assert.ok(xml.includes('id="'+id+'"'),id);assert.ok(text[id]&&text[id].label,id);}
   const ctx={};ctx.window=ctx;vm.runInNewContext(read('tool-icons.js'),ctx);for(const id of ['sendCheck','codesBatch','slidesToImages','insertPhrase'])assert.ok(fs.existsSync(new URL('../public/'+ctx.ToolIcons.forAction(id),import.meta.url)),id);
   const main=read('main.js');assert.match(main,/id==='proofGroup'\)return h==='wps'/);assert.match(main,/id==='sheetDataGroup'\)return h==='et'/);assert.match(main,/notice\.html/);

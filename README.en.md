@@ -138,3 +138,12 @@ This software is provided "as is", without warranty of any kind.
 
 - Business templates, amount-in-words conversion and ID validation are aids only. Check the results yourself before using them officially.
 - Electronic seals are images only and are not legal electronic signatures.
+
+
+### New in 0.17.0
+
+- Standalone PDF workbench: merge/split, organize, compress, watermark, page numbers, signature images, stamps, extraction and blank-page removal.
+- Current-document and batch workflows on copies, bad-file isolation, JSON import/export and run logs.
+- Feature search, flat ribbon menus, Office PDF access, Windows login startup and desktop/context-menu entry points.
+
+See the [acceptance record](docs/验收记录-0.17.0.md) for real-machine limitations and unverified items. Full real-machine acceptance is not claimed.

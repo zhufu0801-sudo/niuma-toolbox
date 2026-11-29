@@ -1,4 +1,4 @@
-﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoOfficeShortcuts, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
+﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoAutoStart, [switch]$NoContextMenu, [switch]$NoOfficeShortcuts, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
 # 办公工具箱安装：识别本机的 WPS Office 和 Microsoft Office，让用户选择装到哪个，再分别登记。
 # -Targets 'wps','office' 或 'wps,office' 可跳过选择窗口（无人值守）；-NoShortcut 不建桌面快捷方式；-NoLaunch 装完不打开工具箱。
 # 企业批量部署：在本文件旁边放 preset 文件夹（ai.json、settings.json、plugins\*.mjs），首次安装时复制进去；已有的文件不覆盖。
@@ -146,6 +146,16 @@ try {
   }
   [IO.File]::WriteAllText((Join-Path $generated 'targets.json'), (ConvertTo-Json @{ targets = $chosen; wpsFound = $wps; office = $office.name } -Compress), (New-Object System.Text.UTF8Encoding($false)))
   if ($RegisterOnly) { return }
+  $savedSettings=Join-Path $generated 'settings.json'
+  $autoStart=$true
+  if(Test-Path -LiteralPath $savedSettings){$saved=Get-Content -LiteralPath $savedSettings -Raw -Encoding UTF8 | ConvertFrom-Json;if($saved.settings.launch.PSObject.Properties.Name -contains 'autoStart'){$autoStart=$saved.settings.launch.autoStart}}
+  if($NoAutoStart){$autoStart=$false}
+  & (Join-Path $appDirectory 'scripts\package\Integration.ps1') -AppDirectory $appDirectory -NoAutoStart:(!$autoStart) -NoContextMenu:$NoContextMenu -NoShortcut:$NoShortcut
+  if(-not (Test-Path -LiteralPath $savedSettings)){$saved=[pscustomobject]@{settings=[pscustomobject]@{launch=[pscustomobject]@{autoStart=$autoStart}};revision=1;initialized=$false}}else{if(-not $saved.settings.launch){$saved.settings|Add-Member launch ([pscustomobject]@{}) -Force};$saved.settings.launch|Add-Member autoStart $autoStart -Force}
+  [IO.File]::WriteAllText($savedSettings,($saved|ConvertTo-Json -Depth 20),(New-Object System.Text.UTF8Encoding($false)))
+  $running=@(Get-Process wps,et,wpp,WINWORD,EXCEL,POWERPNT -ErrorAction SilentlyContinue)
+  if($running.Count){Write-Host (Say '检测到 WPS / Office 正在运行。请保存并关闭文档；启动页可重新打开 WPS，安装程序不会强制结束文档。' 'WPS / Office が実行中です。保存して閉じてからスタートページで開き直してください。文書を強制終了しません。')}
+  Write-Host (Say 'PDF 可从桌面“PDF 工具”、PDF 右键菜单或 WPS“PDF 与流程”打开。Windows 11 右键请点“显示更多选项”。' 'PDF はデスクトップ、PDF の右クリック、WPS の「PDF とフロー」から開けます。Windows 11 は「その他のオプションを確認」です。')
   if (-not $NoShortcut) {
   $shell = New-Object -ComObject WScript.Shell
   $shortcut = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Office Toolbox.lnk'))

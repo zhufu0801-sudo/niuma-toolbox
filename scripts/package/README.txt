@@ -1,4 +1,4 @@
-办公工具箱 0.16.0 · Windows 64 位版（试用版）
+办公工具箱 0.17.0 · Windows 64 位版（试用版）
 
 安装与启动
 1. 解压整个 ZIP，再运行 Start.cmd。选择 WPS、Microsoft Office 或两者。

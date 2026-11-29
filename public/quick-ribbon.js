@@ -1,7 +1,7 @@
 (function(root){
  'use strict';function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
  // 能直接执行的条目：已有工具，或带 run 的方法卡（“一键完成”）。其余条目（需要选参数的快捷工具、操作指引）打开技巧导航。
- function action(x){return x?(x.run||(x.kind==='existing'?x.id:'')):'';}
+ function action(x){return x?(x.run||(x.kind==='existing'||x.kind==='workflow'?x.id:'')):'';}
  function toolkit(){var W=root.WorkbenchSettings||(typeof WorkbenchSettings!=='undefined'?WorkbenchSettings:null),s=W&&W.snapshot();return s&&s.settings.toolkit||{};}
  var MAX=6;
  // 功能区“我的收藏”最多 6 个，按收藏顺序。

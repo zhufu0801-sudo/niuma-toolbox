@@ -44,7 +44,7 @@ test('Office 版 Word 图片工具：统一大小、超出版心、证件照',as
 test('Office 清单模板：结构完整，所有地址都走本机 https，图标存在',()=>{
  const xml=read('public/office/manifest-template.xml');
  for(const k of ['<Id>{{ID}}</Id>','<Version>{{VERSION}}</Version>','<Host Name="Workbook"/>','<Host Name="Document"/>','<Host Name="Presentation"/>','xsi:type="ShowTaskpane"','Locale="ja-JP"'])assert.ok(xml.includes(k),k);
- const urls=[...xml.matchAll(/DefaultValue="([^"]*(?:\/office\/)[^"]*)"/g)].map(m=>m[1]);assert.ok(urls.length>=6);for(const u of urls)assert.match(u,/^\{\{BASE\}\}\/office\/[a-z0-9-]+\.(html|png)$/);
+ const urls=[...xml.matchAll(/DefaultValue="([^"]*(?:\/office\/)[^"]*)"/g)].map(m=>m[1]);assert.ok(urls.length>=6);for(const u of urls)assert.match(u,/^\{\{BASE\}\}\/office\/[a-z0-9-]+\.(html|png)(?:\?v=\{\{VERSION\}\}(?:&amp;view=(?:search|pdf))?)?$/);
  for(const s of [16,32,80])assert.ok(fs.existsSync(new URL('../public/office/icon-'+s+'.png',import.meta.url)));
  assert.match(read('public/office/taskpane.html'),/appsforoffice\.microsoft\.com\/lib\/1\/hosted\/office\.js/);
 });

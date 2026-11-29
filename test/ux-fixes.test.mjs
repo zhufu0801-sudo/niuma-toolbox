@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 // 2026-11-19 客户体验测试里发现的问题，修好后用这些测试防止回退。
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import vm from 'node:vm';import path from 'node:path';
@@ -30,7 +31,7 @@ test('竖排信件：文件名用表题，没有表题才叫ご案内',async()=>
   assert.equal((await createPrintDocument({kind:'vertical',lang:'ja',message:msg})).name,'ご案内.docx');
 });
 
-const root=path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')),'..');
+const root=path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))),'..');
 function i18n(){const ctx={};ctx.window=ctx;ctx.document={documentElement:{},addEventListener(){},querySelectorAll:()=>[]};ctx.localStorage={getItem:()=>'ja',setItem(){}};ctx.navigator={language:'ja'};ctx.location={search:'?lang=ja'};ctx.setTimeout=()=>0;ctx.MutationObserver=function(){this.observe=()=>{};};
   for(const f of ['i18n-ja.js','i18n-ja-extra.js','i18n.js'])vm.runInNewContext(fs.readFileSync(path.join(root,'public',f),'utf8'),ctx);const I=ctx.OfficeI18n;try{I.set('ja');}catch{}return I;}
 test('日文：示例路径整句翻译，模板语言与中文模板名不再半翻',()=>{
@@ -46,7 +47,7 @@ test('i18n：多行输入框的 placeholder 也翻译（输入的文字不动）
 });
 test('快捷工具搜索：比对译文和关键词，并能找到“文件”页签的打印功能',()=>{
   const src=fs.readFileSync(path.join(root,'public/quick-panel.js'),'utf8');
-  assert.match(src,/score\(x,query\)>0/);assert.match(src,/function score\(x,q\)\{var h=hay\(x\)/);assert.match(src,/OfficeI18n\.t\(v\|\|''\)/);
+  assert.match(src,/score\(x,query\)>0/);assert.match(src,/Findability\.score\(x,q\)/);assert.match(src,/OfficeI18n\.t\(v\|\|''\)/);
   for(const k of ['挨拶状','はがき','送り状','印鑑','見積書'])assert.ok(src.includes(k),k);
   assert.match(src,/if\(selected\.kind==='jump'\)\{jump\(selected\);return;\}/);
 });

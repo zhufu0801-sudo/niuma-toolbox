@@ -1,0 +1,8 @@
+(function(root){
+ const version='0.17.0',key='officeTools.new.'+version;let state;try{state=JSON.parse(localStorage.getItem(key)||'null')||{first:Date.now(),seen:[],dismissed:false};}catch{state={first:Date.now(),seen:[],dismissed:false};}
+ function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
+ function unseen(id){return Date.now()-state.first<30*86400000&&!state.seen.includes(id);}
+ function open(id){if(!state.seen.includes(id))state.seen.push(id);save();LocalApi.open(id==='workflow'?'workflow':'pdf',id==='merge'?'merge':'');}
+ root.NewFeatures={unseen,open,mark:function(id){if(!state.seen.includes(id))state.seen.push(id);save();}};save();
+ if(state.dismissed)return;const host=document.querySelector('main');if(!host)return;const card=document.createElement('section');card.className='tool-card';card.id='newFeatures017';const ja=root.OfficeI18n?.lang()==='ja',h=document.createElement('h2');h.textContent=ja?'0.17.0 の新機能':'0.17.0 这次新增';card.append(h);const hint=document.createElement("p");hint.textContent=ja?"PDF は右クリック（Windows 11 はその他のオプション）、デスクトップ、WPS の PDF とフローから開けます。":"PDF 可从右键菜单、桌面 PDF 工具或 WPS 的 PDF 与流程打开。Windows 11 请点显示更多选项。";card.append(hint);for(const [id,zh,jp]of [['pdf','PDF 工作台','PDF ワークスペース'],['merge','合并 PDF','PDF 結合'],['workflow','工作流','ワークフロー']]){const b=document.createElement('button');b.textContent=(ja?jp:zh)+' · '+(ja?'見てみる':'去看看');b.onclick=()=>open(id);card.append(b);}const close=document.createElement('button');close.textContent=ja?'閉じる':'关闭';close.onclick=()=>{state.dismissed=true;save();card.remove();};card.append(close);host.prepend(card);
+})(window);

@@ -33,7 +33,7 @@ Ordinary formatting, data cleanup, templates, PDF tools, and masking run locally
 
 Begin with a saved, small sample. Text selections, the active cell, and the current slide determine many operation targets. Whole-document, batch, and file-generation operations may extend beyond the selection. Read confirmations, inspect results, and then save. The toolbox does not automatically send fax or email or start physical printing.
 
-This manual covers version 0.16.0. The Mac and Microsoft Office editions have not completed full testing on real machines. Please report problems through GitHub Issues.
+This manual covers version 0.17.0. The Mac and Microsoft Office editions have not completed full testing on real machines. Please report problems through GitHub Issues.
 
 <a id="install"></a>
 ## 2 Installation and removal
@@ -44,7 +44,7 @@ This manual covers version 0.16.0. The Mac and Microsoft Office editions have no
 2. Run Start.cmd and select WPS, Microsoft Office, or both. Keep the installation in a stable directory writable by the current user.
 3. Office asks you to trust a certificate used only for localhost. Check its name and decide yourself; ask IT on managed devices.
 4. Save documents, fully exit WPS or Office, and reopen it. Open Office Toolbox from the WPS ribbon or the Office add-in entry.
-5. After starting the computer, launch the desktop Office Toolbox shortcut to start its local service. Installation does not configure automatic startup.
+5. Installation enables per-user login startup by default. You can disable it in Settings.
 
 Before upgrading, back up generated and important documents. Update program files, repeat registration, and fully close all WPS windows before reopening them. An old sidebar can retain cached scripts.
 
@@ -3849,3 +3849,234 @@ Purpose: find instructions for host-native operations. Steps: 1. Search for a ca
 | Pre-delivery checks · 交付前的检查清单 | Native instructions in this card |
 | Print labels at actual size · 按实物尺寸做文件夹侧标签 | Native instructions in this card |
 | Move the backup location · 把 WPS 备份位置改到其他盘 | Native instructions in this card |
+
+
+## 0.17.0 PDF workbench
+
+Open from the PDF context menu, the desktop/Start-menu PDF shortcut, the WPS PDF and workflows group, or the Office PDF tab. On Windows 11, use Show more options. macOS installs a PDF app under the user Applications directory. Use the system file picker or paste full paths; Explorer drag-and-drop is not supported.
+
+Every PDF operation creates new output in the configured output folder; duplicate names get a suffix and originals remain unchanged. Limits: 200 MB/2000 pages per PDF, 40 MB per image; merge up to 50 files and 500 MB total. Render-dependent actions are disabled with an explanation when canvas is unavailable.
+
+### Merge PDFs
+
+**Purpose** Combine PDFs and images in order, with page ranges for each PDF.
+
+**Steps** Add files → order and ranges → Merge PDFs → Start
+
+**Options** Bookmarks, A4, page numbers; folder inputs use natural filename order.
+
+**Limits** Up to 50 files, 500 MB total and 2000 pages. Convert Office files first; Windows WPS can attempt conversion on copies.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Interleave scans
+
+**Purpose** Interleave front and back scans.
+
+**Steps** Add front and back PDFs → Interleave
+
+**Options** Reverse back-page order; optional fixed back file in flows
+
+**Limits** Equal page counts, or one extra front page.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Organize pages
+
+**Purpose** Rotate, delete, move, reverse or insert pages.
+
+**Steps** Select thumbnails or page numbers → action or drag → Start
+
+**Options** 90/180/270 degrees; blank pages and PDF insertion
+
+**Limits** Cannot delete every page; queued edits are saved only after Start.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Compress
+
+**Purpose** Reduce embedded JPEG image size.
+
+**Steps** Select PDF → Compress → preset → Start
+
+**Options** High quality, standard or smallest; before/after sizes
+
+**Limits** Text, vectors and non-JPEG images are unchanged. No extra output if savings are below 5%.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Watermark
+
+**Purpose** Add a text or image watermark.
+
+**Steps** PDF → Watermark → Preview → Start
+
+**Options** Text/image, 0/45 degrees, opacity 0.1–0.6, tiling, page range
+
+**Limits** Does not remove existing watermarks; text requires a local CJK font.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Page numbers
+
+**Purpose** Add numbering to pages.
+
+**Steps** PDF → Page numbers → format → Start
+
+**Options** Six positions, starting number, skipped front pages, {n}/{N}
+
+**Limits** Adds new numbers without removing existing ones.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Header/footer
+
+**Purpose** Add filenames, dates or fixed text.
+
+**Steps** PDF → Header/footer → text → Start
+
+**Options** Position, size, page range; {文件名} and {日期} tokens
+
+**Limits** Up to 500 characters; existing headers remain.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Stamp / split stamp
+
+**Purpose** Stamp selected pages or split one stamp along their right edges.
+
+**Steps** PDF → transparent PNG or stamp text → Preview → Start
+
+**Options** Round 1–4 or square 1–12 characters; position, size in mm, offsets, split-stamp height
+
+**Limits** Not a cryptographic signature. Over 20 pages can make strips narrow. Without canvas, supply a transparent PNG.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Signature image
+
+**Purpose** Place a handwritten signature image.
+
+**Steps** Image → range/position → Preview → Start
+
+**Options** Size, offsets, near-white background cleanup
+
+**Limits** Without canvas, requires transparent PNG; not certificate signing.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Clear metadata
+
+**Purpose** Remove Info and XMP metadata such as author/title.
+
+**Steps** PDF → Clear metadata → Start
+
+**Options** No extra options
+
+**Limits** Does not remove names in content, images or annotations; not PDF redaction.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Extract text
+
+**Purpose** Extract selectable text by page.
+
+**Steps** PDF → Extract text → Start → open text
+
+**Options** Page separators
+
+**Limits** No OCR; scanned images may produce no text.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Extract images
+
+**Purpose** Save supported embedded images.
+
+**Steps** PDF → Extract images → Start → open folder
+
+**Options** Extract supported image streams
+
+**Limits** JPEG and some RGB/gray PNG; complex masks and color spaces may be skipped.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Remove blank pages
+
+**Purpose** Find blank candidates, confirm, and save a copy.
+
+**Steps** PDF → Remove blank pages → review candidates → confirm
+
+**Options** Low-resolution scan, edge exclusion; text pages retained
+
+**Limits** Needs canvas; manually review faint content. Workflows apply detection automatically to copies.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Pick / remove pages
+
+**Purpose** Keep or remove page ranges.
+
+**Steps** PDF → Pick/remove → ranges → Start
+
+**Options** 1-3,5,8-; one-based page numbers
+
+**Limits** At least one page must remain.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Split
+
+**Purpose** Split into fixed-size chunks or custom ranges.
+
+**Steps** PDF → Split → size/ranges → Start
+
+**Options** Pages per file, custom ranges
+
+**Limits** Does not split by document headings.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### PDF to images
+
+**Purpose** Render pages to images.
+
+**Steps** PDF → PDF to images → range → Start
+
+**Options** 150/200 dpi, range
+
+**Limits** Needs canvas; up to 100 pages per run.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+### Images to PDF
+
+**Purpose** Convert JPG/PNG images to PDF.
+
+**Steps** Add images → order → Images to PDF → Start
+
+**Options** A4 or image size
+
+**Limits** No OCR; other image formats are not supported.
+
+**Undo and recovery** Originals remain unchanged. Discard generated copies to undo; reselect a file to discard queued page edits before running.
+
+## 0.17.0 Workflows
+
+**Purpose** Combine allowlisted tools into a sequence that processes copies of the current document or a batch. Presets cover official documents, reports, masking before AI, contracts, scans, Japanese external delivery, invoices and meeting handouts.
+
+**Steps** Workflows → New or copy a preset → host/mode → add/reorder steps → Save → Run. Save the current document first and close batch input documents. One initial confirmation lists steps, file count, destination and destructive steps. Stop is available. Results distinguish success, skipped, unverified change and failure; logs are saved beside outputs and in the last 50 runs.
+
+**Options** Up to 50 custom workflows, 20 steps each and 100 batch files or a folder in natural filename order. Configure step options and automatic confirmation answers. After PDF export, only PDF/file steps are allowed. Merge is batch-only and may appear once. JSON import/export, copies, favorites and six ribbon slots are supported.
+
+**Limits** No AI/MCP workflows, PDF encryption/decryption or redaction. Microsoft Office supports PDF-only workflows. Document tools requiring an extra file picker/window are excluded. Failed files are excluded from aggregate merges. Stop applies between steps and does not kill a file write. Protected or occupied files may fail; inspect the log.
+
+**Undo and recovery** Originals are read/copied only. Editable copies are closed at completion and the previous document is restored. Intermediate files are removed; final outputs and logs remain. Deleting a workflow does not delete its outputs.
+
+## 0.17.0 Startup and discovery
+
+Windows installs a per-user login startup entry by default, configurable in Settings. Enterprise switches: -NoAutoStart, -NoContextMenu and -NoShortcut. Startup waits up to two minutes; expired tokens are retried once. Idle pages reload after updates while edited inputs are preserved. Office manifest URLs carry a version. The start page offers certificate repair if HTTPS cannot connect; the user handles OS confirmation.
+
+WPS registration hot-loading and login races still require real-machine verification; restart-free behavior is not guaranteed across versions. If installing while apps are open, save/close them and reopen from the start page. Documents are never forcibly terminated. Office on macOS still requires adding the add-in once in each app where the tab is absent.
+
+Search accepts Chinese/Japanese expressions and shows ribbon groups and recent entries. PDF and Workflows have their own tabs. Handle read-only/protected-view restrictions first. Smart/online documents, diagrams, mind maps and forms should be exported to Word/Excel/PPT. Outlook and OneNote are outside scope.

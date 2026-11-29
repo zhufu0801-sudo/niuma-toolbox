@@ -330,3 +330,6 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 .pc .pc-note{color:var(--faint);font-size:11px}
 .pc .pc-row button{flex:none;padding:2px 10px}
 .pc #pcPath{width:100%;margin-top:4px}
+
+/* Search remains visible on every tab; narrow panes scroll horizontally. */
+.global-search{position:sticky;top:0;z-index:20;background:var(--card,#f5f7fc);padding:8px 12px}.global-search input{width:100%;box-sizing:border-box}.view-tabs{flex-wrap:nowrap;overflow-x:auto}.view-tabs button{white-space:nowrap;flex-shrink:0}.qh-location{font-size:11px;opacity:.7}.recent-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}

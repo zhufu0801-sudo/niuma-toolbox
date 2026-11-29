@@ -1,6 +1,6 @@
 {
   "name": "wps-ai-coach",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "private": true,
   "type": "module",
   "description": "WPS 本地办公工具箱：直接排版、表格整理、演示制作与内容搬运",

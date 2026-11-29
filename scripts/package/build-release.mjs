@@ -31,6 +31,7 @@ function appDir(dst,{mac,ja}){
   fs.mkdirSync(dst,{recursive:true});
   for(const d of ['lib','public','plugins'])cp(path.join(ROOT,d),path.join(dst,d));
   cp(path.join(ROOT,'scripts','mcp'),path.join(dst,'scripts','mcp'));
+  fs.mkdirSync(path.join(dst,'scripts','package'),{recursive:true});for(const f of ['Integration.ps1','TrustOffice.ps1'])cp(path.join(ROOT,'scripts','package',f),path.join(dst,'scripts','package',f));
   for(const f of ['server.mjs','package.json','package-lock.json'])cp(path.join(ROOT,f),path.join(dst,f));
   cp(path.join(ROOT,'LICENSE'),path.join(dst,'LICENSE'));
   for(const f of ['WPS-SDK-LICENSE.txt'])if(fs.existsSync(path.join(base,f)))cp(path.join(base,f),path.join(dst,f));
@@ -38,7 +39,7 @@ function appDir(dst,{mac,ja}){
   // 底包是上一版做的，新加的依赖（如 0.16 的 kuromoji）底包里没有：从项目的 node_modules 补上（连同它自己的依赖）。
   for(const dep of Object.keys(pkg.dependencies||{})){const to=path.join(dst,'node_modules',dep);if(fs.existsSync(to))continue;const from=path.join(ROOT,'node_modules',dep);if(!fs.existsSync(from))throw Error('项目里还没装依赖 '+dep+'，请先运行 npm install。');cp(from,to);const meta=JSON.parse(fs.readFileSync(path.join(from,'package.json'),'utf8'));for(const sub of Object.keys(meta.dependencies||{})){const t2=path.join(dst,'node_modules',sub),f2=path.join(ROOT,'node_modules',sub);if(!fs.existsSync(t2)&&fs.existsSync(f2))cp(f2,t2);}}
   if(mac){const napi=path.join(dst,'node_modules','@napi-rs');if(fs.existsSync(napi))for(const d of fs.readdirSync(napi))if(/win32/.test(d))fs.rmSync(path.join(napi,d),{recursive:true,force:true});}
-  else{cp(path.join(base,'runtime'),path.join(dst,'runtime'));cp(path.join(ROOT,'Launch.ps1'),path.join(dst,'Launch.ps1'));}
+  else{cp(path.join(base,'runtime'),path.join(dst,'runtime'));cp(path.join(ROOT,'Launch.ps1'),path.join(dst,'Launch.ps1'));cp(path.join(ROOT,'PdfLaunch.ps1'),path.join(dst,'PdfLaunch.ps1'));}
   if(ja){const p=path.join(dst,'lib','settings.mjs'),s=fs.readFileSync(p,'utf8');if(!s.includes("ui:{language:'auto'"))throw Error('lib/settings.mjs 里找不到默认语言设置，请检查。');fs.writeFileSync(p,s.replace("ui:{language:'auto'","ui:{language:'ja'"));}
   execFileSync(process.execPath,[path.join(ROOT,'scripts','package','slim.mjs'),dst],{stdio:'inherit'});
   execFileSync(process.execPath,[path.join(ROOT,'scripts','licenses','build-notices.mjs'),dst],{stdio:'inherit'});

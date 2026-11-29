@@ -2,7 +2,7 @@
   'use strict';
   // 功能区脚本与已打开的工具侧栏同源但各自独立。这里只传递“要显示哪一页”这一个值，
   // 侧栏收到后在原页面内切换，不重新加载，所以已填写的大纲不会丢。
-  var VIEWS=['quick','create','cards','files'],STALE_MS=10000;
+  var VIEWS=['quick','create','cards','files','pdf','workflow','search'],STALE_MS=10000;
   function view(value){return VIEWS.indexOf(value)<0?'quick':value;}
   function host(){try{return root.OfficeTools?root.OfficeTools.host():'wps';}catch(ignore){return 'wps';}}
   function name(kind){return 'officeTools.pane.'+kind+'.'+host();}

@@ -8,6 +8,7 @@ $ja = (Get-Culture).Name -like 'ja*'
 function Say($zh, $jp) { if ($ja) { $jp } else { $zh } }
 $messages = @()
 try {
+  & (Join-Path $appDirectory 'scripts\package\Integration.ps1') -Action Uninstall -AppDirectory $appDirectory
   $nodeRuntime = Join-Path $appDirectory 'runtime\node.exe'
   $serverPath = Join-Path $appDirectory 'server.mjs'
   $owned = @(Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -eq $nodeRuntime -and $_.CommandLine -and $_.CommandLine.Contains($serverPath) })

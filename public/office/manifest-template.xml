@@ -10,11 +10,11 @@
   <Description DefaultValue="本机处理的办公小工具：表格整理、图片排版、办公方法卡。"><Override Locale="ja-JP" Value="このパソコン内で動くオフィス用ツール：表の整理、画像のレイアウト、テクニック集。"/></Description>
   <IconUrl DefaultValue="{{BASE}}/office/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="{{BASE}}/office/icon-80.png"/>
-  <SupportUrl DefaultValue="{{BASE}}/office/taskpane.html"/>
+  <SupportUrl DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}"/>
   <AppDomains><AppDomain>{{BASE}}</AppDomain></AppDomains>
   <Hosts><Host Name="Workbook"/><Host Name="Document"/><Host Name="Presentation"/></Hosts>
   {{REQUIREMENTS}}
-  <DefaultSettings><SourceLocation DefaultValue="{{BASE}}/office/taskpane.html"/></DefaultSettings>
+  <DefaultSettings><SourceLocation DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}"/></DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
   <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
     <Hosts>
@@ -32,6 +32,7 @@
                   <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
                   <Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Taskpane.Url"/></Action>
                 </Control>
+<Control xsi:type="Button" id="OfficeToolbox.Find"><Label resid="Find.Label"/><Supertip><Title resid="Find.Label"/><Description resid="Find.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Find.Url"/></Action></Control><Control xsi:type="Button" id="OfficeToolbox.Pdf"><Label resid="Pdf.Label"/><Supertip><Title resid="Pdf.Label"/><Description resid="Pdf.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Pdf.Url"/></Action></Control>
               </Group>
               <Label resid="Tab.Label"/>
             </CustomTab>
@@ -52,6 +53,7 @@
                   <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
                   <Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Taskpane.Url"/></Action>
                 </Control>
+<Control xsi:type="Button" id="OfficeToolbox.Find"><Label resid="Find.Label"/><Supertip><Title resid="Find.Label"/><Description resid="Find.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Find.Url"/></Action></Control><Control xsi:type="Button" id="OfficeToolbox.Pdf"><Label resid="Pdf.Label"/><Supertip><Title resid="Pdf.Label"/><Description resid="Pdf.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Pdf.Url"/></Action></Control>
               </Group>
               <Label resid="Tab.Label"/>
             </CustomTab>
@@ -72,6 +74,7 @@
                   <Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon>
                   <Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Taskpane.Url"/></Action>
                 </Control>
+<Control xsi:type="Button" id="OfficeToolbox.Find"><Label resid="Find.Label"/><Supertip><Title resid="Find.Label"/><Description resid="Find.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Find.Url"/></Action></Control><Control xsi:type="Button" id="OfficeToolbox.Pdf"><Label resid="Pdf.Label"/><Supertip><Title resid="Pdf.Label"/><Description resid="Pdf.Tip"/></Supertip><Icon><bt:Image size="16" resid="Icon.16"/><bt:Image size="32" resid="Icon.32"/><bt:Image size="80" resid="Icon.80"/></Icon><Action xsi:type="ShowTaskpane"><TaskpaneId>OfficeToolboxPane</TaskpaneId><SourceLocation resid="Pdf.Url"/></Action></Control>
               </Group>
               <Label resid="Tab.Label"/>
             </CustomTab>
@@ -85,14 +88,14 @@
         <bt:Image id="Icon.32" DefaultValue="{{BASE}}/office/icon-32.png"/>
         <bt:Image id="Icon.80" DefaultValue="{{BASE}}/office/icon-80.png"/>
       </bt:Images>
-      <bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="{{BASE}}/office/taskpane.html"/></bt:Urls>
-      <bt:ShortStrings>
+      <bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}"/><bt:Url id="Find.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}&amp;view=search"/><bt:Url id="Pdf.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}&amp;view=pdf"/></bt:Urls>
+      <bt:ShortStrings><bt:String id="Find.Label" DefaultValue="找功能"><bt:Override Locale="ja-JP" Value="機能を探す"/></bt:String><bt:String id="Pdf.Label" DefaultValue="PDF 工具"><bt:Override Locale="ja-JP" Value="PDF ツール"/></bt:String>
         <bt:String id="Tab.Label" DefaultValue="办公工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/></bt:String>
         <bt:String id="Group.Label" DefaultValue="工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/></bt:String>
         <bt:String id="Open.Label" DefaultValue="打开工具箱"><bt:Override Locale="ja-JP" Value="ツールボックスを開く"/></bt:String>
       </bt:ShortStrings>
-      <bt:LongStrings>
-        <bt:String id="Open.Tip" DefaultValue="打开办公工具箱侧栏：一键工具和办公方法卡。"><bt:Override Locale="ja-JP" Value="ツールボックスのサイドバーを開きます：ワンクリックツールとテクニック集。"/></bt:String>
+      <bt:LongStrings><bt:String id="Find.Tip" DefaultValue="不知道在哪里？输入你想做的事。"><bt:Override Locale="ja-JP" Value="何をしたいか入力して機能を探します。"/></bt:String><bt:String id="Pdf.Tip" DefaultValue="合并、拆分、页码、水印、盖章、压缩，原文件不改。"><bt:Override Locale="ja-JP" Value="結合・分割・ページ番号・透かし・押印・圧縮。元のファイルは変更しません。"/></bt:String>
+        <bt:String id="Open.Tip" DefaultValue="打开侧栏。按钮灰色时，请先点文档上方黄色条里的“启用编辑”。"><bt:Override Locale="ja-JP" Value="ボタンが灰色の場合は、文書上部の黄色いバーで「編集を有効にする」を選んでください。"/></bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

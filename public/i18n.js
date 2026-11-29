@@ -7,8 +7,10 @@
   var has=Object.prototype.hasOwnProperty,pref='auto',lang='zh',pattern=null;
   function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
   function system(){var list=[];try{list=root.navigator.languages&&root.navigator.languages.length?root.navigator.languages:[root.navigator.language];}catch(ignore){}for(var i=0;i<list.length;i++){var l=String(list[i]||'').toLowerCase();if(l.indexOf('ja')===0)return 'ja';if(l.indexOf('zh')===0)return 'zh';}return 'zh';}
-  var hinted=null;
-  function resolve(p){return p==='ja'||p==='zh'?p:(hinted||system());}
+  var hinted=null,pageLanguage=null;
+  // 独立窗口的语言由入口明确传入；设置同步不能把半个窗口切回另一种语言。
+  try{var requested=new URLSearchParams(root.location.search).get('lang');if(requested==='ja'||requested==='zh')pageLanguage=requested;}catch(ignore){}
+  function resolve(p){return pageLanguage||(p==='ja'||p==='zh'?p:(hinted||system()));}
   try{pref=root.localStorage.getItem(KEY)||'auto';}catch(ignore){}
   if(['auto','zh','ja'].indexOf(pref)<0)pref='auto';lang=resolve(pref);
   function fragments(){if(pattern===null){var keys=Object.keys(JA).filter(function(k){return k&&JA[k]!==undefined;}).sort(function(a,b){return b.length-a.length;});pattern=keys.length?new RegExp(keys.map(esc).join('|'),'g'):false;}return pattern;}

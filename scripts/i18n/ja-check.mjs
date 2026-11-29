@@ -16,10 +16,10 @@ if(mode==='extract'){
   // .js 取引号里的字符串；.html 另外取标签之间的文字和 placeholder／title／alt 属性（2026-11-20：工作室页面的半翻译就是 HTML 正文里漏的）。
   // 判定“没翻好”：完全没变，或者翻完还残留简体字（逐词拼出来的中日混杂）。
   const CJK=/[一-鿿]/,all=new Set(),unhtml=t=>t.replace(/&nbsp;/g,' ').replace(/&#10;/g,'\n').replace(/&#9;/g,'\t').replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&quot;/g,'"').replace(/&amp;/g,'&');
-  for(const f of args){let s=fs.readFileSync(path.join(root,f),'utf8');
-    if(/\.html?$/i.test(f)){const body=s.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<style[\s\S]*?<\/style>/g,'');for(const m of body.matchAll(/>([^<>]+)</g)){const t=unhtml(m[1]).trim();if(CJK.test(t))all.add(t);}for(const m of body.matchAll(/(?:placeholder|title|aria-label|alt)="([^"]+)"/g)){const t=unhtml(m[1]).trim();if(CJK.test(t))all.add(t);}}
+  for(const f of (args.length?args:['public/pdf.html','public/workflow.html'])){let s=fs.readFileSync(path.join(root,f),'utf8');
+    if(/\.html?$/i.test(f)){for(const m of s.matchAll(/data-zh="([^"]*)" data-ja="([^"]*)"/g))I.extend({[m[1]]:m[2]});const body=s.replace(/<script[\s\S]*?<\/script>/g,'').replace(/<style[\s\S]*?<\/style>/g,'');for(const m of body.matchAll(/>([^<>]+)</g)){const t=unhtml(m[1]).trim();if(CJK.test(t))all.add(t);}for(const m of body.matchAll(/(?:placeholder|title|aria-label|alt)="([^"]+)"/g)){const t=unhtml(m[1]).trim();if(CJK.test(t))all.add(t);}}
     if(!/\.html?$/i.test(f))for(const m of s.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"/g)){const t=(m[1]??m[2]).replace(/\\n/g,'\n').replace(/\\'/g,"'");if(CJK.test(t)&&!/[<>]/.test(t))all.add(t);}}
-  const miss=[...all].filter(t=>{const x=I.t(t);return (x===t&&!/[\u3040-\u30ff]/.test(t)&&!/^[＋+\s]*文字$/.test(t))||SIMP.test(x);});console.log(miss.length+' 条没有翻译或翻译不完整（共 '+all.size+' 条中文字符串）');for(const t of miss)console.log(JSON.stringify(t),'→',JSON.stringify(I.t(t)));
+  const miss=[...all].filter(t=>{const x=I.t(t);return (x===t&&!/[\u3040-\u30ff]/.test(t)&&!/^(?:[＋+\s]*文字|日本語|保存)$/.test(t))||SIMP.test(x);});console.log(miss.length+' 条没有翻译或翻译不完整（共 '+all.size+' 条中文字符串）');for(const t of miss)console.log(JSON.stringify(t),'→',JSON.stringify(I.t(t)));
 }else if(mode==='samples'){
   let bad=0;const list=JSON.parse(fs.readFileSync(args[0],'utf8'));
   for(const s of list){const t=I.t(s);if(t===s||SIMP.test(t)){bad++;console.log('✗',JSON.stringify(s),'\n   →',JSON.stringify(t));}}

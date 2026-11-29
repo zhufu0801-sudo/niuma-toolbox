@@ -39,7 +39,7 @@ test('功能区“我的收藏”：最多 6 个，按收藏顺序，空位隐�
 });
 test('功能区按钮：文档整理、收藏都有文字和图标；收藏位跟着收藏变化',()=>{
   const xml=read('ribbon.xml'),text=JSON.parse(/window\.OfficeRibbonText=(\{.*\});?/s.exec(read('ribbon-text.js'))[1]);
-  for(const id of ['docGroup','docMore','favGroup','favHint','deleteBlankPages','officialFormatCn','businessFormatJa','tableBeautify','removeCjkSpace','fav1','fav6']){assert.ok(xml.includes('id="'+id+'"'),id);assert.ok(text[id]&&text[id].label,id);}
+  for(const id of ['docGroup','layoutRepairMenu','formatRulesMenu','docUtilitiesMenu','favGroup','favHint','deleteBlankPages','officialFormatCn','businessFormatJa','tableBeautify','removeCjkSpace','fav1','fav6']){assert.ok(xml.includes('id="'+id+'"'),id);assert.ok(text[id]&&text[id].label,id);}
   for(const name of ['blankpage','official','jadoc','landscape','picture','bold','options','nobreak','watermark','pagejump','spacing','star'])assert.ok(fs.existsSync(new URL('../public/icons/'+name+'.svg',import.meta.url)),name);
   const main=read('main.js');assert.match(main,/id==='docGroup'\)return h==='wps'/);assert.match(main,/QuickFavorites\.slot\(id\)/);assert.match(main,/id==='favHint'/);
 });

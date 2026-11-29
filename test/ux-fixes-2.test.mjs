@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 // 2026-11-20 客户体验测试（李老板、扫描件用户、职场小白）发现的问题，修好后防止回退。
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import vm from 'node:vm';
@@ -100,7 +101,7 @@ test('生成文件的文件夹：和备份分开；中文、日文默认名不�
 });
 
 test('商务模板：示例行不再带数量和单价，合计从 0 开始，避免忘删多报金额',async()=>{
-  for(const f of ['quote-zh','quote-ja','invoice-ja','receipt-zh']){const wb=new ExcelJS.Workbook();await wb.xlsx.readFile(new URL('../public/templates/business/'+f+'.xlsx',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));const ws=wb.worksheets[0];
+  for(const f of ['quote-zh','quote-ja','invoice-ja','receipt-zh']){const wb=new ExcelJS.Workbook();await wb.xlsx.readFile(fileURLToPath(new URL('../public/templates/business/'+f+'.xlsx',import.meta.url)));const ws=wb.worksheets[0];
     assert.equal(ws.getCell('D11').value,null,f);assert.equal(ws.getCell('E11').value,null,f);assert.match(String(ws.getCell('B11').value),/［/,f);}
 });
 
@@ -127,7 +128,7 @@ test('AI 未接入时的工具推荐（真机）：QuickPanel 只导出一次，
   assert.match(src,/したい\|たい\|ほしい/);
 });
 test('i18n：脚本写进页面的日文提示，切回中文界面时能还原成中文',()=>{
-  const root=path.resolve(new URL('..',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+  const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
   const ctx={};ctx.window=ctx;ctx.localStorage={getItem:()=>'ja',setItem(){}};ctx.navigator={language:'ja'};ctx.setTimeout=()=>0;ctx.setInterval=()=>0;
   const node={nodeType:3,nodeValue:'',parentNode:null};
   const body={nodeType:1,tagName:'BODY',getAttribute:()=>null,hasAttribute:()=>false,ownerDocument:null};node.parentNode=body;
@@ -143,12 +144,11 @@ test('正文排版：字体按文档内容选，日文正文用 Yu Mincho，中�
   const zh=paragraphs([{text:'本周会议讨论了下季度预算。'},{text:'下次会议在周一。'}]);
   await bridge(zh.a,'wps').T.runFromUi('bodyFormat',{host:'wps'});assert.equal(zh.made[0].Range.Font.NameFarEast,'宋体');
 });
-test('功能区：「打开工具箱」放最前，和「PPT 版式工作室」隔开；成功提示带 ✓',()=>{
+test('功能区：「找功能」放最前，工作室放在演示组；成功提示带 ✓',()=>{
   const xml=fs.readFileSync(new URL('../public/ribbon.xml',import.meta.url),'utf8');
   const g=xml.slice(xml.indexOf('<group id="toolsGroup"'),xml.indexOf('</group>',xml.indexOf('<group id="toolsGroup"')));
-  assert.match(g,/^<group id="toolsGroup"[^>]*><button id="toolsOpen"/);
-  assert.ok(g.indexOf('id="studioOpen"')>g.lastIndexOf('<separator'),'工作室在最后一条分隔线之后');
-  assert.doesNotMatch(g.match(/<button[^>]*id="studioOpen"[^>]*>/)[0],/size="large"/);
+  assert.match(g,/^<group id="toolsGroup"[^>]*><button id="findTools"/);
+  assert.doesNotMatch(g,/id="studioOpen"/);
   const main=fs.readFileSync(new URL('../public/main.js',import.meta.url),'utf8'),i18n=fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8');
   assert.match(main,/function done\(message\)/);assert.match(i18n,/OfficeI18n\.done=function\(message\)\{[^}]*'✓ '\+translate\(message\)/);
 });

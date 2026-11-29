@@ -1,5 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
 const code=fs.readFileSync(new URL('../public/i18n.js',import.meta.url),'utf8');
+test('独立窗口的语言不会被后台中文设置覆盖',()=>{
+  let sync;const w={URLSearchParams,location:{search:'?lang=ja'},OfficeI18nJa:{'正文排版':'本文の書式'},localStorage:{getItem:()=> 'zh',setItem(){}},navigator:{language:'zh'},setInterval(){},setTimeout(){},WorkbenchSettings:{subscribe(fn){sync=fn;},snapshot:()=>({settings:{ui:{language:'zh'}}})}};w.window=w;vm.runInNewContext(code,w);w.OfficeI18n.bindSettings();sync({settings:{ui:{language:'zh'}}});assert.equal(w.OfficeI18n.lang(),'ja');assert.equal(w.OfficeI18n.t('正文排版'),'本文の書式');
+});
 function load(){const w={OfficeI18nJa:{'已备份到：':'バックアップしました：','办公工具箱':'オフィスツールボックス','报告':'レポート'},localStorage:{getItem:()=> 'ja',setItem(){}},navigator:{language:'ja'},setInterval(){},setTimeout(){}};w.window=w;vm.runInNewContext(code,w);return w.OfficeI18n;}
 test('日文状态提示保留 Windows、UNC 和 Mac 路径原文',()=>{const I=load();for(const p of ['C:\\办公工具箱\\报告 1.docx','\\\\server\\报告.docx','/Users/test/办公工具箱/报告.docx'])assert.equal(I.t('已备份到：'+p),'バックアップしました：'+p);});
 

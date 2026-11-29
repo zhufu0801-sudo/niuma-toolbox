@@ -21,7 +21,7 @@ test('安装脚本：企业预设只在文件不存在时复制，支持无人�
   assert.match(ps, /\[switch\]\$NoLaunch, \[switch\]\$NoShortcut/);
   assert.match(ps, /if \(Test-Path -LiteralPath \$dst\) \{ Write-Host[^\n]*continue \}/);
   assert.match(ps, /ConvertFrom-Json \| Out-Null \} catch \{ throw/);
-  assert.ok(ps.indexOf('Copy-Preset\r\n  if ($chosen') > 0);
+  assert.match(ps,/Copy-Preset\r?\n  if \(\$chosen/);
 });
 test('启动脚本：每条报错都有中文和日文', () => {
   const ps = fs.readFileSync(here('Launch.ps1'), 'utf8');

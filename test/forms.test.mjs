@@ -1,9 +1,10 @@
+import {fileURLToPath} from 'node:url';
 // 常用文书模板（2026-11-21）：9 套模板都在，能用“打开副本”生成，表格里的合计公式还在。
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
 import JSZip from 'jszip';import ExcelJS from 'exceljs';
 import {createTemplateLibrary} from '../lib/template-library.mjs';
-const root=path.resolve(new URL('..',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 test('文书模板：中文 4 套、日文 5 套，文件齐全，文字是对应语言',async()=>{
   const index=JSON.parse(fs.readFileSync(path.join(root,'public/templates/forms/index.json'),'utf8'));
   assert.deepEqual(index.filter(x=>x.lang==='zh').map(x=>x.title).sort(),['会议纪要','工作周报','请假单','费用报销单'].sort());

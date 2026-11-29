@@ -7,7 +7,7 @@
   function i18n(){return root.OfficeI18n||null;}
   function mark(text){var t=i18n();return t?t.mark(text):String(text);}
   Object.keys(NAMES).forEach(function(h){Object.defineProperty(labels,h,{enumerable:true,get:function(){var t=i18n();return t&&t.lang()==='ja'?mark(NAMES[h][1]):NAMES[h][0];}});});
-  var VERSION='0.16.0',RESTART='如果刚更新过办公工具箱，请保存文档，关闭所有 WPS 窗口后重新打开。';
+  var VERSION='0.17.0',RESTART='如果刚更新过办公工具箱，请保存文档，关闭所有 WPS 窗口后重新打开。';
   function app(){return root.Application||(root.wps&&root.wps.Application)||root.wps;}
   function host(){var m=location.pathname.match(/\/addon\/(wps|et|wpp)\//);return m?m[1]:(new URLSearchParams(location.search).get('host')||'wps');}
   function active(a,h){var d=h==='wps'?a.ActiveDocument:h==='et'?a.ActiveWorkbook:a.ActivePresentation;if(!d)throw Error('请先打开一份'+labels[h]+'文档。');if(d.ReadOnly)throw Error('当前文档为只读，请另存为可编辑副本后操作。');return d;}
@@ -75,7 +75,8 @@
   // 确认框：WPS 功能区主页面里改写不了 window.confirm，所以统一走这里，日文模式下也能显示日文。
   // 表格里撤销不了：文件已存到电脑且开着自动备份时，告诉客户已经自动备份；否则提醒先保存。
   function backupNote(){try{var s=bridge&&bridge.snapshot(),auto=!(s&&s.settings&&s.settings.backups&&s.settings.backups.auto===false),d=active(app(),'et'),p=String(d&&d.FullName||'');if(auto&&/^([A-Za-z]:[\\/]|\/|\\\\)/.test(p))return '\nWPS 表格中的改动不能用 Ctrl+Z 恢复；执行前会自动备份磁盘上的这个文件（在设置的备份文件夹里）。';}catch(ignore){}return '\nWPS 表格中的改动不能用 Ctrl+Z 恢复。这个文件还没有保存过，无法自动备份，建议先保存。';}
-  function ask(message){if(host()==='et'&&!/撤销|Ctrl\+Z/.test(message))message+=backupNote();var i=root.OfficeI18n;return i&&typeof i.confirm==='function'?i.confirm(message):root.confirm(message);}
+  var workflow=null;function beginWorkflow(state){if(workflow)throw Error('已有流程步骤运行中。');workflow=state;}function endWorkflow(){workflow=null;}
+  function ask(message){if(workflow){workflow.log(String(message));return workflow.ask!==false;}if(host()==='et'&&!/撤销|Ctrl\+Z/.test(message))message+=backupNote();var i=root.OfficeI18n;return i&&typeof i.confirm==='function'?i.confirm(message):root.confirm(message);}
   function pageKind(){try{var p=String(root.location.pathname||'');return /tools\.html$/.test(p)?'pane':/settings\.html$/.test(p)?'settings':'main';}catch(ignore){return 'main';}}
   if(root.OfficeI18n&&root.OfficeI18n.onChange)root.OfficeI18n.onChange(function(){try{reportHost();}catch(ignore){}});
   if(root.addEventListener)root.addEventListener('load',function(){setTimeout(function(){try{reportHost();}catch(ignore){}},3000);setTimeout(function(){try{reportHost();}catch(ignore){}},12000);});
@@ -89,11 +90,11 @@
     if(!entry)throw Error('当前'+labels[h]+'窗口不支持这个功能。'+RESTART);
     try{
       if(h==='wps'&&entry.undo){try{record=a.UndoRecord;record.StartCustomRecord('办公工具箱');}catch(ignore){record=null;}}
-      autoBackup(d);
+      if(workflow&&String(d.FullName)!==workflow.path)throw Error('当前活动文档不是流程副本，已停止。');if(!workflow)autoBackup(d);
       return await entry.fn({a:a,d:d,h:h,options:options});
     }finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}
   }
   async function runFromUi(id,options){var h=host(),tool=describe(id,h);if(['capture','pasteBarCollect','saveCard','backupFile','exportPdf','printPreflight','sheetCheck','rangeToImage','exportSheets','batchPdf','saveLinkedModule'].indexOf(id)<0&&!(tool&&tool.ownConfirm&&tool.ownConfirm.indexOf(h)>=0)){var note=h==='wpp'?'\n部分演示操作无法撤销，建议先保存副本。':'';if(!ask('将执行“'+(tool&&tool.label||id)+'”，修改当前文档或选区。是否继续？'+note))return '已取消。';}return run(id,options);}
-  root.OfficeTools={run:run,runFromUi:runFromUi,host:host,app:app,tableInput:tableInput,version:VERSION,register:register,list:list,describe:describe,hidden:hidden,setHidden:setHidden,isHidden:isHidden,prefsStamp:prefsStamp,ready:ready,settings:settings,environment:environment,reportHost:reportHost,
+  root.OfficeTools={beginWorkflow:beginWorkflow,endWorkflow:endWorkflow,workflowActive:function(){return !!workflow;},run:run,runFromUi:runFromUi,host:host,app:app,tableInput:tableInput,version:VERSION,register:register,list:list,describe:describe,hidden:hidden,setHidden:setHidden,isHidden:isHidden,prefsStamp:prefsStamp,ready:ready,settings:settings,environment:environment,reportHost:reportHost,
     lib:{labels:labels,mark:mark,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
 })(window);

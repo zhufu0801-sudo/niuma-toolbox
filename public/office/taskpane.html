@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><script src="/service-client.js"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>办公工具箱</title>
@@ -10,7 +10,7 @@
 <script src="../i18n-ja.js"></script><script src="../i18n-ja-extra.js"></script><script src="../i18n.js"></script>
 <script src="../method-cards.js"></script><script src="../quick-engine.js"></script><script src="../formula-engine.js"></script><script src="../quick-host.js"></script><script src="../quick-catalog.js"></script>
 <script src="../locale-engine.js"></script><script src="../doc-outline.js"></script><script src="office-docplus.js"></script><script src="office-keys.js"></script><script src="../sheet-logic.js"></script><script src="office-sheetplus.js"></script><script src="../proof-engine.js"></script><script src="../id-engine.js"></script><script src="office-tools.js"></script><script src="../postal-format.js"></script><script src="office-batch2.js"></script><script src="office-print.js"></script><script src="office-shim.js"></script><script src="../ai-text-panel.js" defer></script><script src="../ai-chat-panel.js" defer></script><script src="../file-tools-panel.js" defer></script>
-</head>
+<link rel="stylesheet" href="/workflow.css"></head>
 <body class="office-pane">
 <header>
   <span class="seal"><img src="../icons/toolbox.svg" alt=""></span>
@@ -19,7 +19,7 @@
     <button type="button" data-lang="zh" lang="zh-CN" translate="no">中文</button><button type="button" data-lang="ja" lang="ja" translate="no">日本語</button>
   </div>
 </header>
-<main>
+<main><div class="global-search"><label for="officeFeatureSearch">找功能</label><input id="officeFeatureSearch" type="search" placeholder="想做什么？例如：合并 PDF、删除重复"><div id="officeFeatureResults"></div></div><nav id="officeFeatureTabs"><button type="button" data-office-view="all">常用</button><button type="button" data-office-view="pdf">PDF</button><button type="button" data-office-view="workflow">流程</button></nav><section id="officePdfPane" hidden></section><section id="officeWorkflowPane" hidden></section>
   <p id="status" role="status" aria-live="polite" hidden></p>
   <div id="confirmBox" class="confirm" hidden><p id="confirmText"></p><div class="row"><button type="button" id="confirmYes" class="primary">确认执行</button><button type="button" id="confirmNo">取消</button></div></div>
   <div id="excelPanels" hidden><section class="quick-section" hidden></section><section id="manageSection"></section></div>
@@ -31,9 +31,9 @@
   <section><h2>办公方法卡</h2><input id="search" type="search" placeholder="搜索功能"><ul id="cards" class="cards"></ul></section>
   <p class="foot">Microsoft Office 版（试用）· 在本机处理，不上传文档内容</p>
 </main>
-<script src="taskpane.js"></script>
+<script src="../tool-locations.js"></script><script src="../findability.js"></script><script src="taskpane.js"></script>
 <script src="../mask-engine.js"></script><script src="../mask-host.js"></script><script src="../mask-clipboard.js"></script><script src="../mask-panel.js"></script><script src="../vba-lint.js"></script><script src="../vba-panel.js"></script><script src="../postal-panel.js"></script>
 <script src="../welcome.js"></script><script src="../mcp-host.js"></script><script src="../library-panel.js"></script><script src="/print-copy-panel.js"></script>
 <script src="/update-banner.js"></script>
-</body>
+<script src="office-findability.js"></script><script src="/local-api.js"></script><script src="/pdf-tools-panel.js"></script><script src="/pdf-options.js"></script><script src="/workflow-steps.js"></script><script src="/workflow-runner.js"></script><script src="/mask-workflow.js"></script><script src="/workflow-ui.js"></script><script src="/new-features.js"></script></body>
 </html>
