@@ -1,5 +1,5 @@
 // 打安装包：Windows 中文 / 日文、Mac 中文 / 日文（在项目根目录运行）。
-//   node scripts/package/build-release.mjs --base <底包> --out <输出文件夹> [--only windows|mac]
+//   node scripts/package/build-release.mjs --base <底包> --out <输出文件夹> [--only windows|mac] [--lang zh|ja] [--manual-dir <已校验说明书目录>]
 // <底包> 提供运行组件：可以是上一版解压后的安装包文件夹（里面有 app\runtime\node.exe 和 app\node_modules），
 //        也可以直接用已安装的目录（%LOCALAPPDATA%\Programs\WpsContentWorkbench，里面有 runtime 和 node_modules；不会读取 generated）。
 // 程序代码（lib、public、plugins、server.mjs 等）一律取自当前项目；底包只用它的 runtime、node_modules 和 WPS-SDK-LICENSE.txt。
@@ -15,13 +15,16 @@ import {prepareManuals} from './manuals.mjs';
 const ROOT=process.cwd(),arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:'';};
 const pkg=JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'),'utf8')),V=pkg.version;
 let base=path.resolve(arg('base')||''),out=path.resolve(arg('out')||'release'),only=arg('only');
+const selectedLanguage=arg('lang');
+if(selectedLanguage&&!['zh','ja'].includes(selectedLanguage))throw Error('--lang must be zh or ja');
 if(!arg('base'))throw Error('请用 --base 指定底包（上一版安装包文件夹或已安装目录）。');
 if(fs.existsSync(path.join(base,'app','node_modules')))base=path.join(base,'app');
 for(const need of ['node_modules','runtime'])if(!fs.existsSync(path.join(base,need)))throw Error('底包里找不到 '+need+'：'+base);
 fs.mkdirSync(out,{recursive:true});
 // Build fresh manuals from the same source revision as the application.
-const {directory:manualDir}=prepareManuals({root:ROOT,out});
-function copyManual(dst,ja){fs.copyFileSync(path.join(manualDir,ja?'manual-ja.pdf':'manual-zh.pdf'),path.join(dst,ja?'操作ガイド.pdf':'使用说明书.pdf'));}
+const manualDir=arg('manual-dir')?path.resolve(arg('manual-dir')):prepareManuals({root:ROOT,out}).directory;
+for(const lang of selectedLanguage?[selectedLanguage]:['zh','ja']){const file=path.join(manualDir,`manual-${lang}.pdf`),bytes=fs.readFileSync(file);if(bytes.subarray(0,5).toString()!=='%PDF-'||!bytes.subarray(-1024).includes(Buffer.from('%%EOF')))throw Error('Invalid manual: '+file);}
+function copyManual(dst,ja){const lang=ja?'ja':'zh';fs.copyFileSync(path.join(manualDir,`manual-${lang}.pdf`),path.join(dst,ja?'操作ガイド.pdf':'使用说明书.pdf'));const editable=path.join(manualDir,`manual-${lang}.docx`);if(fs.existsSync(editable))fs.copyFileSync(editable,path.join(dst,ja?'操作ガイド.docx':'使用说明书.docx'));if(!ja){fs.copyFileSync(path.join(ROOT,'docs','manual','zh.md'),path.join(dst,'详细功能参考.md'));const acceptance=path.join(ROOT,'docs','验收记录-0.17.0.md');if(fs.existsSync(acceptance))fs.copyFileSync(acceptance,path.join(dst,'验收记录.md'));}}
 function clearPackage(dst){const rel=path.relative(out,path.resolve(dst));if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel))throw Error('Unsafe package target: '+dst);fs.rmSync(dst,{recursive:true,force:true});}
 // 日本邮编数据随安装包提供：没有或超过 35 天就先从日本邮政官网下载（2026-11-25）。下载失败时用现有的那份并提醒；一份都没有就停下。
 {const {BUNDLED}=await import('../../lib/postal-jp.mjs');let age=Infinity;try{age=(Date.now()-fs.statSync(BUNDLED).mtimeMs)/864e5;}catch{}
@@ -53,7 +56,7 @@ async function zipDir(dir,file){
 }
 // 更新说明：GitHub 上的仓库里可能没有这个文件（只在本机），没有就不放。
 const P=path.join(ROOT,'scripts','package'),M=path.join(ROOT,'scripts','package-mac'),NOTES=path.join(ROOT,'办公工具箱-0.3.1更新说明.md');
-for(const ja of [false,true]){const suf=ja?'-ja':'';
+for(const ja of (selectedLanguage?[selectedLanguage==='ja']:[false,true])){const suf=ja?'-ja':'';
   if(only!=='mac'){const name=`OfficeToolbox-${V}-Windows-x64${suf}`,dst=path.join(out,name);clearPackage(dst);
     appDir(path.join(dst,'app'),{mac:false,ja});
     for(const f of ['Start.cmd','Uninstall.cmd','Initialize.ps1','Uninstall.ps1'])cp(path.join(P,f),path.join(dst,f));
