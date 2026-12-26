@@ -101,13 +101,17 @@ jobs:
       - name: 检查卸载结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
+      - name: 收集日志
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shots" | Out-Null
+          Get-ChildItem -LiteralPath "$env:PKG_DIR\app" -Filter 'service*.log' -ErrorAction SilentlyContinue | Copy-Item -Destination "$env:RUNNER_TEMP\shots"
       - name: 保存截图和日志
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: windows-package-test
-          path: |
-            ${{ runner.temp }}/shots/*.png
-            C:/Toolbox Test (1)/*/app/service*.log
+          path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
           retention-days: 14
