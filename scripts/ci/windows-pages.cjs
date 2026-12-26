@@ -19,8 +19,8 @@ const pages = [['tools.html', 380], ['start.html', 1280], ['settings.html', 1280
       const sw = [...document.querySelectorAll('.lang-switch button')].map(x => Math.round(x.getBoundingClientRect().height));
       return { texts, title: document.title, lang: document.documentElement.lang, wide: document.documentElement.scrollWidth > innerWidth + 2, sw, font: getComputedStyle(document.body).fontFamily };
     });
-    // 只有简体中文才有的字（日文里不用的简化字）
-    const SIMP = /[这们页处张没请删设图标题选项对齐据为线码击键开关档转换样顶间个还进么发现给从无让务后实单报价货择简节复制编动结类吗呢该钮框栏读认识错误汇总扩辑仅侧览确预组帮]/;
+    // 只有简体中文才有的字（日文里不用的简化字；“制”“框”“后”这类日文也用的字不能放进来）
+    const SIMP = /[这们页处张请删设图标题选项对齐为线码击键开关档转换样顶间个还进么发现给从无让务实单报价货择简节复编动结类吗呢该钮栏读认识错误汇总扩辑仅侧览确预组帮]/;
     const hits = r.texts.filter(t => SIMP.test(t) && !ALLOW.some(a => a.test(t)));
     await p.screenshot({ path: path.join(out, pg.replace('.html', '') + '-ja.png'), fullPage: pg !== 'tools.html' });
     const problems = [...hits.map(h => '中文残留：' + h.slice(0, 80)), ...errs.map(e => '脚本错误：' + e.slice(0, 120)), ...(r.wide ? ['页面比窗口宽'] : []), ...(r.sw.some(h => h > 34) ? ['语言按钮断行：' + r.sw.join(',')] : []), ...(r.lang !== 'ja' ? ['页面语言不是日语：' + r.lang] : [])];
