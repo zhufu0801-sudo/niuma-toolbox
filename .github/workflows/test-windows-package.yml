@@ -1,0 +1,92 @@
+# 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带日文和空格的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载。
+# 手动运行：Actions → 测 Windows 安装包 → Run workflow，填标签和语言。机器上没有 WPS 和 Office，功能区按钮和侧栏里的操作测不到。
+name: 测 Windows 安装包
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release 标签
+        required: true
+        default: v0.17.0
+      lang:
+        description: ja 或 zh
+        required: true
+        default: ja
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Windows 安装、启动、日文界面、卸载
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PKG_LANG: ${{ inputs.lang }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下载安装包并解压到带日文和空格的文件夹
+        shell: pwsh
+        run: |
+          $v = $env:TAG.TrimStart('v'); $suffix = if ($env:PKG_LANG -eq 'ja') { '-ja' } else { '' }
+          $name = "OfficeToolbox-$v-Windows-x64$suffix"
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --dir $env:RUNNER_TEMP
+          Get-FileHash (Join-Path $env:RUNNER_TEMP "$name.zip") -Algorithm SHA256 | Format-List
+          $dir = 'C:\テスト 箱 (1)'
+          Expand-Archive -LiteralPath (Join-Path $env:RUNNER_TEMP "$name.zip") -DestinationPath $dir
+          "PKG_DIR=$dir\$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Get-ChildItem -LiteralPath "$dir\$name" | Select-Object Name, Length
+      - name: 把系统区域设成日本（安装程序的提示按这个选语言）
+        if: inputs.lang == 'ja'
+        shell: pwsh
+        run: Set-Culture ja-JP
+      - name: 安装并启动（和双击 Start.cmd 一样用 Windows 自带的 PowerShell，只是跳过选择窗口，装到 WPS）
+        shell: cmd
+        timeout-minutes: 6
+        run: |
+          chcp 65001 >nul
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps
+      - name: 检查安装结果（用安装包自带的 Node）
+        shell: pwsh
+        run: |
+          & "$env:PKG_DIR\app\runtime\node.exe" --version
+          & "$env:PKG_DIR\app\runtime\node.exe" scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 用浏览器打开日文界面，截图并找中文残留
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pw" | Out-Null
+          Copy-Item scripts/ci/windows-pages.cjs "$env:RUNNER_TEMP\pw\"
+          Set-Location "$env:RUNNER_TEMP\pw"
+          npm init -y | Out-Null
+          npm install playwright@1 --no-audit --no-fund | Out-Null
+          npx playwright install chromium | Out-Null
+          node windows-pages.cjs "$env:RUNNER_TEMP\shots"
+      - name: 再双击一次启动（服务已在运行时不应出错）
+        shell: cmd
+        timeout-minutes: 4
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\app\Launch.ps1" -NoOpen
+      - name: 卸载
+        shell: cmd
+        timeout-minutes: 4
+        run: |
+          chcp 65001 >nul
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Uninstall.ps1"
+      - name: 检查卸载结果
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
+      - name: 保存截图和日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package-test
+          path: |
+            ${{ runner.temp }}/shots/*.png
+            C:/テスト 箱 (1)/*/app/service*.log
+          if-no-files-found: ignore
+          retention-days: 14
