@@ -1,6 +1,6 @@
-**牛马之友 · 办公工具箱 / オフィスツールボックス / Niuma Toolbox**
+**オフィスツールボックス（Niuma Toolbox）**
 
-WPS / Microsoft Office 向け無料オープンソース：公文格式、删除空白页、表格体检、数据脱敏、です・ます変換、郵便番号、和暦。
+WPS / Microsoft Office 向けの無料オープンソースツール：ビジネス文書の書式、空白ページの削除、表の健康診断、データのマスキング、です・ます変換、郵便番号、和暦。
 
 <p align="center">
   <img src="docs/images/banner-ja.png" alt="オフィスツールボックス" width="100%">
@@ -29,7 +29,7 @@ WPS / Microsoft Office 向け無料オープンソース：公文格式、删除
 
 [日本語の紹介動画（MP4 ダウンロード）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4) · [中国語の紹介動画（MP4）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4)
 
-[日本語 PDF](docs/manual-ja.pdf) · [中文 PDF](docs/manual-zh.pdf) · [English PDF](docs/manual-en.pdf) · [紹介文](docs/promo/宣传视频文案-20261126.md)
+[日本語 PDF](docs/manual-ja.pdf) · [中文 PDF](docs/manual-zh.pdf) · [English PDF](docs/manual-en.pdf) · [紹介文（中国語）](docs/promo/宣传视频文案-20261126.md)
 
 2026-11-26：Claude による完了ダイアログの枠線、WPS Writer リボンの重複削除とメニュー化、空白ページ削除後のページ数再計算は**変更済みですが、WPS 実機では未検証**です。Mac / Microsoft Office ホスト、VBA プロジェクトへの信頼アクセス、Word DOCX の目次更新は**未検証**です。
 
@@ -47,7 +47,7 @@ WPS / Microsoft Office 向け無料オープンソース：公文格式、删除
 - **日本語と中国語**：画面は日本語と中国語を切り替えられます。ビジネス文書、和暦、押印欄、縦書き、はがき宛名などにも対応しています。
 - **AI は任意**：AI で文章作成や翻訳をしたいときは、ご自分の API を設定してください。設定しなくてもほかの機能はすべて使えます。
 
-> 現在は公開ベータ版（0.16.0）です。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版と Mac 版はテスト中のため、大事なファイルは先にバックアップを取ってからお使いください。
+> 現在は公開ベータ版です。日本語の Windows パッケージは 0.16.0 が最新で、0.17.0 の Windows パッケージは中国語版のみです。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版と Mac 版はテスト中のため、大事なファイルは先にバックアップを取ってからお使いください。
 
 ## 主な機能
 
@@ -81,8 +81,8 @@ WPS / Microsoft Office 向け無料オープンソース：公文格式、删除
 
 ## インストール
 
-1. [Releases](https://github.com/zhufu0801-sudo/niuma-toolbox/releases) から最新版をダウンロードします。
-   - Windows：`OfficeToolbox-バージョン-Windows-x64-ja.zip`
+1. [Releases](https://github.com/zhufu0801-sudo/niuma-toolbox/releases) からダウンロードします。ファイル名の末尾が `-ja` のものが日本語パッケージです。
+   - Windows：[`OfficeToolbox-0.16.0-Windows-x64-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/OfficeToolbox-0.16.0-Windows-x64-ja.zip)（0.17.0 の Windows パッケージは中国語版のみです）
    - macOS（ベータ）：`OfficeToolbox-バージョン-macOS-ja.zip`
 2. **Windows**：展開して `Start.cmd` をダブルクリックし、WPS・Microsoft Office・両方のどれに入れるかを選びます。
    **macOS**：Finder で `install.command` を右クリック →「開く」。
@@ -122,7 +122,7 @@ Node.js 22 以降が必要です。フォルダー構成と開発ルールは [�
 
 - 自由に使用・改変・再配布できます。
 - 改変版を配布する場合は、GPL-3.0 でソースコードを公開してください。
-- 第三方コンポーネントのライセンスは `THIRD-PARTY-NOTICES.txt` にあります。例：pdf-lib（MIT）、kuromoji（Apache-2.0）など。
+- サードパーティ製コンポーネントのライセンスは `THIRD-PARTY-NOTICES.txt` にあります。例：pdf-lib（MIT）、kuromoji（Apache-2.0）など。
 
 「WPS」は Kingsoft Office の、「Microsoft Office」は Microsoft の商標です。本プロジェクトは両社とは関係ありません。
 
@@ -142,4 +142,4 @@ Node.js 22 以降が必要です。フォルダー構成と開発ルールは [�
 - コピーで動く現在文書/一括フロー、エラー隔離、JSON 入出力、実行記録。
 - 機能検索、単一階層のリボン、Office PDF、Windows ログイン自動起動・右クリック入口。
 
-実機の制限・未検証項目は[検証記録](docs/验收记录-0.17.0.md)を参照してください。全実機項目の合格を宣言するものではありません。
+実機の制限・未検証項目は[検証記録（中国語）](docs/验收记录-0.17.0.md)を参照してください。全実機項目の合格を宣言するものではありません。

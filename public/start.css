@@ -26,7 +26,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #2b5797;outline-offset:3p
 .version{margin:4px 0 0;font-variant-numeric:tabular-nums}
 .promise{max-width:250px;margin:16px 0 22px;color:var(--ink-soft)}
 .lang-switch{display:inline-flex;margin:0 0 18px;padding:2px;background:var(--paper);border:1px solid var(--rule);border-radius:5px}
-.lang-switch button{padding:4px 10px;border:0;border-radius:3px;background:none;font-size:13px;color:var(--muted);cursor:pointer}
+.lang-switch button{white-space:nowrap;padding:4px 10px;border:0;border-radius:3px;background:none;font-size:13px;color:var(--muted);cursor:pointer}
 .lang-switch button:hover{color:var(--ink)}
 .lang-switch button[aria-pressed=true]{background:var(--mark);color:var(--ink);font-weight:600}
 .start-box{display:block}
@@ -79,3 +79,5 @@ footer{margin-top:24px;font-size:12px;color:var(--faint)}
   .panel{padding:4px 16px 16px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* 日文名字长，窄栏里会断成两行（2026-12-27） */
+html[lang=ja] h1{font-size:21px;white-space:nowrap}

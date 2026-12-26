@@ -22,3 +22,5 @@
 select{font:inherit;padding:9px 8px;background:#fbfcfd;border:1px solid #858f9c;border-radius:7px;color:#3a5667;font-size:12px}
 .ai-box label{display:block;font-size:12px;color:#5b7887;margin:10px 0 4px}
 .skills summary{cursor:pointer;font-weight:600;font-size:14px}
+/* 日文模板名较长，不换行会压到旁边的卡片（2026-12-27） */
+html[lang=ja] .theme strong{white-space:normal;line-height:1.35;overflow-wrap:anywhere}
