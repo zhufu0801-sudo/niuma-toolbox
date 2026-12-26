@@ -21,12 +21,12 @@ async function post(route, body) { const r = await fetch(BASE + route, { method:
 if (MODE === 'uninstall') {
   await step('卸载后：服务停了', async () => { await sleep(2000); let up = true; try { await fetch(BASE + '/api/health'); } catch { up = false; } assert.equal(up, false, '服务还在运行'); });
   await step('卸载后：WPS 登记里没有办公工具箱了，设置保留', async () => { assert.doesNotMatch(await fs.readFile(PUBLISH, 'utf8'), /WpsCoach/); assert.ok(await exists(path.join(APP, 'generated', 'settings.json'))); });
-  await step('卸载后：桌面快捷方式删掉了', async () => { assert.equal(await exists(path.join(DESKTOP, 'Office Toolbox.lnk')), false); });
+  await step('卸载后：桌面快捷方式删掉了', async () => { for (const n of ['Office Toolbox.lnk', 'PDF ツール.lnk', 'PDF 工具.lnk']) assert.equal(await exists(path.join(DESKTOP, n)), false, n); });
 } else {
   await step('安装包里的说明文件名没有乱码', async () => { for (const f of LANG === 'ja' ? ['はじめにお読みください.txt', '操作ガイド.pdf', '企業向け一括導入ガイド.md'] : ['README.txt', '使用说明书.pdf']) assert.ok(await exists(path.join(PKG, f)), f); for (const f of ['Start.cmd', 'Uninstall.cmd', 'Initialize.ps1']) assert.ok(await exists(path.join(PKG, f)), f); });
   await step('本机服务已启动，版本号和安装包一致', async () => { const h = await health(); const pkg = JSON.parse(await fs.readFile(path.join(APP, 'package.json'), 'utf8')); assert.equal(h.version, pkg.version); assert.equal(h.app, 'wps-ai-coach'); });
   await step('WPS 登记：publish.xml 里有文字、表格、演示三条', async () => { const xml = await fs.readFile(PUBLISH, 'utf8'); for (const n of ['WpsCoachWriter', 'WpsCoachSheets', 'WpsCoachSlides']) assert.match(xml, new RegExp('name="' + n + '"')); });
-  await step('桌面快捷方式建好了', async () => { assert.ok(await exists(path.join(DESKTOP, 'Office Toolbox.lnk'))); });
+  await step('桌面快捷方式建好了（工具箱和 PDF 工具）', async () => { assert.ok(await exists(path.join(DESKTOP, 'Office Toolbox.lnk'))); assert.ok(await exists(path.join(DESKTOP, LANG === 'ja' ? 'PDF ツール.lnk' : 'PDF 工具.lnk')), (await fs.readdir(DESKTOP)).join(' | ')); });
   await step('WPS 加载项文件和各个页面都能取到', async () => { for (const host of ['wps', 'et', 'wpp']) for (const f of ['index.html', 'main.js', 'ribbon.xml']) assert.equal((await fetch(`${BASE}/addon/${host}/${f}`)).status, 200, host + '/' + f); for (const f of ['/tools.html', '/start.html', '/settings.html', '/studio.html', '/workspace.html', '/workflow.html', '/pdf.html', '/ai-guide.html', '/i18n-ja.js', '/i18n-ja-extra.js', '/icons/toolbox.svg']) assert.equal((await fetch(BASE + f)).status, 200, f); });
   await step('默认界面语言', async () => { const s = await (await fetch(BASE + '/api/settings', { headers: { 'X-Coach-Token': await token() } })).json(); assert.equal(s.settings.ui.language, LANG === 'ja' ? 'ja' : 'auto'); });
   await step('日文分词（kuromoji 词典在安装包里）', async () => { const d = await post('/api/tools/ja-style', { paragraphs: ['本を読みます。'], to: 'plain' }); assert.ok(d.edits >= 1, JSON.stringify(d)); });

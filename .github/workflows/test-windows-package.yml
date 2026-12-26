@@ -1,4 +1,4 @@
-# 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带日文和空格的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载。
+# 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带空格和括号的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载。
 # 手动运行：Actions → 测 Windows 安装包 → Run workflow，填标签和语言。机器上没有 WPS 和 Office，功能区按钮和侧栏里的操作测不到。
 name: 测 Windows 安装包
 
@@ -13,6 +13,18 @@ on:
         description: ja 或 zh
         required: true
         default: ja
+  # 打包流程在发布前调用：测刚打好的包（artifact），不从 Release 下载。
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      lang:
+        type: string
+        required: true
+      artifact:
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -28,21 +40,30 @@ jobs:
       PKG_LANG: ${{ inputs.lang }}
     steps:
       - uses: actions/checkout@v4
-      - name: 下载安装包并解压到带日文和空格的文件夹
+      - name: 取刚打好的安装包
+        if: inputs.artifact != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ runner.temp }}
+      # 这台机器是英文 Windows，系统代码页里没有日文，所以安装文件夹用英文名（带空格和括号）；真的日文 Windows 上日文文件夹没有这个限制。
+      - name: 下载安装包并解压到带空格和括号的文件夹
         shell: pwsh
         run: |
           $v = $env:TAG.TrimStart('v'); $suffix = if ($env:PKG_LANG -eq 'ja') { '-ja' } else { '' }
           $name = "OfficeToolbox-$v-Windows-x64$suffix"
-          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --dir $env:RUNNER_TEMP
+          if (-not (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP "$name.zip"))) { gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --dir $env:RUNNER_TEMP }
           Get-FileHash (Join-Path $env:RUNNER_TEMP "$name.zip") -Algorithm SHA256 | Format-List
-          $dir = 'C:\テスト 箱 (1)'
+          $dir = 'C:\Toolbox Test (1)'
           Expand-Archive -LiteralPath (Join-Path $env:RUNNER_TEMP "$name.zip") -DestinationPath $dir
           "PKG_DIR=$dir\$name" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Get-ChildItem -LiteralPath "$dir\$name" | Select-Object Name, Length
       - name: 把系统区域设成日本（安装程序的提示按这个选语言）
         if: inputs.lang == 'ja'
         shell: pwsh
-        run: Set-Culture ja-JP
+        run: |
+          Set-Culture ja-JP
+          "系统代码页：" + [Text.Encoding]::Default.CodePage
       - name: 安装并启动（和双击 Start.cmd 一样用 Windows 自带的 PowerShell，只是跳过选择窗口，装到 WPS）
         shell: cmd
         timeout-minutes: 6
@@ -87,6 +108,6 @@ jobs:
           name: windows-package-test
           path: |
             ${{ runner.temp }}/shots/*.png
-            C:/テスト 箱 (1)/*/app/service*.log
+            C:/Toolbox Test (1)/*/app/service*.log
           if-no-files-found: ignore
           retention-days: 14

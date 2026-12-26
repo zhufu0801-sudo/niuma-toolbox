@@ -34,12 +34,21 @@ foreach ($entry in $entries) {
  }
 }
 $shell=New-Object -ComObject WScript.Shell
+# 判断快捷方式是不是本目录建的：复制成英文名再读，原因同下。
+function Test-OwnedShortcut($file) {
+  $copy=Join-Path $env:TEMP ('OfficeToolbox-'+[Guid]::NewGuid().ToString('N')+'.lnk')
+  try { Copy-Item -LiteralPath $file -Destination $copy; $link=$shell.CreateShortcut($copy); return (($link.Arguments+' '+$link.WorkingDirectory).Contains($AppDirectory)) }
+  catch { return $false } finally { Remove-Item -LiteralPath $copy -ErrorAction SilentlyContinue }
+}
 foreach($folder in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))) {
  foreach($name in @('PDF 工具.lnk','PDF ツール.lnk')) {
    $file=Join-Path $folder $name
-   if ($Action -eq 'Uninstall') { if(Test-Path -LiteralPath $file){$link=$shell.CreateShortcut($file);if($link.Arguments.Contains($AppDirectory)){Remove-Item -LiteralPath $file}} }
+   if ($Action -eq 'Uninstall') { if((Test-Path -LiteralPath $file) -and (Test-OwnedShortcut $file)){Remove-Item -LiteralPath $file} }
    elseif (-not $NoShortcut -and $name -eq $(if($ja){'PDF ツール.lnk'}else{'PDF 工具.lnk'})) {
-     $link=$shell.CreateShortcut($file);$link.TargetPath=$powershell;$link.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $AppDirectory 'Launch.ps1')+'" -Page pdf';$link.WorkingDirectory=$AppDirectory;$link.IconLocation=Join-Path $AppDirectory 'public\pdf-tools.ico';$link.Save()
+     # WScript.Shell 存不了系统代码页里没有的文件名（英文 Windows 上的“工具”“ツール”会变成 ?），先用英文名存，再改名。
+     $temporary=Join-Path $folder ('OfficeToolbox-'+[Guid]::NewGuid().ToString('N')+'.lnk')
+     $link=$shell.CreateShortcut($temporary);$link.TargetPath=$powershell;$link.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $AppDirectory 'Launch.ps1')+'" -Page pdf';$link.WorkingDirectory=$AppDirectory;$link.IconLocation=Join-Path $AppDirectory 'public\pdf-tools.ico';$link.Save()
+     Move-Item -LiteralPath $temporary -Destination $file -Force
    }
  }
 }

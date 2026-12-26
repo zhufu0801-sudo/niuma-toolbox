@@ -1,5 +1,5 @@
 # 补打 Windows 日文安装包：运行组件取自同一版已发布的 Windows 中文包，程序代码取自当前分支。
-# 手动运行：Actions → 打 Windows 日文安装包 → Run workflow，填版本标签（如 v0.17.0）。打好的 zip 加到这个标签的 Release 里，已有的文件不动。
+# 手动运行：Actions → 打 Windows 日文安装包 → Run workflow，填版本标签（如 v0.17.0）。打好的 zip 先在 Windows 机器上装一遍，通过后加到这个标签的 Release 里（同名的日文包会换成新的，其他文件不动）。
 # 说明书用 docs/ 里已校验的 manual-ja.pdf / .docx（GitHub 的机器上没有日文字体，不在这里重新生成）。
 name: 打 Windows 日文安装包
 
@@ -12,7 +12,7 @@ on:
         default: v0.17.0
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -50,5 +50,30 @@ jobs:
           name: windows-ja-package
           path: release/*.zip
           retention-days: 30
-      - name: 加到 Release
-        run: gh release upload "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY"
+
+  # 发布前先在真的 Windows 上装一遍。
+  test:
+    needs: build
+    uses: ./.github/workflows/test-windows-package.yml
+    with:
+      tag: ${{ inputs.tag }}
+      lang: ja
+      artifact: windows-ja-package
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-ja-package
+          path: release
+      - name: 加到 Release（同名的日文包换成新的，其他文件不动）
+        run: |
+          sha256sum release/*.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY" --clobber
