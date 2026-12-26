@@ -47,7 +47,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 - **日本語と中国語**：画面は日本語と中国語を切り替えられます。ビジネス文書、和暦、押印欄、縦書き、はがき宛名などにも対応しています。
 - **AI は任意**：AI で文章作成や翻訳をしたいときは、ご自分の API を設定してください。設定しなくてもほかの機能はすべて使えます。
 
-> 現在は公開ベータ版です。日本語の Windows パッケージは 0.16.0 が最新で、0.17.0 の Windows パッケージは中国語版のみです。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版と Mac 版はテスト中のため、大事なファイルは先にバックアップを取ってからお使いください。
+> 現在は公開ベータ版（0.17.0）です。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版と Mac 版はテスト中のため、大事なファイルは先にバックアップを取ってからお使いください。
 
 ## 主な機能
 
@@ -82,7 +82,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 ## インストール
 
 1. [Releases](https://github.com/zhufu0801-sudo/niuma-toolbox/releases) からダウンロードします。ファイル名の末尾が `-ja` のものが日本語パッケージです。
-   - Windows：[`OfficeToolbox-0.16.0-Windows-x64-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/OfficeToolbox-0.16.0-Windows-x64-ja.zip)（0.17.0 の Windows パッケージは中国語版のみです）
+   - Windows：[`OfficeToolbox-0.17.0-Windows-x64-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip)
    - macOS（ベータ）：`OfficeToolbox-バージョン-macOS-ja.zip`
 2. **Windows**：展開して `Start.cmd` をダブルクリックし、WPS・Microsoft Office・両方のどれに入れるかを選びます。
    **macOS**：Finder で `install.command` を右クリック →「開く」。
