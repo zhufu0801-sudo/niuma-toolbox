@@ -1,0 +1,104 @@
+# 补打或重打 Windows 安装包：运行组件取自同一版已发布的 Windows 中文包，程序代码取自当前分支。
+# 手动运行：Actions → 打 Windows 安装包 → Run workflow，填版本标签（如 v0.17.0）和语言（ja 或 zh）。打好的 zip 先在 Windows 机器上装一遍，通过后加到这个标签的 Release 里（同名的包会换成新的，其他文件不动）。
+# 日文说明书用 docs/ 里已校验的 manual-ja.pdf / .docx；中文说明书沿用底包里的那一份（GitHub 的机器上没有中日文字体，不在这里重新生成）。
+# 重打中文包会同时更新 SHA256SUMS.txt 里它那一行，下次再打时底包校验才对得上。
+name: 打 Windows 安装包
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release 标签（底包和上传目标）
+        required: true
+        default: v0.17.0
+      lang:
+        description: ja（日文包）或 zh（中文包）
+        required: true
+        default: ja
+        type: choice
+        options: [ja, zh]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PKG_LANG: ${{ inputs.lang }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: 版本和标签要一致
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - name: 下载并校验底包（同版 Windows 中文包）
+        run: |
+          V="${TAG#v}"
+          mkdir -p "$RUNNER_TEMP/base" "$RUNNER_TEMP/manual"
+          cd "$RUNNER_TEMP"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "OfficeToolbox-$V-Windows-x64.zip" --pattern SHA256SUMS.txt
+          tr -d '\r' < SHA256SUMS.txt | grep -F "  OfficeToolbox-$V-Windows-x64.zip" | sha256sum -c -
+          unzip -q "OfficeToolbox-$V-Windows-x64.zip" -d base
+      - name: 打包
+        run: |
+          V="${TAG#v}"
+          BASE="$RUNNER_TEMP/base/OfficeToolbox-$V-Windows-x64"
+          if [ "$PKG_LANG" = ja ]; then
+            cp docs/manual-ja.pdf docs/manual-ja.docx "$RUNNER_TEMP/manual/"
+          else
+            cp "$BASE/使用说明书.pdf" "$RUNNER_TEMP/manual/manual-zh.pdf"
+            cp "$BASE/使用说明书.docx" "$RUNNER_TEMP/manual/manual-zh.docx"
+          fi
+          node scripts/package/build-release.mjs --base "$BASE" --out release --only windows --lang "$PKG_LANG" --manual-dir "$RUNNER_TEMP/manual"
+          unzip -tq release/*.zip
+          sha256sum release/*.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: release/*.zip
+          retention-days: 30
+
+  # 发布前先在真的 Windows 上装一遍。
+  test:
+    needs: build
+    uses: ./.github/workflows/test-windows-package.yml
+    with:
+      tag: ${{ inputs.tag }}
+      lang: ${{ inputs.lang }}
+      artifact: windows-package
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      PKG_LANG: ${{ inputs.lang }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+          path: release
+      - name: 加到 Release（同名的包换成新的，其他文件不动）
+        run: |
+          sha256sum release/*.zip | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+      - name: 中文包：更新 SHA256SUMS.txt 里它那一行
+        if: inputs.lang == 'zh'
+        run: |
+          NAME="OfficeToolbox-${TAG#v}-Windows-x64.zip"
+          SUM=$(sha256sum "release/$NAME" | cut -d' ' -f1)
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt
+          grep -qF "  $NAME" SHA256SUMS.txt
+          sed -i -E "s/^[0-9a-f]{64}(  $NAME\r?)$/$SUM\1/" SHA256SUMS.txt
+          tr -d '\r' < SHA256SUMS.txt | grep -F "  $NAME" | (cd release && sha256sum -c -)
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
