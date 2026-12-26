@@ -1,0 +1,54 @@
+# 补打 Windows 日文安装包：运行组件取自同一版已发布的 Windows 中文包，程序代码取自当前分支。
+# 手动运行：Actions → 打 Windows 日文安装包 → Run workflow，填版本标签（如 v0.17.0）。打好的 zip 加到这个标签的 Release 里，已有的文件不动。
+# 说明书用 docs/ 里已校验的 manual-ja.pdf / .docx（GitHub 的机器上没有日文字体，不在这里重新生成）。
+name: 打 Windows 日文安装包
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release 标签（底包和上传目标）
+        required: true
+        default: v0.17.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: 版本和标签要一致
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - name: 下载并校验底包（同版 Windows 中文包）
+        run: |
+          V="${TAG#v}"
+          mkdir -p "$RUNNER_TEMP/base" "$RUNNER_TEMP/manual"
+          cd "$RUNNER_TEMP"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "OfficeToolbox-$V-Windows-x64.zip" --pattern SHA256SUMS.txt
+          grep " OfficeToolbox-$V-Windows-x64.zip\$" SHA256SUMS.txt | sha256sum -c -
+          unzip -q "OfficeToolbox-$V-Windows-x64.zip" -d base
+      - name: 打包
+        run: |
+          V="${TAG#v}"
+          cp docs/manual-ja.pdf docs/manual-ja.docx "$RUNNER_TEMP/manual/"
+          node scripts/package/build-release.mjs --base "$RUNNER_TEMP/base/OfficeToolbox-$V-Windows-x64" --out release --only windows --lang ja --manual-dir "$RUNNER_TEMP/manual"
+          unzip -tq release/*.zip
+          sha256sum release/*.zip | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-ja-package
+          path: release/*.zip
+          retention-days: 30
+      - name: 加到 Release
+        run: gh release upload "$TAG" release/*.zip --repo "$GITHUB_REPOSITORY"
