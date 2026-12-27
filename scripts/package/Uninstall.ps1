@@ -32,19 +32,22 @@ try {
     }
     $messages += (Say '已从 WPS 移除登记：' 'WPS から登録を削除しました：') + $removed
   }
-  # Microsoft Office：删除侧栏登记、本机证书和清单
+  # Microsoft Office：删除启动助手、侧栏登记、本机证书和清单
+  $starterScript = Join-Path $appDirectory 'scripts\package\OfficeStarter.ps1'
+  if (Test-Path -LiteralPath $starterScript) { & $starterScript -AppDirectory $appDirectory -Uninstall }
   $idPath = Join-Path $generated 'office-id.txt'
   if (Test-Path -LiteralPath $idPath) {
     $id = (Get-Content -LiteralPath $idPath -Raw).Trim()
     Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer' -Name $id -ErrorAction SilentlyContinue
     $messages += (Say '已从 Microsoft Office 移除登记。' 'Microsoft Office から登録を削除しました。')
   }
-  $thumbPath = Join-Path $generated 'office-cert.thumb'
+  $thumbPath = Join-Path $generated 'office-cert.thumb'; $certLeft = $false
   if (Test-Path -LiteralPath $thumbPath) {
     $thumb = (Get-Content -LiteralPath $thumbPath -Raw).Trim()
-    foreach ($store in @('Cert:\CurrentUser\Root', 'Cert:\CurrentUser\My')) { $c = Get-Item -LiteralPath (Join-Path $store $thumb) -ErrorAction SilentlyContinue; if ($c) { Remove-Item -LiteralPath $c.PSPath } }
+    foreach ($store in @('Cert:\CurrentUser\Root', 'Cert:\CurrentUser\My')) { $c = Get-Item -LiteralPath (Join-Path $store $thumb) -ErrorAction SilentlyContinue; if ($c) { try { Remove-Item -LiteralPath $c.PSPath } catch { $certLeft = $true } } }
     foreach ($f in @('office-cert.pfx','office-cert.key','office-cert.thumb','office-manifest.xml')) { Remove-Item -LiteralPath (Join-Path $generated $f) -ErrorAction SilentlyContinue }
-    $messages += (Say '已删除本机证书（Windows 可能弹出确认框）。' 'このパソコン用の証明書を削除しました（確認画面が出ることがあります）。')
+    if ($certLeft) { $messages += (Say '本机证书没有删掉（在确认框里选了“否”）。需要时可在 certmgr.msc 的“受信任的根证书颁发机构”里删除 OfficeToolbox localhost。' 'このパソコン用の証明書は削除されていません（確認画面で「いいえ」を選びました）。必要な場合は certmgr.msc の「信頼されたルート証明機関」から OfficeToolbox localhost を削除してください。') }
+    else { $messages += (Say '已删除本机证书（Windows 可能弹出确认框）。' 'このパソコン用の証明書を削除しました（確認画面が出ることがあります）。') }
   }
   # AI 的 API Key 属于账户密码，卸载时删除；卡片和其他设置保留
   $aiPath = Join-Path $generated 'ai.json'

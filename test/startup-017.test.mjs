@@ -36,7 +36,7 @@ test('Windows installer keeps registry keys it shares with other programs',async
  assert.match(await source('scripts/package/Initialize.ps1'),/if \(-not \(Test-Path -LiteralPath \$key\)\) \{ New-Item -Path \$key -Force/);
  const check=await source('scripts/ci/windows-check.mjs');assert.match(check,/otherStartupKept/);assert.match(check,/CurrentVersion\\\\Run/);
  const workflow=await source('.github/workflows/test-windows-package.yml').catch(()=>'');
- if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps -NoAutoStart -NoLaunch/);}
+ if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps,office -NoAutoStart -NoLaunch/);}
  // 安装包只从 main 发布：别的分支运行打包流程时只打包和测试。
  const release=await source('.github/workflows/release-windows.yml').catch(()=>'');
  if(release)assert.match(release,/publish:\r?\n    needs: test\r?\n(?:    #.*\r?\n)*    if: github\.ref == 'refs\/heads\/main'/);

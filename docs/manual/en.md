@@ -43,7 +43,7 @@ This manual covers version 0.17.0. The Mac and Microsoft Office editions have no
 1. Extract the complete Windows 64-bit package. Do not run it inside a ZIP.
 2. Run Start.cmd and select WPS, Microsoft Office, or both. Keep the installation in a stable directory writable by the current user.
 3. Office asks you to trust a certificate used only for localhost. Check its name and decide yourself; ask IT on managed devices.
-4. Save documents, fully exit WPS or Office, and reopen it. Open Office Toolbox from the WPS ribbon or the Office add-in entry.
+4. Save documents, fully exit WPS or Office, and reopen it. In WPS, open Office Toolbox from the ribbon. In Word, Excel and PowerPoint, the toolbox tab appears by itself a few seconds after you open a file; if it does not, use Home, Add-ins, Office Toolbox.
 5. Installation enables per-user login startup by default. You can disable it in Settings.
 
 Before upgrading, back up generated and important documents. Update program files, repeat registration, and fully close all WPS windows before reopening them. An old sidebar can retain cached scripts.

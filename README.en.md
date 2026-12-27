@@ -84,7 +84,7 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
    - macOS (beta): `OfficeToolbox-<version>-macOS.zip`
 2. **Windows**: unzip and double-click `Start.cmd`, then choose WPS, Microsoft Office, or both.
    **macOS**: in Finder, right-click `install.command` and choose **Open**.
-3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top.
+3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱.
 
 **Requirements**
 - WPS Office, or the Word, Excel and PowerPoint apps from Microsoft 365 / Office 2021 or later.

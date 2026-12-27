@@ -109,15 +109,29 @@ jobs:
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
       # 第二轮：用户在设置里关掉了“开机启动”之后再安装、再卸载。这时注册表里没有工具箱那一条，安装和卸载都不应该出错。
-      - name: 再装一次，这次关掉开机启动（不打开工具箱）
+      # 这一轮同时装到 Microsoft Office。机器上没有 Office，只检查登记和启动助手的文件；在真的 Office 里的样子由“Office 试验”测。
+      # 安装时会请用户确认信任本机证书，这里没有人点：先做好同样的证书，安装程序看到已经有了就不再问。
+      - name: 先准备好本机证书（代替用户点“是”）
+        shell: powershell
+        run: |
+          $gen = "$env:PKG_DIR\app\generated"; New-Item -ItemType Directory -Force $gen | Out-Null
+          $cert = New-SelfSignedCertificate -DnsName 'localhost', '127.0.0.1' -CertStoreLocation 'Cert:\CurrentUser\My' -FriendlyName 'OfficeToolbox localhost' -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 2048
+          $secret = [Guid]::NewGuid().ToString('N')
+          Export-PfxCertificate -Cert $cert -FilePath "$gen\office-cert.pfx" -Password (ConvertTo-SecureString $secret -AsPlainText -Force) | Out-Null
+          Set-Content -LiteralPath "$gen\office-cert.key" -Value $secret -Encoding ASCII
+          Set-Content -LiteralPath "$gen\office-cert.thumb" -Value $cert.Thumbprint -Encoding ASCII
+      - name: 再装一次，这次关掉开机启动，也装到 Office（不打开工具箱）
         shell: cmd
         timeout-minutes: 4
         run: |
           chcp 65001 >nul
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps -NoAutoStart -NoLaunch
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps,office -NoAutoStart -NoLaunch
       - name: 检查关掉开机启动的安装结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG no-autostart
+      - name: 检查装到 Office 的结果（启动助手）
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG office
       - name: 再卸载一次（没有开机启动那一条时也要能卸载）
         shell: cmd
         timeout-minutes: 4
@@ -127,7 +141,10 @@ jobs:
       - name: 检查第二次卸载结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
-      - name: 删掉安装前放的那条开机启动项
+      - name: 检查卸载后 Office 的登记
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG office-gone
+      - name: 删掉安装前放的那条开机启动项和加载项登记
         if: always()
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG cleanup

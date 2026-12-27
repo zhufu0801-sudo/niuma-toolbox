@@ -1,6 +1,7 @@
-﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoAutoStart, [switch]$NoContextMenu, [switch]$NoOfficeShortcuts, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
+﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoAutoStart, [switch]$NoContextMenu, [switch]$NoOfficeShortcuts, [switch]$NoOfficeStarter, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
 # 办公工具箱安装：识别本机的 WPS Office 和 Microsoft Office，让用户选择装到哪个，再分别登记。
 # -Targets 'wps','office' 或 'wps,office' 可跳过选择窗口（无人值守）；-NoShortcut 不建桌面快捷方式；-NoLaunch 装完不打开工具箱。
+# -NoOfficeStarter 不装 Office 启动助手（标签不会自己出现，每次要点“开始”→“加载项”→“办公工具箱”）。
 # 企业批量部署：在本文件旁边放 preset 文件夹（ai.json、settings.json、plugins\*.mjs），首次安装时复制进去；已有的文件不覆盖。
 $ErrorActionPreference = 'Stop'
 $appDirectory = Join-Path $PSScriptRoot 'app'
@@ -107,7 +108,12 @@ function Register-Office {
   # 这个键里可能有别的加载项的登记。New-Item -Force 遇到已有的键会先整个删掉再新建，所以只在它不存在时才建。
   if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
   Set-ItemProperty -Path $key -Name $id -Value $manifestPath
-  Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Excel / Word，顶部会出现“办公工具箱”标签；没有出现时，点“开始”→“加载项”→“办公工具箱”。' 'Microsoft Office に登録しました。Excel / Word を開き直すと「ツールボックス」タブが表示されます。表示されないときは「ホーム」→「アドイン」→「ツールボックス」をクリックしてください。')
+  # 启动助手：让标签在每次打开 Office 时自己出现。装不上（例如公司不允许）时工具箱照样能用，只是要从“加载项”里点一下。
+  $starterScript = Join-Path $appDirectory 'scripts\package\OfficeStarter.ps1'; $starter = $false
+  try { if ($NoOfficeStarter) { & $starterScript -AppDirectory $appDirectory -Uninstall } else { & $starterScript -AppDirectory $appDirectory; $starter = $true } }
+  catch { Write-Host (Say ('没能装上 Office 启动助手：' + $_.Exception.Message) ('Office 起動アシスタントを設定できませんでした：' + $_.Exception.Message)) -ForegroundColor Yellow }
+  if ($starter) { Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Word / Excel / PowerPoint：打开文件后过几秒，顶部会自动出现“办公工具箱”标签。没有出现时，点“开始”→“加载项”→“办公工具箱”。' 'Microsoft Office に登録しました。Word / Excel / PowerPoint を開き直してください。ファイルを開いて数秒たつと、上部に「ツールボックス」タブが自動で表示されます。表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。') }
+  else { Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Word / Excel / PowerPoint，点“开始”→“加载项”→“办公工具箱”，顶部就会出现标签（每次打开 Office 要点一次）。' 'Microsoft Office に登録しました。Word / Excel / PowerPoint を開き直し、「ホーム」→「アドイン」→「オフィスツールボックス」をクリックすると、上部にタブが表示されます（Office を開くたびに必要です）。') }
 }
 function Copy-Preset {
   $preset = Join-Path $PSScriptRoot 'preset'
