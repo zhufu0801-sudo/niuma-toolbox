@@ -39,7 +39,7 @@ test('Windows installer keeps registry keys it shares with other programs',async
  if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps -NoAutoStart -NoLaunch/);}
  // 安装包只从 main 发布：别的分支运行打包流程时只打包和测试。
  const release=await source('.github/workflows/release-windows.yml').catch(()=>'');
- if(release)assert.match(release,/publish:\n    needs: test\n(?:    #.*\n)*    if: github\.ref == 'refs\/heads\/main'/);
+ if(release)assert.match(release,/publish:\r?\n    needs: test\r?\n(?:    #.*\r?\n)*    if: github\.ref == 'refs\/heads\/main'/);
 });
 test('Explorer calls for 3 PDFs coalesce into one naturally sorted workbench URL',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'pdf-queue-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const opened=[];await Promise.all(['doc10.pdf','doc2.pdf','doc1.pdf'].map(name=>queuePdf({root,file:path.join(root,name),open:async url=>opened.push(url),quietMs:30})));assert.equal(opened.length,1);assert.deepEqual(JSON.parse(new URL(opened[0]).searchParams.get('files')).map(p=>path.basename(p)),['doc1.pdf','doc2.pdf','doc10.pdf']);assert.deepEqual(await fs.readdir(path.join(root,'generated','pdf-queue')),[]);assert.throws(()=>pdfUrl([],'bad'));
