@@ -4,12 +4,18 @@ $AppDirectory=[IO.Path]::GetFullPath($AppDirectory)
 $powershell=Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $runKey='HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $launch='"'+$powershell+'" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $AppDirectory 'Launch.ps1')+'" -NoOpen'
+# 读注册表里的一个值，没有就返回空。不用 Get-ItemPropertyValue：值不存在时它在 Windows 自带的 PowerShell 里会直接报错中断（卸载、关掉开机启动都会走到这里）。
+function Get-ValueOrNull($key,$name) { $item=Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue; if ($item -and ($item.PSObject.Properties.Name -contains $name)) { return $item.$name }; return $null }
 function Remove-OwnedValue($key,$name) {
-  $value=Get-ItemPropertyValue -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
-  if ($value -and $value.Contains($AppDirectory)) { Remove-ItemProperty -LiteralPath $key -Name $name }
+  $value=Get-ValueOrNull $key $name
+  if ($value -and ([string]$value).Contains($AppDirectory)) { Remove-ItemProperty -LiteralPath $key -Name $name }
 }
 if ($Action -eq 'Uninstall' -or $NoAutoStart) { Remove-OwnedValue $runKey 'OfficeToolbox' }
-else { New-Item -Path $runKey -Force | Out-Null; Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch }
+else {
+  # 这个键里是用户所有开机启动项。New-Item -Force 遇到已有的键会先整个删掉再新建，所以只在它不存在时才建。
+  if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+  Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch
+}
 if ($Action -eq 'Startup') { return }
 $ja=(Get-Culture).Name -like 'ja*'
 $entries=@(
@@ -22,8 +28,8 @@ $entries=@(
 foreach ($entry in $entries) {
  $key='HKCU:\Software\Classes\SystemFileAssociations\'+$entry[0]+'\shell\'+$entry[1]
  if ($Action -eq 'Uninstall' -or $NoContextMenu) {
-   $cmd=Get-ItemPropertyValue -LiteralPath ($key+'\command') -Name '(default)' -ErrorAction SilentlyContinue
-   if ($cmd -and $cmd.Contains($AppDirectory)) { Remove-Item -LiteralPath $key -Recurse }
+   $cmd=Get-ValueOrNull ($key+'\command') '(default)'
+   if ($cmd -and ([string]$cmd).Contains($AppDirectory)) { Remove-Item -LiteralPath $key -Recurse }
  } else {
    New-Item -Path ($key+'\command') -Force | Out-Null
    Set-Item -LiteralPath $key -Value $(if($ja){$entry[3]}else{$entry[2]})

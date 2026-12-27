@@ -1,5 +1,6 @@
 # 补打或重打 Windows 安装包：运行组件取自同一版已发布的 Windows 中文包，程序代码取自当前分支。
 # 手动运行：Actions → 打 Windows 安装包 → Run workflow，填版本标签（如 v0.17.0）和语言（ja 或 zh）。打好的 zip 先在 Windows 机器上装一遍，通过后加到这个标签的 Release 里（同名的包会换成新的，其他文件不动）。
+# 只有从 main 运行才会发布；从别的分支运行时只打包、在 Windows 上测，不动 Release 里的文件（合并前先验证用）。
 # 日文说明书用 docs/ 里已校验的 manual-ja.pdf / .docx；中文说明书沿用底包里的那一份（GitHub 的机器上没有中日文字体，不在这里重新生成）。
 # 重打中文包会同时更新 SHA256SUMS.txt 里它那一行，下次再打时底包校验才对得上。
 name: 打 Windows 安装包
@@ -76,6 +77,8 @@ jobs:
 
   publish:
     needs: test
+    # 没合并进 main 的代码不发布。
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
