@@ -15,10 +15,14 @@ TPREL = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
  '<Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2011/relationships/webextension" Target="webextension1.xml"/></Relationships>')
 def base(kind):
     b = io.BytesIO()
-    if kind == 'word': docx.Document().save(b)
-    elif kind == 'xl': openpyxl.Workbook().save(b)
+    # The libraries put their own names in the file properties; replace them so the shipped files only name the toolbox.
+    if kind == 'word':
+        d = docx.Document(); c = d.core_properties; c.author = c.last_modified_by = 'OfficeToolbox'; c.comments = ''; d.save(b)
+    elif kind == 'xl':
+        w = openpyxl.Workbook(); w.properties.creator = w.properties.lastModifiedBy = 'OfficeToolbox'; w.save(b)
     else:
-        p = pptx.Presentation(); p.slides.add_slide(p.slide_layouts[6]); p.save(b)
+        p = pptx.Presentation(); c = p.core_properties; c.author = c.last_modified_by = 'OfficeToolbox'; c.comments = ''
+        p.slides.add_slide(p.slide_layouts[6]); p.save(b)
     return b.getvalue()
 def build(kind, out):
     src = zipfile.ZipFile(io.BytesIO(base(kind)))

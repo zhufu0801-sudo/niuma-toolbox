@@ -54,7 +54,7 @@ if (-not (Test-Path -LiteralPath $cfg)) { [IO.File]::WriteAllText($cfg, "enabled
 if ($NoRegister) { return }
 Remove-Registration
 $assembly = 'OfficeToolboxStarter, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'
-$codeBase = ([Uri]$dll).AbsoluteUri
+$codeBase = 'file:///' + $dll.Replace('\', '/')
 New-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Force | Out-Null
 Set-Item -Path (Join-Path $classes $progId) -Value $progId
 Set-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Value $clsid
