@@ -17,6 +17,26 @@ test('Windows startup registration/removal uses fixed arguments and owned entrie
  const root=path.resolve('.'),calls=[];await setAutoStart(root,true,{platform:'win32',execute:async(...args)=>calls.push(args)});await setAutoStart(root,false,{platform:'win32',execute:async(...args)=>calls.push(args)});assert.ok(!calls[0][1].includes('-NoAutoStart'));assert.ok(calls[1][1].includes('-NoAutoStart'));assert.equal(calls[0][2].windowsHide,true);
  const s=await source('scripts/package/Integration.ps1');assert.match(s,/CurrentVersion\\Run/);assert.match(s,/Remove-OwnedValue/);assert.match(s,/\.Contains\(\$AppDirectory\)/);assert.match(s,/NoContextMenu/);assert.match(s,/MultiSelectModel/);assert.match(await source('Launch.ps1'),/AddMinutes\(2\)/);
 });
+test('Windows installer keeps registry keys it shares with other programs',async()=>{
+ // New-Item -Force 遇到已有的注册表键会先把它整个删掉再新建。“开机启动”(Run) 和 Office 的 WEF\Developer 是和别的程序共用的键，
+ // 只能在键不存在时才建，否则别的程序的开机启动项、别的加载项登记会被一起清掉。真机上的检查在 scripts/ci/windows-check.mjs。
+ const files=['scripts/package/Integration.ps1','scripts/package/Initialize.ps1','scripts/package/Uninstall.ps1','Launch.ps1','PdfLaunch.ps1','start.ps1'];
+ for(const f of files){const text=await source(f);for(const line of text.split(/\r?\n/)){
+  if(/^\s*#/.test(line)||!/\bNew-Item\b/.test(line)||!/-Force\b/.test(line)||/-ItemType Directory/.test(line))continue;
+  const own=/New-Item -Path \(\$key\+'\\command'\) -Force/.test(line); // 工具箱自己的右键菜单项，可以重建
+  const guarded=/if \(-not \(Test-Path -LiteralPath (\$\w+)\)\) \{ New-Item -Path \1 -Force/.test(line);
+  assert.ok(own||guarded,f+' 里有一处会重建注册表键：'+line.trim());
+ }}
+ const integration=await source('scripts/package/Integration.ps1');
+ assert.match(integration,/if \(-not \(Test-Path -LiteralPath \$runKey\)\) \{ New-Item -Path \$runKey -Force/);
+ assert.match(integration,/Set-ItemProperty -LiteralPath \$runKey -Name 'OfficeToolbox' -Value \$launch/);
+ // Get-ItemPropertyValue 在值不存在时会让 Windows 自带的 PowerShell 直接中断（-ErrorAction 不管用），关掉开机启动后的安装和卸载都会走到。
+ assert.doesNotMatch(integration,/^[^#\n]*Get-ItemPropertyValue/m);
+ assert.match(await source('scripts/package/Initialize.ps1'),/if \(-not \(Test-Path -LiteralPath \$key\)\) \{ New-Item -Path \$key -Force/);
+ const check=await source('scripts/ci/windows-check.mjs');assert.match(check,/otherStartupKept/);assert.match(check,/CurrentVersion\\\\Run/);
+ const workflow=await source('.github/workflows/test-windows-package.yml').catch(()=>'');
+ if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps -NoAutoStart -NoLaunch/);}
+});
 test('Explorer calls for 3 PDFs coalesce into one naturally sorted workbench URL',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'pdf-queue-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const opened=[];await Promise.all(['doc10.pdf','doc2.pdf','doc1.pdf'].map(name=>queuePdf({root,file:path.join(root,name),open:async url=>opened.push(url),quietMs:30})));assert.equal(opened.length,1);assert.deepEqual(JSON.parse(new URL(opened[0]).searchParams.get('files')).map(p=>path.basename(p)),['doc1.pdf','doc2.pdf','doc10.pdf']);assert.deepEqual(await fs.readdir(path.join(root,'generated','pdf-queue')),[]);assert.throws(()=>pdfUrl([],'bad'));
 });
