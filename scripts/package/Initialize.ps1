@@ -106,7 +106,7 @@ function Register-Office {
   $key = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
   New-Item -Path $key -Force | Out-Null
   Set-ItemProperty -Path $key -Name $id -Value $manifestPath
-  Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Excel / Word，顶部会出现“办公工具箱”标签。' 'Microsoft Office に登録しました。Excel / Word を開き直すと「ツールボックス」タブが表示されます。')
+  Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Excel / Word，顶部会出现“办公工具箱”标签；没有出现时，点“开始”→“加载项”→“办公工具箱”。' 'Microsoft Office に登録しました。Excel / Word を開き直すと「ツールボックス」タブが表示されます。表示されないときは「ホーム」→「アドイン」→「ツールボックス」をクリックしてください。')
 }
 function Copy-Preset {
   $preset = Join-Path $PSScriptRoot 'preset'
