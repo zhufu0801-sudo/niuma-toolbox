@@ -1,4 +1,4 @@
-# 办公工具箱 · Office 启动助手的安装 / 卸载（只写当前用户，不需要管理员）。
+﻿# 办公工具箱 · Office 启动助手的安装 / 卸载（只写当前用户，不需要管理员）。
 # 安装：把三份带侧栏引用的空白文件填好加载项 ID，编译（或直接使用包里带的）OfficeToolboxStarter.dll，登记为 Word / Excel / PowerPoint 的 COM 加载项。
 # 卸载：删除登记和生成的文件。
 param([string]$AppDirectory = (Join-Path $PSScriptRoot '..\..'), [switch]$Uninstall, [switch]$NoRegister)
