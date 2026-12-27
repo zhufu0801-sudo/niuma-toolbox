@@ -71,6 +71,7 @@ jobs:
           Expand-Archive -LiteralPath "C:\lab\$name.zip" -DestinationPath C:\lab\pkg
           $pkg = "C:\lab\pkg\$name"; $app = "$pkg\app"; $gen = "$app\generated"
           Copy-Item scripts\package\OfficeStarter.ps1 "$app\scripts\package\" -Force
+          Copy-Item scripts\package\Integration.ps1 "$app\scripts\package\" -Force
           Copy-Item scripts\package\office-starter "$app\scripts\package\" -Recurse -Force
           Copy-Item public\office\manifest-template.xml "$app\public\office\" -Force
           # The installer asks the person to confirm trusting its local certificate. Nobody can click here, so make the same

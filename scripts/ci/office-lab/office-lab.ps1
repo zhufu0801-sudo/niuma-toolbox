@@ -2,8 +2,8 @@
 # Windows PowerShell 5.1, ASCII only (labels are read from the manifest at run time).
 # It refuses to start a case while Office is already open, and it only closes the Office processes it started.
 param(
-  [Parameter(Mandatory = $true)][string]$AppDir,
-  [Parameter(Mandatory = $true)][string]$LabDir,
+  [string]$AppDir = '',
+  [string]$LabDir = $PSScriptRoot,
   [Parameter(Mandatory = $true)][string]$OutDir,
   [string]$Plan = 'env,w-plain-1,w-start,w-plain-2,state,x-plain-1,x-start,x-plain-2,p-plain-1,p-start,p-plain-2,state,register,w-starter,x-starter,p-starter,state',
   [int]$WaitSec = 45,
@@ -55,6 +55,13 @@ $apps = @{
   powerpoint = @{ exe = 'powerpnt.exe'; proc = 'POWERPNT'; cls = 'PPTFrameClass'; progId = 'PowerPoint.Application'; ext = 'pptx' }
 }
 $officeNames = @('WINWORD', 'EXCEL', 'POWERPNT')
+# Without -AppDir: find the installed toolbox through its Office registration (the install folder may have a name
+# that cannot be typed on a plain command line).
+if (-not $AppDir) {
+  $dev = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer' -ErrorAction SilentlyContinue
+  if ($dev) { foreach ($p in $dev.PSObject.Properties) { if ([string]$p.Value -like '*\generated\office-manifest.xml') { $AppDir = Split-Path -Parent (Split-Path -Parent ([string]$p.Value)) } } }
+  if (-not $AppDir) { Log 'The toolbox is not registered for Office on this computer.'; [IO.File]::WriteAllText((Join-Path $OutDir 'done.txt'), 'done', $utf8); exit 1 }
+}
 $generated = Join-Path $AppDir 'generated'
 $starterDir = Join-Path $generated 'office-starter'
 function Get-Labels {
