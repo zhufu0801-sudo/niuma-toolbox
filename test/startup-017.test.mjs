@@ -20,7 +20,8 @@ test('Windows startup registration/removal uses fixed arguments and owned entrie
 test('Windows installer keeps registry keys it shares with other programs',async()=>{
  // New-Item -Force 遇到已有的注册表键会先把它整个删掉再新建。“开机启动”(Run) 和 Office 的 WEF\Developer 是和别的程序共用的键，
  // 只能在键不存在时才建，否则别的程序的开机启动项、别的加载项登记会被一起清掉。真机上的检查在 scripts/ci/windows-check.mjs。
- const files=['scripts/package/Integration.ps1','scripts/package/Initialize.ps1','scripts/package/Uninstall.ps1','Launch.ps1','PdfLaunch.ps1','start.ps1'];
+ const files=['Launch.ps1','PdfLaunch.ps1','start.ps1',...(await fs.readdir(new URL('../scripts/package/',import.meta.url))).filter(n=>n.endsWith('.ps1')).map(n=>'scripts/package/'+n)];
+ assert.ok(files.includes('scripts/package/Integration.ps1')&&files.includes('scripts/package/Initialize.ps1'));
  for(const f of files){const text=await source(f);for(const line of text.split(/\r?\n/)){
   if(/^\s*#/.test(line)||!/\bNew-Item\b/.test(line)||!/-Force\b/.test(line)||/-ItemType Directory/.test(line))continue;
   const own=/New-Item -Path \(\$key\+'\\command'\) -Force/.test(line); // 工具箱自己的右键菜单项，可以重建
@@ -36,6 +37,9 @@ test('Windows installer keeps registry keys it shares with other programs',async
  const check=await source('scripts/ci/windows-check.mjs');assert.match(check,/otherStartupKept/);assert.match(check,/CurrentVersion\\\\Run/);
  const workflow=await source('.github/workflows/test-windows-package.yml').catch(()=>'');
  if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps -NoAutoStart -NoLaunch/);}
+ // 安装包只从 main 发布：别的分支运行打包流程时只打包和测试。
+ const release=await source('.github/workflows/release-windows.yml').catch(()=>'');
+ if(release)assert.match(release,/publish:\n    needs: test\n(?:    #.*\n)*    if: github\.ref == 'refs\/heads\/main'/);
 });
 test('Explorer calls for 3 PDFs coalesce into one naturally sorted workbench URL',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'pdf-queue-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));const opened=[];await Promise.all(['doc10.pdf','doc2.pdf','doc1.pdf'].map(name=>queuePdf({root,file:path.join(root,name),open:async url=>opened.push(url),quietMs:30})));assert.equal(opened.length,1);assert.deepEqual(JSON.parse(new URL(opened[0]).searchParams.get('files')).map(p=>path.basename(p)),['doc1.pdf','doc2.pdf','doc10.pdf']);assert.deepEqual(await fs.readdir(path.join(root,'generated','pdf-queue')),[]);assert.throws(()=>pdfUrl([],'bad'));
