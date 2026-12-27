@@ -86,7 +86,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
    - macOS（ベータ）：`OfficeToolbox-バージョン-macOS-ja.zip`
 2. **Windows**：展開して `Start.cmd` をダブルクリックし、WPS・Microsoft Office・両方のどれに入れるかを選びます。
    **macOS**：Finder で `install.command` を右クリック →「開く」。
-3. WPS / Office をいったん完全に終了して開き直すと、上部に「オフィスツールボックス」タブが表示されます。
+3. WPS / Office をいったん完全に終了して開き直すと、上部に「オフィスツールボックス」タブが表示されます。Microsoft Office で表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。
 
 **動作環境**
 - WPS Office、または Microsoft 365 / Office 2021 以降の Word・Excel・PowerPoint。
