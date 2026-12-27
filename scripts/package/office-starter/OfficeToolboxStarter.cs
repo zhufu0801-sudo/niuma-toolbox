@@ -28,8 +28,14 @@ namespace OfficeToolbox
     [ComVisible(true), Guid("3C0E6B5E-6C1B-4B1E-9C55-0FF1CE7001B1"), ProgId("OfficeToolbox.Starter"), ClassInterface(ClassInterfaceType.None)]
     public class Starter : IDTExtensibility2
     {
-        object app; string host = ""; object helper; Timer timer; int step; bool done;
-        readonly string dir = Path.GetDirectoryName(new Uri(Assembly.GetExecutingAssembly().CodeBase).LocalPath);
+        object app; string host = ""; object helper; Timer timer; int step; int tries; bool done;
+        readonly string dir = BaseDir();
+        // Location 是文件真正所在的位置；文件夹名里有 #、% 或中文时，从 CodeBase 网址倒推会出错。
+        static string BaseDir()
+        {
+            try { string loc = Assembly.GetExecutingAssembly().Location; if (!string.IsNullOrEmpty(loc)) return Path.GetDirectoryName(loc); } catch { }
+            return Path.GetDirectoryName(new Uri(Assembly.GetExecutingAssembly().CodeBase).LocalPath);
+        }
         Dictionary<string, string> cfg = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         void Log(string text) { try { File.AppendAllText(Path.Combine(dir, "starter.log"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + host + " " + text + "\r\n"); } catch { } }
@@ -44,13 +50,13 @@ namespace OfficeToolbox
         {
             app = application;
             try { string name = Convert.ToString(Get(app, "Name")); host = name.Contains("Word") ? "word" : name.Contains("Excel") ? "excel" : name.Contains("PowerPoint") ? "powerpoint" : ""; } catch { }
-            LoadCfg(); Log("connected mode=" + connectMode);
+            LoadCfg(); Log("connected mode=" + connectMode + " " + State());
             if (connectMode != 3) Begin(); // 3 = 随程序启动，等 OnStartupComplete
         }
         public void OnStartupComplete(ref Array custom) { Begin(); }
         public void OnDisconnection(int removeMode, ref Array custom) { Stop(); app = null; }
         public void OnAddInsUpdate(ref Array custom) { }
-        public void OnBeginShutdown(ref Array custom) { Stop(); }
+        public void OnBeginShutdown(ref Array custom) { Stop(); try { Close(); } catch { } }
 
         void Begin()
         {
@@ -59,15 +65,44 @@ namespace OfficeToolbox
         }
         void Stop() { try { if (timer != null) { timer.Stop(); timer.Dispose(); timer = null; } } catch { } }
 
+        // 由别的程序在后台启动的 Office（批量转换、邮件合并等）不去打扰。
+        string State()
+        {
+            string s = "";
+            try { if (host == "word" || host == "excel") s += "userControl=" + Convert.ToBoolean(Get(app, "UserControl")); } catch { s += "userControl=?"; }
+            try { s += " visible=" + Convert.ToString(Get(app, "Visible")); } catch { s += " visible=?"; }
+            return s.Trim();
+        }
+        bool StartedByUser()
+        {
+            try { if (host == "word" || host == "excel") return Convert.ToBoolean(Get(app, "UserControl")); } catch { }
+            try { if (host == "powerpoint") return Convert.ToInt32(Get(app, "Visible")) != 0; } catch { }
+            return true;
+        }
+        static string Describe(Exception ex) { while (ex.InnerException != null) ex = ex.InnerException; return ex.GetType().Name + ": " + ex.Message.Replace("\r", " ").Replace("\n", " "); }
+
         void Tick(object sender, EventArgs e)
         {
             try
             {
                 timer.Stop();
-                if (step == 0) { Open(); step = 1; if (helper != null && Flag("close", true)) { timer.Interval = Math.Max(500, Num("holdMs", 5000)); timer.Start(); } }
+                if (step == 0)
+                {
+                    if (!StartedByUser()) { Log("skipped: not started by the user (" + State() + ")"); Stop(); return; }
+                    // 启动时 Office 可能正开着别的提示窗口，这时打不开文件：隔 2 秒再试，试几次就放弃。
+                    try { Open(); }
+                    catch (Exception ex)
+                    {
+                        tries++; Log("open failed (" + tries + ") " + Describe(ex));
+                        if (tries < Math.Max(1, Num("tries", 8))) { timer.Interval = 2000; timer.Start(); } else Stop();
+                        return;
+                    }
+                    step = 1;
+                    if (helper != null && Flag("close", true)) { timer.Interval = Math.Max(500, Num("holdMs", 5000)); timer.Start(); } else Stop();
+                }
                 else { Close(); Stop(); }
             }
-            catch (Exception ex) { Log("error " + ex.GetType().Name + ": " + ex.Message); Stop(); }
+            catch (Exception ex) { Log("error " + Describe(ex)); Stop(); }
         }
 
         static object Get(object o, string name) { return o.GetType().InvokeMember(name, BindingFlags.GetProperty, null, o, null); }
@@ -86,8 +121,15 @@ namespace OfficeToolbox
                 helper = Call(Get(app, "Documents"), "Open", new object[] { file, false, true, false, visible }, new[] { "FileName", "ConfirmConversions", "ReadOnly", "AddToRecentFiles", "Visible" });
             else if (host == "excel")
             {
-                helper = Call(Get(app, "Workbooks"), "Open", new object[] { file, 0, true, false }, new[] { "Filename", "UpdateLinks", "ReadOnly", "AddToMru" });
-                if (!visible) try { Set(((dynamic)helper).Windows[1], "Visible", false); } catch { }
+                // Excel 打开文件时没有“不显示”的选项：先停掉画面刷新，打开后马上把这份文件的窗口藏起来，再恢复刷新。
+                bool updating = true;
+                if (!visible) { try { updating = Convert.ToBoolean(Get(app, "ScreenUpdating")); Set(app, "ScreenUpdating", false); } catch { } }
+                try
+                {
+                    helper = Call(Get(app, "Workbooks"), "Open", new object[] { file, 0, true, false }, new[] { "Filename", "UpdateLinks", "ReadOnly", "AddToMru" });
+                    if (!visible) try { Set(((dynamic)helper).Windows[1], "Visible", false); } catch (Exception ex) { Log("hide failed " + Describe(ex)); }
+                }
+                finally { if (!visible) { try { Set(app, "ScreenUpdating", updating); } catch { } } }
             }
             else
                 helper = Call(Get(app, "Presentations"), "Open", new object[] { file, -1, 0, visible ? -1 : 0 }, new[] { "FileName", "ReadOnly", "Untitled", "WithWindow" });

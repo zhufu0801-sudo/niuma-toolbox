@@ -12,7 +12,10 @@ $progId = 'OfficeToolbox.Starter'
 $classes = 'HKCU:\Software\Classes'
 $hosts = @('Word', 'Excel', 'PowerPoint')
 function Remove-Registration {
-  foreach ($h in $hosts) { Remove-Item -Path ('HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId) -Recurse -Force -ErrorAction SilentlyContinue }
+  foreach ($h in $hosts) {
+    Remove-Item -Path ('HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path ('HKCU:\Software\Microsoft\Office\16.0\' + $h + '\Resiliency\DoNotDisableAddinList') -Name $progId -ErrorAction SilentlyContinue
+  }
   Remove-Item -Path (Join-Path $classes $progId) -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item -Path (Join-Path $classes ('CLSID\' + $clsid)) -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -38,6 +41,8 @@ foreach ($name in @('start.docx', 'start.xlsx', 'start.pptx')) {
     $writer = New-Object System.IO.StreamWriter($zip.CreateEntry($full).Open(), $utf8)
     $writer.Write($text.Replace('{{ID}}', $id).Replace('{{VERSION}}', $version)); $writer.Dispose()
   } finally { $zip.Dispose() }
+  # 从网上下载的压缩包解压出来的文件带“来自互联网”的记号，Office 会用“受保护的视图”打开，加载项就不会载入：去掉记号。
+  Unblock-File -LiteralPath $dst -ErrorAction SilentlyContinue
 }
 $dll = Join-Path $target 'OfficeToolboxStarter.dll'
 $shipped = Join-Path $source 'OfficeToolboxStarter.dll'
@@ -46,9 +51,10 @@ else {
   $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not (Test-Path -LiteralPath $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
   if (-not (Test-Path -LiteralPath $csc)) { throw 'csc.exe not found (.NET Framework 4).' }
-  & $csc /nologo /target:library /platform:anycpu /optimize+ ('/out:' + $dll) /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll (Join-Path $source 'OfficeToolboxStarter.cs')
+  & $csc /nologo /codepage:65001 /target:library /platform:anycpu /optimize+ ('/out:' + $dll) /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll (Join-Path $source 'OfficeToolboxStarter.cs')
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dll)) { throw 'OfficeToolboxStarter.dll build failed.' }
 }
+Unblock-File -LiteralPath $dll -ErrorAction SilentlyContinue
 $cfg = Join-Path $target 'starter.cfg'
 if (-not (Test-Path -LiteralPath $cfg)) { [IO.File]::WriteAllText($cfg, "enabled=1`r`nvisible=1`r`nclose=1`r`ndelayMs=1500`r`nholdMs=5000`r`n", $utf8) }
 if ($NoRegister) { return }
@@ -77,4 +83,8 @@ foreach ($h in $hosts) {
   Set-ItemProperty -Path $k -Name 'FriendlyName' -Value 'Office Toolbox Starter'
   Set-ItemProperty -Path $k -Name 'Description' -Value 'Shows the Office Toolbox tab when Office starts.'
   Set-ItemProperty -Path $k -Name 'LoadBehavior' -Value 3 -Type DWord
+  # 和在 Office 里点“始终启用此加载项”一样：某次启动慢了，Office 也不会自己把启动助手停用。
+  $keep = 'HKCU:\Software\Microsoft\Office\16.0\' + $h + '\Resiliency\DoNotDisableAddinList'
+  if (-not (Test-Path -Path $keep)) { New-Item -Path $keep -Force -ErrorAction SilentlyContinue | Out-Null }
+  Set-ItemProperty -Path $keep -Name $progId -Value 1 -Type DWord -ErrorAction SilentlyContinue
 }
