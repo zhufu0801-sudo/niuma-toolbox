@@ -10,14 +10,19 @@ $target = Join-Path $generated 'office-starter'
 $clsid = '{3C0E6B5E-6C1B-4B1E-9C55-0FF1CE7001B1}'
 $progId = 'OfficeToolbox.Starter'
 $classes = 'HKCU:\Software\Classes'
+# 64 位 Office 读 Classes\CLSID，32 位 Office 读 Classes\Wow6432Node\CLSID：两处都登记，装的是哪一种都能用。
+$clsidKeys = @((Join-Path $classes ('CLSID\' + $clsid)), (Join-Path $classes ('Wow6432Node\CLSID\' + $clsid)))
 $hosts = @('Word', 'Excel', 'PowerPoint')
+# 下面删除的都是启动助手自己的键（名字里带 OfficeToolbox.Starter 或它的 CLSID），不动别的程序的。
+# 新建一律走 New-KeyIfMissing：New-Item -Force 遇到已有的键会先整个删掉再建，共用的键被它碰到，别的程序的内容就没了。
+function New-KeyIfMissing([string]$path) { if (-not (Test-Path -LiteralPath $path)) { New-Item -Path $path -Force | Out-Null } }
 function Remove-Registration {
   foreach ($h in $hosts) {
     Remove-Item -Path ('HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId) -Recurse -Force -ErrorAction SilentlyContinue
     Remove-ItemProperty -Path ('HKCU:\Software\Microsoft\Office\16.0\' + $h + '\Resiliency\DoNotDisableAddinList') -Name $progId -ErrorAction SilentlyContinue
   }
   Remove-Item -Path (Join-Path $classes $progId) -Recurse -Force -ErrorAction SilentlyContinue
-  Remove-Item -Path (Join-Path $classes ('CLSID\' + $clsid)) -Recurse -Force -ErrorAction SilentlyContinue
+  foreach ($k in $clsidKeys) { Remove-Item -Path $k -Recurse -Force -ErrorAction SilentlyContinue }
 }
 if ($Uninstall) {
   Remove-Registration
@@ -56,35 +61,38 @@ else {
 }
 Unblock-File -LiteralPath $dll -ErrorAction SilentlyContinue
 $cfg = Join-Path $target 'starter.cfg'
-if (-not (Test-Path -LiteralPath $cfg)) { [IO.File]::WriteAllText($cfg, "enabled=1`r`nvisible=1`r`nclose=1`r`ndelayMs=1500`r`nholdMs=5000`r`n", $utf8) }
+# 设置文件只在第一次安装时写；以后重装不覆盖用户改过的。没写的项用启动助手自己的默认值。
+if (-not (Test-Path -LiteralPath $cfg)) { [IO.File]::WriteAllText($cfg, "# Office Toolbox starter. enabled=0 turns it off (Word / Excel / PowerPoint must be restarted).`r`nenabled=1`r`n", $utf8) }
 if ($NoRegister) { return }
 Remove-Registration
 $assembly = 'OfficeToolboxStarter, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'
 $codeBase = 'file:///' + $dll.Replace('\', '/')
-New-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Force | Out-Null
+New-KeyIfMissing (Join-Path $classes ($progId + '\CLSID'))
 Set-Item -Path (Join-Path $classes $progId) -Value $progId
 Set-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Value $clsid
-$inproc = Join-Path $classes ('CLSID\' + $clsid + '\InprocServer32')
-foreach ($k in @($inproc, ($inproc + '\1.0.0.0'))) {
-  New-Item -Path $k -Force | Out-Null
-  Set-ItemProperty -Path $k -Name 'Class' -Value 'OfficeToolbox.Starter'
-  Set-ItemProperty -Path $k -Name 'Assembly' -Value $assembly
-  Set-ItemProperty -Path $k -Name 'RuntimeVersion' -Value 'v4.0.30319'
-  Set-ItemProperty -Path $k -Name 'CodeBase' -Value $codeBase
+foreach ($clsidKey in $clsidKeys) {
+  $inproc = $clsidKey + '\InprocServer32'
+  foreach ($k in @($inproc, ($inproc + '\1.0.0.0'))) {
+    New-KeyIfMissing $k
+    Set-ItemProperty -Path $k -Name 'Class' -Value 'OfficeToolbox.Starter'
+    Set-ItemProperty -Path $k -Name 'Assembly' -Value $assembly
+    Set-ItemProperty -Path $k -Name 'RuntimeVersion' -Value 'v4.0.30319'
+    Set-ItemProperty -Path $k -Name 'CodeBase' -Value $codeBase
+  }
+  Set-Item -Path $inproc -Value 'mscoree.dll'
+  Set-ItemProperty -Path $inproc -Name 'ThreadingModel' -Value 'Both'
+  Set-Item -Path $clsidKey -Value $progId
+  New-KeyIfMissing ($clsidKey + '\ProgId')
+  Set-Item -Path ($clsidKey + '\ProgId') -Value $progId
 }
-Set-Item -Path $inproc -Value 'mscoree.dll'
-Set-ItemProperty -Path $inproc -Name 'ThreadingModel' -Value 'Both'
-Set-Item -Path (Join-Path $classes ('CLSID\' + $clsid)) -Value $progId
-New-Item -Path (Join-Path $classes ('CLSID\' + $clsid + '\ProgId')) -Force | Out-Null
-Set-Item -Path (Join-Path $classes ('CLSID\' + $clsid + '\ProgId')) -Value $progId
 foreach ($h in $hosts) {
   $k = 'HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId
-  New-Item -Path $k -Force | Out-Null
+  New-KeyIfMissing $k
   Set-ItemProperty -Path $k -Name 'FriendlyName' -Value 'Office Toolbox Starter'
   Set-ItemProperty -Path $k -Name 'Description' -Value 'Shows the Office Toolbox tab when Office starts.'
   Set-ItemProperty -Path $k -Name 'LoadBehavior' -Value 3 -Type DWord
   # 和在 Office 里点“始终启用此加载项”一样：某次启动慢了，Office 也不会自己把启动助手停用。
   $keep = 'HKCU:\Software\Microsoft\Office\16.0\' + $h + '\Resiliency\DoNotDisableAddinList'
-  if (-not (Test-Path -Path $keep)) { New-Item -Path $keep -Force -ErrorAction SilentlyContinue | Out-Null }
+  try { New-KeyIfMissing $keep } catch { }
   Set-ItemProperty -Path $keep -Name $progId -Value 1 -Type DWord -ErrorAction SilentlyContinue
 }

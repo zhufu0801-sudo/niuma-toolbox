@@ -1,10 +1,13 @@
 # Build start.docx / start.xlsx / start.pptx: empty files that carry a task-pane reference to the toolbox add-in.
+# Tested on Microsoft 365 (16.0.20729): the pane must be marked visible (visibility="1") or Office does not load the add-in,
+# and the file must not carry the Office.AutoShowTaskpaneWithDocument property (the manifest has no task pane of that name,
+# so the pane would show "cannot find the task pane to open").
 import io, zipfile, re, sys
 import docx, openpyxl, pptx
 WE = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
  '<we:webextension xmlns:we="http://schemas.microsoft.com/office/webextensions/webextension/2010/11" id="{7E1C0F3A-5B1D-4C55-9F0B-0FF1CE7001B0}">'
  '<we:reference id="{{ID}}" version="{{VERSION}}" store="developer" storeType="Registry"/><we:alternateReferences/>'
- '<we:properties><we:property name="Office.AutoShowTaskpaneWithDocument" value="true"/></we:properties><we:bindings/>'
+ '<we:properties/><we:bindings/>'
  '<we:snapshot xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/></we:webextension>')
 TP = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
  '<wetp:taskpanes xmlns:wetp="http://schemas.microsoft.com/office/webextensions/taskpanes/2010/11">'

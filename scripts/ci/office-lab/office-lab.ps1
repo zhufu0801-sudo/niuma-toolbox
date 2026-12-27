@@ -4,13 +4,17 @@
 # Steps (-Plan, comma separated):
 #   env, state            what the machine and the Office registration look like
 #   register, unregister  the starter (per-user COM add-in)
-#   cfg:key=value         one line of starter.cfg (visible, close, delayMs, holdMs, tries)
+#   cfg:key=value         one line of starter.cfg (show, close, delayMs, holdMs, tries, keepBlank)
 #   variant:as|v1|v0|v0h  which helper files the starter opens: as = with the auto-show property, v1 = pane shown,
 #                         v0 = pane not shown, v0h = v0 and the Excel helper workbook is a hidden workbook
 #   w-/x-/p-plain[-n]     open a plain document;  ...-start[-n]  open the helper file itself;
 #   ...-starter[-n]       open a plain document while the starter is registered;  ...-none[-n]  start without a document
 #   path:alt, path:orig   run the starter from a folder with Chinese characters and a space, and back
 #   click:1, click:0      in the cases that follow, once the tab is there: select it and press its first button (opens the side pane)
+#   second:1, second:0    in the cases that follow: also open a second document and read the tabs of its window
+#   ...-quit[-n]          close the person's document while the starter still has its own file open; Office must end by itself
+#   ...-auto[-n]          start the program the way other programs do (automation); the starter must do nothing
+#   p-show[-n]            start straight into a slide show; the starter must wait
 #   hklm, clear           test machine only (-AllowKill)
 param(
   [string]$AppDir = '',
@@ -60,7 +64,45 @@ public static class LabWin {
     return list;
   }
 }
-'@
+// Looks at the windows of the Office programs about 60 times a second and writes down what a person could see and when.
+public static class LabWatch {
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  static System.Threading.Thread thread; static volatile bool run; static readonly List<string> lines = new List<string>();
+  static readonly Dictionary<string, long> seen = new Dictionary<string, long>(); static System.Diagnostics.Stopwatch sw;
+  static HashSet<uint> pids = new HashSet<uint>();
+  public static void Start(string[] names) {
+    lines.Clear(); seen.Clear(); sw = System.Diagnostics.Stopwatch.StartNew(); run = true;
+    thread = new System.Threading.Thread(delegate() {
+      var state = new Dictionary<IntPtr, string>(); IntPtr front = IntPtr.Zero; long pidAt = -1000, last = 0;
+      while (run) {
+        long now = sw.ElapsedMilliseconds;
+        if (now - pidAt > 150) { var set = new HashSet<uint>(); foreach (var n in names) foreach (var p in System.Diagnostics.Process.GetProcessesByName(n)) { set.Add((uint)p.Id); p.Dispose(); } pids = set; pidAt = now; }
+        var screen = System.Windows.Forms.SystemInformation.VirtualScreen; IntPtr fg = GetForegroundWindow(); long step = now - last; last = now;
+        var alive = new HashSet<IntPtr>();
+        foreach (var w in LabWin.List()) {
+          if (!pids.Contains(w.Pid) || w.W < 30 || w.Ht < 30) continue;
+          int c = 0; DwmGetWindowAttribute(w.H, 14, out c, 4);
+          bool on = w.Visible && c == 0 && !IsIconic(w.H) && w.X < screen.Right && w.Y < screen.Bottom && w.X + w.W > screen.Left && w.Y + w.Ht > screen.Top;
+          string st = !w.Visible ? "not shown" : c != 0 ? "HIDDEN BY THE STARTER (cloak " + c + ")" : on ? "ON SCREEN" : "off screen / minimized";
+          alive.Add(w.H);
+          if (on) { string key = w.Cls + " | " + w.Title; long t; seen.TryGetValue(key, out t); seen[key] = t + step; }
+          string old; string full = st + " \"" + w.Title + "\"";
+          if (!state.TryGetValue(w.H, out old)) { state[w.H] = full; if (w.Visible) Add(now, "new " + w.Cls + " " + full + " " + w.W + "x" + w.Ht + " at " + w.X + "," + w.Y); }
+          else if (old != full) { state[w.H] = full; Add(now, w.Cls + " " + full); }
+        }
+        foreach (var h in new List<IntPtr>(state.Keys)) if (!alive.Contains(h)) { if (!state[h].StartsWith("not shown")) Add(now, "gone " + state[h]); state.Remove(h); }
+        if (fg != front) { front = fg; foreach (var w in LabWin.List()) if (w.H == fg) Add(now, "keyboard now goes to " + w.Cls + " \"" + w.Title + "\""); }
+        System.Threading.Thread.Sleep(12);
+      }
+    }); thread.IsBackground = true; thread.Start();
+  }
+  static void Add(long ms, string text) { lock (lines) if (lines.Count < 400) lines.Add(ms.ToString().PadLeft(6) + " ms " + text); }
+  public static string[] Stop() { run = false; if (thread != null) thread.Join(3000); lock (lines) return lines.ToArray(); }
+  public static string[] Totals() { var r = new List<string>(); foreach (var k in seen) r.Add(k.Value + " ms on screen: " + k.Key); return r.ToArray(); }
+}
+'@ -ReferencedAssemblies 'System.Windows.Forms', 'System.Drawing', 'System.Core'
 $apps = @{
   word       = @{ exe = 'Winword.exe';  proc = 'WINWORD';  cls = 'OpusApp';       progId = 'Word.Application';       ext = 'docx' }
   excel      = @{ exe = 'excel.exe';    proc = 'EXCEL';    cls = 'XLMAIN';        progId = 'Excel.Application';      ext = 'xlsx' }
@@ -79,6 +121,7 @@ $starterDir = Join-Path $generated 'office-starter'
 $script:activeDir = $starterDir   # where the registered starter runs from (path:alt changes it)
 $script:dialogLogged = $false
 $script:clickOpen = $false
+$script:openSecond = $false
 $starterClsid = '{3C0E6B5E-6C1B-4B1E-9C55-0FF1CE7001B1}'
 $starterProgId = 'OfficeToolbox.Starter'
 function Get-Labels {
@@ -204,6 +247,28 @@ function Write-Named($hwnd, [string[]]$labels, [string]$prefix) {
   }
   return $pane
 }
+# The web page inside the side pane, as a screen reader sees it.
+function Write-PaneContent($hwnd) {
+  for ($try = 0; $try -lt 3; $try++) {
+    $el = Get-Element $hwnd; if (-not $el) { return }
+    $n = 0
+    foreach ($d in (Find-Type $el ([System.Windows.Automation.ControlType]::Document))) {
+      try {
+        if ($d.Current.ClassName -match '^_Ww|^EXCEL|^paneClass') { continue }   # the document itself, not a web page
+        Log ('  pane page "' + $d.Current.Name + '" class=' + $d.Current.ClassName)
+        foreach ($e in @($d.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition))) {
+          $c = $e.Current; if (-not $c.Name -or $c.Name.Trim().Length -lt 1) { continue }
+          Log ('    ' + $c.ControlType.ProgrammaticName.Replace('ControlType.', '') + ' "' + ($c.Name -replace '\s+', ' ') + '" id=' + $c.AutomationId); $n++
+          if ($n -ge 90) { break }
+        }
+      } catch {}
+      if ($n -ge 90) { break }
+    }
+    if ($n -gt 0) { return }
+    Start-Sleep -Seconds 2
+  }
+  Log '  pane page: nothing readable by automation'
+}
 function Write-ComInfo([string]$progId) {
   $job = Start-Job -ArgumentList $progId -ScriptBlock {
     param($progId)
@@ -243,6 +308,9 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
   }
   $logBefore = (Get-StarterLog).Count
   $docKey = ''; if ($doc) { $docKey = [IO.Path]::GetFileNameWithoutExtension($doc) } else { $wait = $wait + 10 }
+  $second = ''; $secondAt = 0
+  if ($script:openSecond) { $second = Join-Path $LabDir ('second.' + $a.ext); Copy-Item -LiteralPath (Join-Path $LabDir ('plain.' + $a.ext)) -Destination $second -Force; $wait = $wait + 12 }
+  [LabWatch]::Start($officeNames)
   if ($doc) { Start-Process -FilePath $exe -ArgumentList ('"' + $doc + '"') } else { Start-Process -FilePath $exe }
   $t0 = Get-Date; $open = @{}; $firstTab = $null; $goneAt = $null; $present = $false; $selected = ''; $shots = @(6, 12, 20); $main = $null; $tabs = @(); $escSent = $false; $clicked = $false
   while ($true) {
@@ -286,7 +354,14 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
     if ($script:clickOpen -and -not $clicked -and $present -and $main -and $elapsed -ge 22) {
       $clicked = $true
       Log ('  +' + $elapsed + 's ' + (Invoke-OpenButton $main.H $labels $buttonLabels))
-      $wait = [Math]::Max($wait, $elapsed + 16); $shots = @(($elapsed + 6), ($elapsed + 12))
+      $wait = [Math]::Max($wait, $elapsed + $(if ($second) { 28 } else { 16 })); $shots = @(($elapsed + 6), ($elapsed + 12))
+    }
+    # A second document, after the button (if it is to be pressed) and after the starter is through.
+    if ($second -and -not $secondAt -and $elapsed -ge 24 -and (-not $script:clickOpen -or $clicked) -and $elapsed -ge ($wait - 14)) {
+      if ($main) { Write-PaneContent $main.H }
+      Save-Shot ($name + '-first')
+      Start-Process -FilePath $exe -ArgumentList ('"' + $second + '"'); $secondAt = $elapsed; $wait = $elapsed + 14
+      Log ('  +' + $elapsed + 's opened a second document')
     }
     if ($shots.Count -and $elapsed -ge $shots[0]) { Save-Shot ($name + '-' + $elapsed + 's'); $shots = @($shots | Select-Object -Skip 1) }
     if ($elapsed -ge $wait) { break }
@@ -295,8 +370,17 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
   if ($main) {
     Log ('  tabs at the end: ' + ($tabs -join ' | ') + '   selected: ' + $selected)
     $pane = Write-Named $main.H $labels '  '
+    if ($clicked -and -not $second) { Write-PaneContent $main.H }
   } else { Log ('  no main window of class ' + $a.cls) }
   Save-Shot ($name + '-end')
+  $secondTab = '-'
+  if ($second) {
+    $w2 = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.Cls -eq $a.cls -and $_.Title -like 'second*' } | Select-Object -First 1
+    if ($w2) { $t2 = Get-TabState $w2.H; $secondTab = $(if (@($t2.Names | Where-Object { $labels -contains $_ }).Count) { 'YES' } else { 'no' }); Log ('  second document window: ' + ($t2.Names -join ' | ') + '   selected: ' + $t2.Selected) }
+    else { $secondTab = 'no window'; Log '  the second document has no window of its own' }
+  }
+  foreach ($l in [LabWatch]::Stop()) { Log ('  eye ' + $l) }
+  foreach ($l in [LabWatch]::Totals()) { Log ('  eye total ' + $l) }
   Write-ComInfo $a.progId
   $hasTab = @($tabs | Where-Object { $labels -contains $_ }).Count -gt 0
   # Close what this case opened.
@@ -320,7 +404,72 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
   $logNow = Get-StarterLog
   if ($logNow.Count -gt $logBefore) { foreach ($l in @($logNow | Select-Object -Skip $logBefore)) { Log ('  starter.log: ' + $l) } } else { Log '  starter.log: nothing new' }
   Write-AddinKeys '  '
-  Log ('RESULT ' + $name + ': tab_at_end=' + $(if ($hasTab) { 'YES' } else { 'no' }) + ' first_seen=' + $(if ($firstTab) { [string]$firstTab + 's' } else { '-' }) + ' gone_at=' + $(if ($goneAt) { [string]$goneAt + 's' } else { '-' }) + ' selected_at_end=' + $selected + ' pane_at_end=' + $(if ($pane) { 'YES' } else { 'no' }))
+  Log ('RESULT ' + $name + ': tab_at_end=' + $(if ($hasTab) { 'YES' } else { 'no' }) + ' first_seen=' + $(if ($firstTab) { [string]$firstTab + 's' } else { '-' }) + ' gone_at=' + $(if ($goneAt) { [string]$goneAt + 's' } else { '-' }) + ' selected_at_end=' + $selected + ' second_tab=' + $secondTab + ' pane_at_end=' + $(if ($pane) { 'YES' } else { 'no' }))
+}
+function Stop-Office {
+  foreach ($p in (Get-OfficeProcs)) { try { [void]$p.CloseMainWindow() } catch {} }
+  $deadline = (Get-Date).AddSeconds(8); while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
+  if ((Get-OfficeProcs).Count) { if ($AllowKill) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Log '  ended the Office processes of this case (test machine only)' } else { Log '  Office did not close by itself. Left as it is.' } }
+}
+function Close-SignIn { foreach ($w in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { if ($w.Cls -eq 'NUIDialog') { [void][LabWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } } }
+function Write-NewStarterLog([int]$from) { $now = Get-StarterLog; if ($now.Count -gt $from) { foreach ($l in @($now | Select-Object -Skip $from)) { Log ('  starter.log: ' + $l) } } else { Log '  starter.log: nothing new' } }
+# The person closes the only document while the starter's own file is still open: the program must not stay behind, invisible.
+function Run-Quit([string]$name, [string]$appKey) {
+  $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', close the document at once) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $from = (Get-StarterLog).Count; $t0 = Get-Date
+  [LabWatch]::Start($officeNames)
+  Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + (Join-Path $LabDir ('plain.' + $a.ext)) + '"')
+  $opened = $false
+  while (-not $opened -and ((Get-Date) - $t0).TotalSeconds -lt 40) { Start-Sleep -Milliseconds 500; Close-SignIn; $opened = [bool](@(Get-StarterLog | Select-Object -Skip $from) -match 'opened helper') }
+  Log ('  starter opened its file: ' + $opened + ' after ' + [int]((Get-Date) - $t0).TotalSeconds + 's')
+  $w = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.Cls -eq $a.cls -and $_.Title -like 'plain*' } | Select-Object -First 1
+  if ($w) { [void][LabWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Log '  asked the window of the document to close' } else { Log '  no window of the document' }
+  $t1 = Get-Date; while ((Get-OfficeProcs).Count -and ((Get-Date) - $t1).TotalSeconds -lt 30) { Start-Sleep -Milliseconds 500 }
+  $left = (Get-OfficeProcs).Count; $sec = [int]((Get-Date) - $t1).TotalSeconds
+  if ($left) { foreach ($x in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { Log ('  still there: class=' + $x.Cls + ' title="' + $x.Title + '"') }; Save-Shot ($name + '-left') }
+  foreach ($l in [LabWatch]::Stop()) { Log ('  eye ' + $l) }
+  Write-NewStarterLog $from; Stop-Office
+  Log ('RESULT ' + $name + ': program_ended_by_itself=' + $(if ($left) { 'NO' } else { 'yes after ' + $sec + 's' }))
+}
+# Another program starts Office in the background and works with it: the starter must keep out of it.
+function Run-Auto([string]$name, [string]$appKey) {
+  $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', started by another program) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $from = (Get-StarterLog).Count
+  $job = Start-Job -ArgumentList $a.progId, $appKey, (Join-Path $LabDir ('plain.' + $a.ext)) -ScriptBlock {
+    param($progId, $appKey, $doc)
+    try {
+      $o = New-Object -ComObject $progId
+      if ($appKey -eq 'word') { $d = $o.Documents.Open($doc, $false, $true) } elseif ($appKey -eq 'excel') { $d = $o.Workbooks.Open($doc, 0, $true) } else { $d = $o.Presentations.Open($doc, -1, 0, 0) }
+      Start-Sleep -Seconds 12
+      $c = if ($appKey -eq 'word') { $o.Documents } elseif ($appKey -eq 'excel') { $o.Workbooks } else { $o.Presentations }
+      $names = @(); foreach ($x in $c) { $names += $x.Name }; 'files open: ' + $c.Count + ' (' + ($names -join ', ') + ')'
+      foreach ($x in $o.COMAddIns) { if ($x.ProgId -like 'OfficeToolbox*') { 'starter connect=' + $x.Connect } }
+      if ($appKey -eq 'powerpoint') { $d.Close() } elseif ($appKey -eq 'word') { $d.Close(0) } else { $d.Close($false) }
+      $o.Quit()
+    } catch { 'failed: ' + $_.Exception.Message }
+  }
+  $t0 = Get-Date; while ($job.State -eq 'Running' -and ((Get-Date) - $t0).TotalSeconds -lt 60) { Start-Sleep -Seconds 1; Close-SignIn }
+  $p = Get-CimInstance Win32_Process -Filter ("Name='" + $a.proc + ".EXE'") -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($p) { Log ('  command line: ' + $p.CommandLine) }
+  $out = @(Receive-Job $job); foreach ($l in $out) { Log ('  ' + $l) }; Stop-Job $job -ErrorAction SilentlyContinue; Remove-Job $job -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Seconds 3; Write-NewStarterLog $from
+  $new = @(Get-StarterLog | Select-Object -Skip $from); Stop-Office
+  Log ('RESULT ' + $name + ': starter_kept_out=' + $(if ($new -match 'opened helper') { 'NO' } else { 'yes' }) + ' ' + ($out -join '; '))
+}
+function Run-Show([string]$name) {
+  Log ''; Log ('=== CASE ' + $name + ' (powerpoint, slide show from the start) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $from = (Get-StarterLog).Count
+  [LabWatch]::Start($officeNames)
+  Start-Process -FilePath (Get-OfficeExe 'powerpnt.exe') -ArgumentList ('/s "' + (Join-Path $LabDir 'plain.pptx') + '"')
+  for ($i = 0; $i -lt 9; $i++) { Start-Sleep -Seconds 2; Close-SignIn }
+  Save-Shot ($name + '-18s')
+  $new = @(Get-StarterLog | Select-Object -Skip $from)
+  foreach ($l in [LabWatch]::Stop()) { Log ('  eye ' + $l) }
+  Write-NewStarterLog $from; Stop-Office
+  Log ('RESULT ' + $name + ': starter_waited=' + $(if ($new -match 'opened helper') { 'NO' } else { 'yes' }))
 }
 function Write-State([string]$id) {
   Log ''
@@ -334,6 +483,13 @@ function Write-State([string]$id) {
   foreach ($f in @(Get-ChildItem -LiteralPath $wef -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 40)) { Log ('  ' + $f.FullName.Substring($wef.Length) + ' ' + $f.Length) }
   $rt = Join-Path $OutDir 'office-runtime.log'
   if (Test-Path -LiteralPath $rt) { Log 'Office runtime log (last 30 lines):'; foreach ($l in @(Get-Content -LiteralPath $rt -Tail 30)) { Log ('  ' + $l) } } else { Log 'Office runtime log: not written' }
+  Log 'recently used files that name the helper files:'
+  foreach ($h in @('Word', 'Excel', 'PowerPoint')) {
+    $all = @(& reg.exe query ('HKCU\Software\Microsoft\Office\16.0\' + $h) /s 2>$null); $mru = @($all | Where-Object { $_ -match 'Item \d+' })
+    Log ('  ' + $h + ': ' + $mru.Count + ' entries, of the helper: ' + @($mru | Where-Object { $_ -match 'start\.(docx|xlsx|pptx)' }).Count)
+    foreach ($l in @($mru | Where-Object { $_ -match 'start\.(docx|xlsx|pptx)' } | Select-Object -First 3)) { Log ('    ' + $l.Trim()) }
+  }
+  foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $env:APPDATA 'Microsoft\Office\Recent'), (Join-Path $env:APPDATA 'Microsoft\Windows\Recent') -Filter 'start*' -ErrorAction SilentlyContinue)) { Log ('  recent link: ' + $f.FullName) }
   Write-AddinKeys 'starter registration: '
   foreach ($h in @('Word', 'Excel', 'PowerPoint')) {
     foreach ($l in @(& reg.exe query ('HKCU\Software\Microsoft\Office\16.0\' + $h + '\Resiliency') /s 2>$null | Select-Object -First 20)) { if ($l -and $l.Trim()) { Log ('  resiliency ' + $l.Trim()) } }
@@ -429,6 +585,11 @@ try {
       }
       elseif ($step -match '^variant:(as|v1|v0|v0h)$') { Set-Variant $Matches[1] }
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
+      elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
+      elseif ($step -match '^([wxp])-(quit|auto|show)(-.*)?$') {
+        $appKey = @{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]
+        if ($Matches[2] -eq 'quit') { Run-Quit $step $appKey } elseif ($Matches[2] -eq 'auto') { Run-Auto $step $appKey } else { Run-Show $step }
+      }
       elseif ($step -eq 'path:alt') {
         # The same starter, run from a folder whose name has Chinese characters and a space (as real install folders do).
         $cn = [string][char]0x5DE5 + [string][char]0x7A0B
