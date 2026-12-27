@@ -1,0 +1,80 @@
+# 办公工具箱 · Office 启动助手的安装 / 卸载（只写当前用户，不需要管理员）。
+# 安装：把三份带侧栏引用的空白文件填好加载项 ID，编译（或直接使用包里带的）OfficeToolboxStarter.dll，登记为 Word / Excel / PowerPoint 的 COM 加载项。
+# 卸载：删除登记和生成的文件。
+param([string]$AppDirectory = (Join-Path $PSScriptRoot '..\..'), [switch]$Uninstall, [switch]$NoRegister)
+$ErrorActionPreference = 'Stop'
+$appDirectory = (Resolve-Path -LiteralPath $AppDirectory).Path
+$generated = Join-Path $appDirectory 'generated'
+$source = Join-Path $appDirectory 'scripts\package\office-starter'
+$target = Join-Path $generated 'office-starter'
+$clsid = '{3C0E6B5E-6C1B-4B1E-9C55-0FF1CE7001B1}'
+$progId = 'OfficeToolbox.Starter'
+$classes = 'HKCU:\Software\Classes'
+$hosts = @('Word', 'Excel', 'PowerPoint')
+function Remove-Registration {
+  foreach ($h in $hosts) { Remove-Item -Path ('HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId) -Recurse -Force -ErrorAction SilentlyContinue }
+  Remove-Item -Path (Join-Path $classes $progId) -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -Path (Join-Path $classes ('CLSID\' + $clsid)) -Recurse -Force -ErrorAction SilentlyContinue
+}
+if ($Uninstall) {
+  Remove-Registration
+  if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction SilentlyContinue }
+  return
+}
+$id = (Get-Content -LiteralPath (Join-Path $generated 'office-id.txt') -Raw).Trim()
+$version = (Get-Content -LiteralPath (Join-Path $appDirectory 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version + '.0'
+New-Item -ItemType Directory -Force -Path $target | Out-Null
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+foreach ($name in @('start.docx', 'start.xlsx', 'start.pptx')) {
+  $dst = Join-Path $target $name
+  Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dst -Force
+  $zip = [System.IO.Compression.ZipFile]::Open($dst, [System.IO.Compression.ZipArchiveMode]::Update)
+  try {
+    $entry = $zip.Entries | Where-Object { $_.FullName -like '*/webextensions/webextension1.xml' } | Select-Object -First 1
+    $reader = New-Object System.IO.StreamReader($entry.Open(), $utf8); $text = $reader.ReadToEnd(); $reader.Dispose()
+    $full = $entry.FullName; $entry.Delete()
+    $writer = New-Object System.IO.StreamWriter($zip.CreateEntry($full).Open(), $utf8)
+    $writer.Write($text.Replace('{{ID}}', $id).Replace('{{VERSION}}', $version)); $writer.Dispose()
+  } finally { $zip.Dispose() }
+}
+$dll = Join-Path $target 'OfficeToolboxStarter.dll'
+$shipped = Join-Path $source 'OfficeToolboxStarter.dll'
+if (Test-Path -LiteralPath $shipped) { Copy-Item -LiteralPath $shipped -Destination $dll -Force }
+else {
+  $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+  if (-not (Test-Path -LiteralPath $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
+  if (-not (Test-Path -LiteralPath $csc)) { throw 'csc.exe not found (.NET Framework 4).' }
+  & $csc /nologo /target:library /platform:anycpu /optimize+ ('/out:' + $dll) /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll (Join-Path $source 'OfficeToolboxStarter.cs')
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dll)) { throw 'OfficeToolboxStarter.dll build failed.' }
+}
+$cfg = Join-Path $target 'starter.cfg'
+if (-not (Test-Path -LiteralPath $cfg)) { [IO.File]::WriteAllText($cfg, "enabled=1`r`nvisible=1`r`nclose=1`r`ndelayMs=1500`r`nholdMs=5000`r`n", $utf8) }
+if ($NoRegister) { return }
+Remove-Registration
+$assembly = 'OfficeToolboxStarter, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null'
+$codeBase = ([Uri]$dll).AbsoluteUri
+New-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Force | Out-Null
+Set-Item -Path (Join-Path $classes $progId) -Value $progId
+Set-Item -Path (Join-Path $classes ($progId + '\CLSID')) -Value $clsid
+$inproc = Join-Path $classes ('CLSID\' + $clsid + '\InprocServer32')
+foreach ($k in @($inproc, ($inproc + '\1.0.0.0'))) {
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name 'Class' -Value 'OfficeToolbox.Starter'
+  Set-ItemProperty -Path $k -Name 'Assembly' -Value $assembly
+  Set-ItemProperty -Path $k -Name 'RuntimeVersion' -Value 'v4.0.30319'
+  Set-ItemProperty -Path $k -Name 'CodeBase' -Value $codeBase
+}
+Set-Item -Path $inproc -Value 'mscoree.dll'
+Set-ItemProperty -Path $inproc -Name 'ThreadingModel' -Value 'Both'
+Set-Item -Path (Join-Path $classes ('CLSID\' + $clsid)) -Value $progId
+New-Item -Path (Join-Path $classes ('CLSID\' + $clsid + '\ProgId')) -Force | Out-Null
+Set-Item -Path (Join-Path $classes ('CLSID\' + $clsid + '\ProgId')) -Value $progId
+foreach ($h in $hosts) {
+  $k = 'HKCU:\Software\Microsoft\Office\' + $h + '\Addins\' + $progId
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name 'FriendlyName' -Value 'Office Toolbox Starter'
+  Set-ItemProperty -Path $k -Name 'Description' -Value 'Shows the Office Toolbox tab when Office starts.'
+  Set-ItemProperty -Path $k -Name 'LoadBehavior' -Value 3 -Type DWord
+}
