@@ -11,7 +11,11 @@ function Remove-OwnedValue($key,$name) {
   if ($value -and ([string]$value).Contains($AppDirectory)) { Remove-ItemProperty -LiteralPath $key -Name $name }
 }
 if ($Action -eq 'Uninstall' -or $NoAutoStart) { Remove-OwnedValue $runKey 'OfficeToolbox' }
-else { New-Item -Path $runKey -Force | Out-Null; Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch }
+else {
+  # 这个键里是用户所有开机启动项。New-Item -Force 遇到已有的键会先整个删掉再新建，所以只在它不存在时才建。
+  if (-not (Test-Path -LiteralPath $runKey)) { New-Item -Path $runKey -Force | Out-Null }
+  Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch
+}
 if ($Action -eq 'Startup') { return }
 $ja=(Get-Culture).Name -like 'ja*'
 $entries=@(

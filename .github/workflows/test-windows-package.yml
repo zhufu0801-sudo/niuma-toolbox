@@ -1,4 +1,5 @@
-# 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带空格和括号的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载。
+# 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带空格和括号的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载；
+# 再关掉开机启动装一次、卸载一次。全程看着一条“别的程序”的开机启动项有没有被动到。
 # 手动运行：Actions → 测 Windows 安装包 → Run workflow，填标签和语言。机器上没有 WPS 和 Office，功能区按钮和侧栏里的操作测不到。
 name: 测 Windows 安装包
 
@@ -64,6 +65,12 @@ jobs:
         run: |
           Set-Culture ja-JP
           "系统代码页：" + [Text.Encoding]::Default.CodePage
+      # 安装程序会写“开机启动”和右键菜单。先放一条别的程序的开机启动项，装完、关掉开机启动、卸载之后它都应该还在。
+      - name: 安装前：放一条别的程序的开机启动项
+        shell: pwsh
+        run: |
+          & "$env:PKG_DIR\app\runtime\node.exe" scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG seed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: 安装并启动（和双击 Start.cmd 一样用 Windows 自带的 PowerShell，只是跳过选择窗口，装到 WPS）
         shell: cmd
         timeout-minutes: 6
@@ -101,6 +108,29 @@ jobs:
       - name: 检查卸载结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
+      # 第二轮：用户在设置里关掉了“开机启动”之后再安装、再卸载。这时注册表里没有工具箱那一条，安装和卸载都不应该出错。
+      - name: 再装一次，这次关掉开机启动（不打开工具箱）
+        shell: cmd
+        timeout-minutes: 4
+        run: |
+          chcp 65001 >nul
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps -NoAutoStart -NoLaunch
+      - name: 检查关掉开机启动的安装结果
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG no-autostart
+      - name: 再卸载一次（没有开机启动那一条时也要能卸载）
+        shell: cmd
+        timeout-minutes: 4
+        run: |
+          chcp 65001 >nul
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Uninstall.ps1"
+      - name: 检查第二次卸载结果
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
+      - name: 删掉安装前放的那条开机启动项
+        if: always()
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG cleanup
       - name: 收集日志
         if: always()
         shell: pwsh
