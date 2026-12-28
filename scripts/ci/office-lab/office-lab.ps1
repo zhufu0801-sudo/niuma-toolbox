@@ -626,7 +626,7 @@ function Get-WordState($d) {
     $r = $p.Range; $f = $p.Format; $t = ([string]$r.Text) -replace '[\r\n\a]', '' -replace '\f', '[page break]' -replace '\t', '[tab]' -replace '\v', '[line]' ; if ($t.Length -gt 90) { $t = $t.Substring(0, 90) + '..' }
     $o.Add('P|' + $t + '|style ' + $p.Style.NameLocal + '|level ' + $p.OutlineLevel + '|align ' + $p.Alignment + '|size ' + $r.Font.Size + '|bold ' + $r.Font.Bold + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + '|line ' + $f.LineSpacingRule + '/' + [int]$f.LineSpacing + '|indent ' + [int]$f.FirstLineIndent + '/' + [int]$f.LeftIndent + '|flow ' + $f.PageBreakBefore + $f.KeepWithNext + $f.KeepTogether + $f.WordWrap + '|tabs ' + $f.TabStops.Count + $(if ($f.WordWrap -eq 0) { '|may break inside words' }))
   }
-  foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + ' (top left bottom right inside-h inside-v: ' + ((-1..-6 | ForEach-Object { try { $t.Borders.Item($_).LineStyle } catch { '?' } }) -join ' ') + ')' + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
+  foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); if (-not $t.Uniform) { $o.Add('TABLE|merged cells|head bold ' + $c.Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|lines of every cell (top left bottom right): ' + ((@($t.Range.Cells) | ForEach-Object { $y = $_; '' + $y.RowIndex + ',' + $y.ColumnIndex + '=' + ((-1..-4 | ForEach-Object { try { $y.Borders.Item($_).LineStyle } catch { '?' } }) -join '') }) -join ' ')); continue }; $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + ' (top left bottom right inside-h inside-v: ' + ((-1..-6 | ForEach-Object { try { $t.Borders.Item($_).LineStyle } catch { '?' } }) -join ' ') + ')' + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
   foreach ($x in $d.InlineShapes) { $o.Add('PICTURE|' + [Math]::Round($x.Width, 1) + 'x' + [Math]::Round($x.Height, 1) + '|line ' + $x.Range.ParagraphFormat.LineSpacingRule) }
   foreach ($x in $d.Shapes) { $o.Add('FLOATING|' + $x.Name + '|' + [int]$x.Width + 'x' + [int]$x.Height) }
   foreach ($x in $d.Sections) { $g = $x.PageSetup; $o.Add('SECTION|landscape ' + $g.Orientation + '|margins ' + [Math]::Round($g.TopMargin / 28.35, 2) + ' ' + [Math]::Round($g.BottomMargin / 28.35, 2) + ' ' + [Math]::Round($g.LeftMargin / 28.35, 2) + ' ' + [Math]::Round($g.RightMargin / 28.35, 2) + '|header "' + ([string]$x.Headers.Item(1).Range.Text).Trim() + '" shapes ' + $x.Headers.Item(1).Shapes.Count) }
@@ -747,6 +747,10 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
         }
         if ($op.prep -eq 'headings') { foreach ($h in 2, 6, 7) { $d.Paragraphs.Item($h).Style = -2 } }
         if ($op.prep -eq 'wrapon') { foreach ($h in 3, 15) { $d.Paragraphs.Item($h).Format.WordWrap = 0 } }
+        if ($op.prep -eq 'oddtables') {
+          foreach ($size in @(1, 1), @(1, 3), @(3, 1), @(3, 3)) { $d.Content.InsertParagraphAfter(); $d.Content.InsertParagraphAfter(); $x = $d.Tables.Add($d.Paragraphs.Item($d.Paragraphs.Count).Range, $size[0], $size[1]); $x.Cell(1, 1).Range.Text = 'A' }
+          $x.Cell(1, 1).Merge($x.Cell(1, 2)); $x.Cell(2, 3).Merge($x.Cell(3, 3))
+        }
         if ($op.prep -eq 'odd') { $x = $d.Paragraphs.Item(7).Range.Font; $x.Name = 'Impact'; $x.NameFarEast = 'KaiTi'; $x.Size = 22 }
         if ($op.prep -eq 'watermark') { $x = $d.Sections.Item(1).Headers.Item(1).Shapes.AddTextEffect(0, 'DRAFT', 'Arial', 60, 0, 0, 100, 100); $x.Name = 'PowerPlusWaterMarkObject1' }
         if ($op.prep -eq 'spaces') { $r = $d.Paragraphs.Item(3).Range; $r.MoveEnd(1, -1) | Out-Null; $r.Text = ($r.Text -replace '([^\x00-\x7f])([A-Za-z0-9])', '$1 $2' -replace '([A-Za-z0-9])([^\x00-\x7f])', '$1 $2') }
@@ -792,6 +796,11 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
         $z = 0; try { while ($z -lt 30 -and $app.CommandBars.GetEnabledMso('Undo')) { $app.CommandBars.ExecuteMso('Undo'); $z++; Start-Sleep -Milliseconds 250 } } catch { Log ('      Undo: ' + $_.Exception.Message) }
         $back = Get-ExcelState $wb; $left = @(Compare-Object -ReferenceObject $before -DifferenceObject $back)
         Log ('      Undo pressed ' + $z + ' times: ' + $(if ($left.Count) { 'NOT back, ' + $left.Count + ' lines differ' } else { 'everything is back as before' })); if ($left.Count) { [void](Write-Diff $before $back 5) }
+      }
+      if ($appKey -eq 'powerpoint' -and $n) {
+        # The same with PowerPoint: press Undo until the slides are as they were (30 times at most).
+        $z = 0; $left = @(1); try { while ($z -lt 30 -and $left.Count -and $app.CommandBars.GetEnabledMso('Undo')) { $app.CommandBars.ExecuteMso('Undo'); $z++; Start-Sleep -Milliseconds 400; $back = Get-PptState $app.ActivePresentation; $left = @(Compare-Object -ReferenceObject $before -DifferenceObject $back) } } catch { Log ('      Undo: ' + $_.Exception.Message) }
+        Log ('      Undo pressed ' + $z + ' times: ' + $(if ($left.Count) { 'NOT back, ' + $left.Count + ' lines differ' } else { 'everything is back as before' })); if ($left.Count -and $z) { [void](Write-Diff $before $back 5) }
       }
       if ($id -eq 'spotlight') { [void]$w.Range('E6').Select(); Start-Sleep -Seconds 2; Log '      then the person clicks E6:'; [void](Write-Diff $after (Get-ExcelState $wb) 6) }
       if ($r.error) { $bad++ } else { $ok++ }

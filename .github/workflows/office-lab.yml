@@ -24,30 +24,42 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十三轮：表格中间的线换几种写法试；Excel 每个工具做完按 Excel 自己的“撤销”，看能不能还原。
-          - name: 中文 Word 中间的线
+          # 第十四轮（新包）：表格一键美化、改横向修好没有；Excel 改过的提示；PowerPoint 每个工具做完按“撤销”；顶上的图标。
+          - name: 中文 Word 改过的
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-all:57-65
-          - name: 中文 Excel 撤销 前半
+            plan: env,w-plain-1,w-all:tableBeautify+landscapePages
+          - name: 日文 Word 改过的
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,w-plain-1,w-all:tableBeautify+landscapePages
+          - name: 中文 PowerPoint 撤销
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:1-46
-          - name: 中文 Excel 撤销 后半
+            plan: env,p-plain-1,p-all
+          - name: 中文 Excel 提示
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:47-95
+            plan: env,x-plain-1,x-all:zenHan+postalFormat+textToNumber+deleteBlankRows+addPrefixSuffix+swapColumns+sheetCheck+insertPhrase
+          - name: 日文 Excel 提示
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,x-plain-1,x-all:zenHan+postalFormat+textToNumber+deleteBlankRows+addPrefixSuffix+swapColumns+sheetCheck+insertPhrase
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52215336029'
-      PACKAGE_RUN_JA: '52215338229'
+      PACKAGE_RUN_ZH: '52219537996'
+      PACKAGE_RUN_JA: '52219540067'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:

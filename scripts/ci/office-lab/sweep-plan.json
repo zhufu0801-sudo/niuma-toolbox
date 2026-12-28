@@ -64,7 +64,9 @@
     {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('row All')"},
     {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('cell four sides')"},
     {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('range borders')"},
-    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('applyStyleDirectFormatting')"}
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('applyStyleDirectFormatting')"},
+    {"id": "tableBeautify", "sel": "start", "prep": "oddtables", "note": "tables with one row, one column, merged cells"},
+    {"id": "landscapePages", "sel": "cell", "note": "again, look at the breaks"}
   ],
   "excel": [
     {"id": "formatHeader", "at": "订单!A1:F1"},
