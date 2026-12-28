@@ -132,7 +132,7 @@ jobs:
           New-Item -ItemType Directory -Force C:\lab\zip | Out-Null
           # 打包流程可能还没跑完：等它（最多 25 分钟），没通过就不往下走。
           $until = (Get-Date).AddMinutes(25)
-# （--jq 里不能写双引号：Windows PowerShell 5.1 会把它拆成两个参数，以前每次都白等满 25 分钟。）
+          # （--jq 里不能写双引号：Windows PowerShell 5.1 会把它拆成两个参数，以前每次都白等满 25 分钟。）
           do { $state = [string](gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion); if ($state) { break }; Start-Sleep -Seconds 15 } while ((Get-Date) -lt $until)
           'package run ' + $run + ': ' + $state
           if ($state -ne 'success') { throw 'The package was not built or did not pass its tests.' }
