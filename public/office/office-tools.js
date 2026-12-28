@@ -80,6 +80,7 @@
       var bad=pics.filter(function(p){var r=p.width/p.height;return Math.abs(r-8.56/5.4)/(8.56/5.4)>0.06;});need(!bad.length,'有 '+bad.length+' 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。');
       pics.forEach(function(p){try{p.lockAspectRatio=false;}catch(e){}p.width=8.56*CM;p.height=5.4*CM;});await context.sync();return '已把 '+pics.length+' 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，印出来后用尺子量一下。';});}
   };
+  function supports(api,v){try{return !!api.Office.context.requirements.isSetSupported('PowerPointApi',v);}catch(e){return false;}}
   var ppt={
     makeSlides:function(api,o){var text=String(o&&o.text||'').trim();if(!text)return Promise.reject(Error('请先在下面的框里输入大纲：每页第一行是标题，空一行开始下一页。'));
       var pages=text.split(/\n\s*\n/).map(function(b){var l=b.split('\n').map(function(x){return x.trim();}).filter(Boolean);return {title:l[0]||'',body:l.slice(1)};}).filter(function(p){return p.title;});need(pages.length<=50,'一次最多生成 50 页。');
@@ -106,8 +107,30 @@
       if(!o.confirmed)return {confirm:'全部 '+slides.items.length+' 页共 '+frames.length+' 个文字框，用了 '+names.length+' 种字体：'+names.slice(0,6).map(function(n){return n+' ×'+count[n];}).join('、')+'。\n将全部统一为“'+want+'”，字号和颜色不变（表格和组合里的文字 PowerPoint 插件改不到）。是否执行？'};
       frames.forEach(function(x){x.font.name=want;});await context.sync();return '已把 '+frames.length+' 个文字框统一为“'+want+'”。表格和组合里的文字请用“开始 → 替换 → 替换字体”。';});},
     removeAnimations:function(){return Promise.reject(Error('PowerPoint 插件不能删除动画。手动做法：每页“动画 → 动画窗格”，按 Ctrl+A 全选后按 Delete；切换效果在“切换”里选“无”，再点“应用到全部”。'));},
-    arrangeVisuals:function(){return Promise.reject(Error('PowerPoint 插件不能自动排图片。手动做法：按住 Ctrl 选中几张图片 →“图片格式 → 对齐”，先选“顶端对齐”，再选“横向分布”；也可以用“设计 → 设计器”套用推荐版式。'));},
-    unifyTitles:function(){return Promise.reject(Error('PowerPoint 插件不能统一标题。手动做法：“视图 → 幻灯片母版”，在最上面的母版里改标题的字体、字号和位置，所有用标题占位符的页会一起变。'));},
+    // 与 WPS 版同一套排法：图片按原比例排整齐；这一页正好有一个文字框时，左边文字、右边图片。要读幻灯片大小（PowerPointApi 1.10），旧版本给手动步骤。
+    arrangeVisuals:function(api,o){o=o||{};if(!supports(api,'1.10'))return Promise.reject(Error('PowerPoint 插件不能自动排图片。手动做法：按住 Ctrl 选中几张图片 →“图片格式 → 对齐”，先选“顶端对齐”，再选“横向分布”；也可以用“设计 → 设计器”套用推荐版式。'));
+      return api.PowerPoint.run(async function(context){var deck=context.presentation,sel=deck.getSelectedSlides(),page=deck.pageSetup,all=deck.slides;sel.load('items/id');all.load('items/id');page.load('slideWidth,slideHeight');await context.sync();need(sel.items.length,'请先点一下要排版的那一页。');
+        var slide=sel.items[0],no=all.items.map(function(x){return x.id;}).indexOf(slide.id)+1,shapes=slide.shapes;shapes.load('items/type,items/left,items/top,items/width,items/height');await context.sync();
+        var vis=shapes.items.filter(function(x){return ['Image','Graphic','Chart','SmartArt'].indexOf(String(x.type))>=0;}),boxes=shapes.items.filter(function(x){return TEXT_SHAPES.indexOf(String(x.type))>=0;});need(vis.length,'这一页没有图片或图表。');
+        if(!o.confirmed)return {confirm:'将把第 '+no+' 页的 '+vis.length+' 张图片 / 图表按原比例排整齐（大小协调、间距一致）。是否执行？'};
+        boxes.forEach(function(x){x.textFrame.load('hasText');if(x.type==='Placeholder')x.placeholderFormat.load('type');});await context.sync();
+        var W=page.slideWidth,H=page.slideHeight,m=W*0.05,gap=W*0.02,filled=boxes.filter(function(x){return x.textFrame.hasText;}),isTitle=function(x){return x.type==='Placeholder'&&/^(Title|CenterTitle)$/.test(x.placeholderFormat.type);},title=filled.filter(isTitle)[0],texts=filled.filter(function(x){return !isTitle(x);});
+        var top=title?title.top+title.height+H*0.03:H*0.08,bottom=H-H*0.06,left=m,right=W-m,side=texts.length===1&&vis.length<=4;
+        if(side){var tx=texts[0];tx.left=m;tx.top=top;tx.width=W*0.42;tx.height=bottom-top;left=W*0.5;}
+        else if(texts.length){var low=Math.max.apply(null,texts.map(function(x){return x.top+x.height;}));if(bottom-(low+gap)>=(bottom-top)*0.4)top=Math.max(top,low+gap);}
+        var items=vis.map(function(x){return {sh:x,w:Math.max(1,x.width),h:Math.max(1,x.height),t:x.top,l:x.left};}).sort(function(x,y){return Math.abs(x.t-y.t)>20?x.t-y.t:x.l-y.l;}),g=null,n=items.length;
+        for(var c=1;c<=n;c++){var r=Math.ceil(n/c),cw=(right-left-gap*(c-1))/c,ch=(bottom-top-gap*(r-1))/r;if(cw<20||ch<20)continue;var area=0;items.forEach(function(it){var k=Math.min(cw/it.w,ch/it.h);area+=it.w*k*it.h*k;});if(!g||area>g.area+0.5)g={c:c,r:r,cw:cw,ch:ch,area:area};}
+        need(g,'这一页放不下，请减少图片。');
+        items.forEach(function(it,i){var row=Math.floor(i/g.c),col=i%g.c,inRow=Math.min(g.c,n-row*g.c),x0=left+(right-left-inRow*g.cw-(inRow-1)*gap)/2,k=Math.min(g.cw/it.w,g.ch/it.h);it.sh.width=it.w*k;it.sh.height=it.h*k;it.sh.left=x0+col*(g.cw+gap)+(g.cw-it.w*k)/2;it.sh.top=top+row*(g.ch+gap)+(g.ch-it.h*k)/2;});
+        await context.sync();return '已排好第 '+no+' 页的 '+n+' 张图片 / 图表（'+(side?'左边文字、右边图片，':'')+g.r+' 行 × '+g.c+' 列）。';});},
+    unifyTitles:function(api,o){o=o||{};if(!supports(api,'1.8'))return Promise.reject(Error('PowerPoint 插件不能统一标题。手动做法：“视图 → 幻灯片母版”，在最上面的母版里改标题的字体、字号和位置，所有用标题占位符的页会一起变。'));
+      return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();need(slides.items.length>=2,'只有一页，不需要统一。');slides.items.forEach(function(x){x.shapes.load('items/type');});await context.sync();
+        var all=[];slides.items.forEach(function(x,i){x.shapes.items.forEach(function(sh){if(sh.type!=='Placeholder')return;sh.placeholderFormat.load('type');sh.textFrame.load('hasText');all.push({i:i+1,sh:sh});});});await context.sync();
+        var seen={},list=all.filter(function(x){if(x.sh.placeholderFormat.type!=='Title'||!x.sh.textFrame.hasText||seen[x.i])return false;return seen[x.i]=true;});need(list.length>=2,'有标题占位符的内容页不到两页。用文本框写的标题认不出来：请在“版式”里换成带标题的版式。');
+        var ref=list[0].sh,font=ref.textFrame.textRange.font,para=ref.textFrame.textRange.paragraphFormat;ref.load('left,top,width,height');font.load('name,size,bold,color');para.load('horizontalAlignment');await context.sync();
+        if(!o.confirmed)return {confirm:'将以第 '+list[0].i+' 页的标题为准（'+(font.name||'当前字体')+'、'+font.size+' 磅），统一其余 '+(list.length-1)+' 页标题的位置、大小、字体、颜色和对齐。封面和节标题页不动。是否执行？'};
+        list.slice(1).forEach(function(x){var sh=x.sh,tr=sh.textFrame.textRange;sh.left=ref.left;sh.top=ref.top;sh.width=ref.width;sh.height=ref.height;if(font.name)tr.font.name=font.name;if(font.size)tr.font.size=font.size;if(font.bold!==null)tr.font.bold=font.bold;if(font.color)tr.font.color=font.color;if(para.horizontalAlignment)tr.paragraphFormat.horizontalAlignment=para.horizontalAlignment;});
+        await context.sync();return '已统一 '+list.length+' 页的标题（位置、字号、字体、颜色、对齐），以第 '+list[0].i+' 页为准。';});},
     slideNumbers:function(){return Promise.reject(Error('PowerPoint 插件不能加页码。手动做法：“插入 → 页眉和页脚”，勾选“幻灯片编号”和“标题幻灯片中不显示”，点“全部应用”。'));},
     bodySpacing:function(){return Promise.reject(Error('PowerPoint 插件不能统一行距。手动做法：“视图 → 幻灯片母版”，选中正文占位符，在“开始 → 行距”里设置；或在大纲视图按 Ctrl+A 全选后设置行距。'));},
     applyDesign:function(){return Promise.reject(Error('PowerPoint 插件不能套用模板。手动做法：“设计 → 主题”右边的下拉箭头 → “浏览主题”，选择模板文件。'));},

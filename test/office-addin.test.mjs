@@ -198,3 +198,16 @@ test('Office 侧栏：taskpane.html 引用的每个文件都能从 https 服务�
   const used=[...new Set([...shared.matchAll(/['"](\/api\/[a-z/-]+)['"]/g)].map(m=>m[1]))].filter(p=>!/^\/api\/(ai\/models|ai\/test|health)$/.test(p));
   const src=fsm.readFileSync(new URL('../lib/office-server.mjs',import.meta.url),'utf8');for(const p of used)assert.ok(src.includes("'"+p+"'"),'Office 侧栏的接口没有转发：'+p);
 });
+test('Office 版 PowerPoint：统一标题以第一个内容页为准，图片按原比例排整齐；旧版本给手动步骤',async()=>{
+ const T=tools(),Office={context:{requirements:{isSetSupported:()=>true}}};
+ const box=(type,o,ph,text='')=>({type,...o,load(){},placeholderFormat:{type:ph,load(){}},textFrame:{hasText:!!text,load(){},textRange:{text,font:{name:'SimHei',size:44,bold:true,color:'#112233',load(){},...(o.font||{})},paragraphFormat:{horizontalAlignment:'Center',load(){}}}}});
+ const title=(t,font,ph='Title')=>box('Placeholder',{left:font?80:36,top:font?60:22,width:font?300:648,height:90,font},ph,t);
+ const pages=[[title('封面',{size:60},'CenterTitle')],[title('生产情况')],[title('停机原因',{name:'KaiTi',size:32,color:'#ff0000'}),box('Placeholder',{left:36,top:126,width:648,height:356},'Body','主轴过热 5 次'),box('Image',{left:85,top:255,width:227,height:151}),box('Image',{left:369,top:283,width:142,height:142})]];
+ const slides=pages.map((items,i)=>({id:'s'+i,shapes:{items,load(){}}})),deck={slides:{items:slides,load(){}},getSelectedSlides:()=>({items:[slides[2]],load(){}}),pageSetup:{slideWidth:720,slideHeight:540,load(){}}},api={Office,PowerPoint:{run:fn=>fn({presentation:deck,sync:async()=>{}})}};
+ assert.match((await T.run('powerpoint','unifyTitles',api,{})).confirm,/第 2 页的标题为准（SimHei、44 磅），统一其余 1 页/);
+ assert.match(await T.run('powerpoint','unifyTitles',api,{confirmed:true}),/已统一 2 页/);const t=pages[2][0];assert.deepEqual([t.left,t.top,t.width,t.textFrame.textRange.font.name,t.textFrame.textRange.font.size,t.textFrame.textRange.font.color],[36,22,648,'SimHei',44,'#112233']);assert.equal(pages[0][0].textFrame.textRange.font.size,60);
+ assert.match((await T.run('powerpoint','arrangeVisuals',api,{})).confirm,/第 3 页的 2 张/);
+ assert.match(await T.run('powerpoint','arrangeVisuals',api,{confirmed:true}),/2 张图片 \/ 图表（左边文字、右边图片，2 行 × 1 列）/);const [body,a,b]=pages[2].slice(1);
+ for(const [x,r] of [[a,227/151],[b,1]]){assert.ok(Math.abs(x.width/x.height-r)<.01);assert.ok(x.left>=body.left+body.width&&x.left+x.width<=720&&x.top>=112&&x.top+x.height<=540);}assert.ok(a.top+a.height<=b.top);
+ api.Office={context:{requirements:{isSetSupported:()=>false}}};await assert.rejects(T.run('powerpoint','arrangeVisuals',api,{}),/手动做法/);await assert.rejects(T.run('powerpoint','unifyTitles',api,{}),/幻灯片母版/);
+});
