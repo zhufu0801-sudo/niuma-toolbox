@@ -24,25 +24,43 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 那一栏下面冒出来的绿色/蓝色提示：点过“了解”以后还会不会再来，Office 记在哪里。
-          - name: Word 的提示
+          # 新的启动助手（overlay）：替用户点掉彩色介绍、停在“开始”；Excel 的每个工具（上一轮试验脚本自己写错，没测成）。
+          - name: 中文 Excel 前半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: w-callout
-          - name: Excel 的提示
+            plan: env,x-callout,x-quit-1,x-quit-2,x-all:1-44
+          - name: 中文 Excel 后半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: x-callout
-          - name: PowerPoint 的提示
+            plan: env,x-all:45-99,x-none-2
+          - name: 日文 Excel 前半
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: p-callout
+            plan: env,x-callout,x-all:1-44
+          - name: 日文 Excel 后半
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,x-all:45-99,x-quit-1
+          - name: 中文 Word
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,w-callout,w-quit-1,w-none-2,w-auto,w-fn
+          - name: 日文 PowerPoint
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,p-callout,p-quit-1,p-none-2,p-show,p-auto
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
@@ -131,6 +149,14 @@ jobs:
           'CHECK another developer add-in is still registered after installing: ' + $kept
           Remove-ItemProperty $dev -Name '11111111-2222-3333-4444-555555555555' -ErrorAction SilentlyContinue
           Remove-Item "$dev\11111111-2222-3333-4444-555555555555" -Recurse -Force -ErrorAction SilentlyContinue
+          # 还没打进安装包的启动助手：盖上去重新登记一次。
+          if (Test-Path scripts\ci\office-lab\overlay\OfficeStarter.ps1) {
+            Copy-Item scripts\ci\office-lab\overlay\OfficeStarter.ps1 "$app\scripts\package\OfficeStarter.ps1" -Force
+            Copy-Item scripts\ci\office-lab\overlay\OfficeToolboxStarter.cs "$app\scripts\package\office-starter\OfficeToolboxStarter.cs" -Force
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\package\OfficeStarter.ps1"
+            if ($LASTEXITCODE -ne 0) { throw 'The new starter did not compile or register.' }
+            'new starter: ' + (Get-ChildItem "$gen\office-starter" -Directory | ForEach-Object { $_.Name })
+          }
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\Launch.ps1" -NoOpen
           if ($LASTEXITCODE -ne 0) { throw 'Launch.ps1 failed.' }
           $r = Invoke-WebRequest 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 20

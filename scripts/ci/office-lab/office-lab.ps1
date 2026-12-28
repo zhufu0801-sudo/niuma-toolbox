@@ -728,7 +728,7 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
       } elseif ($appKey -eq 'excel') {
         $wb.Activate()
         if (-not $op.note) {
-          $old = @($wb.Worksheets); $names = $(if (@('mergeSheets', 'renameSheets', 'sheetIndex', 'exportSheets') -contains $id) { @($master[0], $master[-1]) } else { @(([string]$op.at).Split('!')[0]) }); $made = @()
+          $old = @($wb.Worksheets); $names = @($(if (@('mergeSheets', 'renameSheets', 'sheetIndex', 'exportSheets') -contains $id) { $master[0]; $master[-1] } else { ([string]$op.at).Split('!')[0] })); $made = @()
           foreach ($n in $names) { $store.Worksheets.Item($n).Copy([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count)); $made += $wb.Worksheets.Item($wb.Worksheets.Count) }
           foreach ($x in $old) { $x.Visible = -1; [void]$x.Delete() }
           for ($i = 0; $i -lt $names.Count; $i++) { $made[$i].Name = $names[$i] }
@@ -791,11 +791,11 @@ function Write-RegDiff([string]$what, [string[]]$a, [string[]]$b) {
 }
 function Run-Callout([string]$name, [string]$appKey) {
   $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', the notice under the tab) ===')
-  foreach ($round in 1..5) {
+  foreach ($round in 1..4) {
     if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
-    Log (''); Log ('  -- start ' + $round + $(if ($round -eq 2) { ' (this time the person presses the button of the notice)' } elseif ($round -eq 5) { ' (another document)' }))
-    $r0 = Get-RegState; $t0 = Get-Date
-    Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + (Join-Path $LabDir ($(if ($round -eq 5) { 'second.' } else { 'plain.' }) + $a.ext)) + '"')
+    Log (''); Log ('  -- start ' + $round + $(if ($round -eq 2) { ' (this time the person presses the button of the notice)' }))
+    $r0 = Get-RegState; $t0 = Get-Date; $from = (Get-StarterLog).Count; [LabWatch]::Start($officeNames)
+    Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + (Join-Path $LabDir ('plain.' + $a.ext)) + '"')
     $note = $null; $tabAt = -1; $noteAt = -1
     while (((Get-Date) - $t0).TotalSeconds -lt 24) {
       Start-Sleep -Milliseconds 500; Close-SignIn; $sec = [int]((Get-Date) - $t0).TotalSeconds
@@ -806,15 +806,18 @@ function Run-Callout([string]$name, [string]$appKey) {
     }
     $sel = $(if ($main) { (Get-TabState $main.H).Selected } else { '?' })
     Log ('  tab after ' + $tabAt + 's, notice after ' + $noteAt + 's, selected tab: ' + $sel); Save-Shot ($name + '-' + $round)
-    $r1 = Get-RegState; Write-RegDiff 'before the start -> now' $r0 $r1
+    foreach ($l in [LabWatch]::Stop()) { if ($l -match 'Net UI Tool Window|NUIDialog') { Log ('  eye ' + $l) } }
+    foreach ($l in [LabWatch]::Totals()) { Log ('  eye total ' + $l) }
+    Write-NewStarterLog $from
+    $r1 = $r0; if ($round -eq 2 -and $note) { $r1 = Get-RegState }
     if ($round -eq 2 -and $note) {
       Write-Controls $note.H '    notice offers'
       $el = Get-Element $note.H; $b = $null; foreach ($e in (Find-Type $el ([System.Windows.Automation.ControlType]::Button))) { if ($e.Current.Name -and -not $e.Current.BoundingRectangle.IsEmpty) { $b = $e } }
       if ($b) { [void](Click-Element $b ('the button "' + $b.Current.Name + '"')); Start-Sleep -Seconds 3; Log ('  notice gone: ' + (-not (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.H -eq $note.H }))); Save-Shot ($name + '-' + $round + '-pressed'); $r2 = Get-RegState; Write-RegDiff 'after the button' $r1 $r2 } else { Log '  no button found' }
     }
-    $r3 = Get-RegState; Close-Windows; $t1 = Get-Date; while ((Get-OfficeProcs).Count -and ((Get-Date) - $t1).TotalSeconds -lt 40) { Start-Sleep -Milliseconds 500 }
+    Close-Windows; $t1 = Get-Date; while ((Get-OfficeProcs).Count -and ((Get-Date) - $t1).TotalSeconds -lt 40) { Start-Sleep -Milliseconds 500 }
     Log ('  the person closes the window: program ended ' + $(if ((Get-OfficeProcs).Count) { 'NOT within 40 s' } else { 'after ' + [int]((Get-Date) - $t1).TotalSeconds + 's' }))
-    Write-RegDiff 'while closing' $r3 (Get-RegState); Stop-Office
+    Stop-Office
     Log ('RESULT ' + $name + '-' + $round + ': tab=' + $tabAt + 's notice=' + $noteAt + 's selected=' + $sel)
   }
 }
