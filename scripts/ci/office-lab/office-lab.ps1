@@ -1,4 +1,4 @@
-# Office lab: opens Word / Excel / PowerPoint and reports, second by second, whether the toolbox tab is at the top.
+﻿# Office lab: opens Word / Excel / PowerPoint and reports, second by second, whether the toolbox tab is at the top.
 # Windows PowerShell 5.1, ASCII only (labels are read from the manifest at run time).
 # It refuses to start a case while Office is already open, and it only closes the Office processes it started.
 # Steps (-Plan, comma separated):
@@ -625,6 +625,52 @@ function Run-Fn([string]$name, [string]$appKey) {
   Log ('RESULT ' + $name + ': functions_ok=' + $script:fnOk + ' functions_failed=' + $script:fnBad)
 }
 # ---- every tool of the Office version, one after another, on a fresh copy of the same document ----
+# ---- tidy pictures for the manual and the introduction page: a made-up report, the tab on top, the side pane open, one tool used ----
+function Save-Photo([string]$name) {
+  $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+  $bmp = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+  $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.Left, $vs.Top, 0, 0, $bmp.Size); $g.Dispose()
+  Save-Image $bmp $name 93; $bmp.Dispose()
+}
+function Run-Photo([string]$appKey, [string]$lang) {
+  Close-MachineNote
+  $a = $apps[$appKey]; $name = 'photo-' + $lang + '-' + $appKey; Log ''; Log ('=== CASE ' + $name + ' ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $n = (Get-Content -LiteralPath (Join-Path $LabDir 'photo\names.json') -Raw -Encoding UTF8 | ConvertFrom-Json).$lang; $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json; $L = $all.$lang
+  $title = [string]$n.$appKey; $file = Join-Path $OutDir ($title + '.' + $a.ext); Copy-Item -LiteralPath (Join-Path $LabDir ('photo\' + $lang + '.' + $a.ext)) -Destination $file -Force
+  $t0 = Get-Date; Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + $file + '"')
+  $main = $null; $tab = $false
+  while (-not $tab -and ((Get-Date) - $t0).TotalSeconds -lt 60) {
+    Start-Sleep -Seconds 1; Close-SignIn
+    $main = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.Cls -eq $a.cls -and $_.Title.StartsWith($title) } | Select-Object -First 1
+    if ($main) { $tab = [bool](@((Get-TabState $main.H).Names | Where-Object { $labels -contains $_ }).Count) }
+  }
+  Log ('  tab in the ribbon after ' + [int]((Get-Date) - $t0).TotalSeconds + 's: ' + $tab)
+  if (-not $tab) { Save-Shot ($name + '-notab'); Stop-Office; return }
+  Start-Sleep -Seconds 14; Close-SignIn; Save-Photo ($name + '-1-opened')
+  $since = Get-Date; do { $said = Invoke-OpenButton $main.H $labels $buttonLabels; if ($said -ne 'click: tab not found') { break }; Start-Sleep -Seconds 2 } while (((Get-Date) - $since).TotalSeconds -lt 60)
+  if (-not (Write-PaneContent $main.H)) { Save-Shot ($name + '-nopane'); Stop-Office; return }
+  Log ('  guide closed: ' + (Invoke-Pane ('__lab.press(' + (Get-Js $L.skip) + ',4000)'))); Start-Sleep -Seconds 1
+  Log ('  news card closed: ' + (Invoke-Pane ('__lab.press(' + (Get-Js $n.hide) + ',4000)'))); Start-Sleep -Seconds 1
+  $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
+  try {
+    [void](Invoke-Pane 'window.scrollTo(0,0)'); [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(760, 700); Start-Sleep -Seconds 11; Save-Photo ($name + '-2-pane')
+    if ($appKey -eq 'word') {
+      $d = $app.ActiveDocument; $d.Tables.Item(1).Cell(1, 1).Range.Select(); $app.Selection.Collapse(1)
+      Log ('  tool: ' + (Invoke-Pane ('__lab.tool(' + (Get-Js $L.tableBeautify) + ',' + (Get-Js $L.run) + ')')))
+    } else {
+      $w = $app.ActiveWorkbook.Worksheets.Item(1); [void]$w.Range('A1:G11').Select()
+      Log ('  tool: ' + (Invoke-Pane ('__lab.open(' + (Get-Js $L.formatHeader) + ')')))
+    }
+    $q = Invoke-Pane '__lab.confirm(4000)'; $st = Invoke-Pane '__lab.idle(25000)' 40; Log ('  question="' + $q + '" message="' + $st + '"'); Start-Sleep -Seconds 2
+    if ($appKey -eq 'excel') { [void]$app.ActiveWorkbook.Worksheets.Item(1).Range('A1').Select() }
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(760, 700); Start-Sleep -Seconds 2; Save-Photo ($name + '-3-after')
+    [void](Invoke-Pane 'window.scrollTo(0,0)'); Start-Sleep -Seconds 1; Save-Photo ($name + '-4-top')
+  } catch { Log ('  FAILED ' + $_.Exception.Message); Save-Shot ($name + '-failed') }
+  try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app) } catch {}
+  $app = $null; $d = $null; $w = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+  Stop-Office; Log ('RESULT ' + $name + ': done')
+}
 function Get-DocProp($d, [string]$name) { try { $props = $d.BuiltInDocumentProperties; $b = [Reflection.BindingFlags]; $item = [System.__ComObject].InvokeMember('Item', $b::GetProperty, $null, $props, @($name)); return [string][System.__ComObject].InvokeMember('Value', $b::GetProperty, $null, $item, $null) } catch { return 'unreadable' } }
 # Files the toolbox (or Office) made since a moment, in the places where a person would look and in the toolbox's own folder.
 function Write-NewFiles([datetime]$since) {
@@ -1031,6 +1077,7 @@ try {
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
       elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
       elseif ($step -match '^([wxp])-fn(-.*)?$') { Run-Fn $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
+      elseif ($step -match '^([wx])-photo-(zh|ja)$') { Run-Photo (@{ w = 'word'; x = 'excel' }[$Matches[1]]) $Matches[2] }
       elseif ($step -eq 'w-wrap') { Run-Wrap $step }
       elseif ($step -match '^([wxp])-callout$') { Run-Callout $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
       elseif ($step -match '^([wxp])-all(?::(.+))?$') { Run-Sweep ($Matches[1] + '-all') (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) ([string]$Matches[2]) }

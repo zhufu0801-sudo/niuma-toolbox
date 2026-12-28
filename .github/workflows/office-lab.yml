@@ -24,17 +24,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十七轮：直接用下载页上的安装包（发布以后最后确认），像第一次装的人那样装到 WPS 和 Office。
+          # 第十八轮：用下载页上的安装包拍几张整洁的画面，给说明和作品介绍用。
           - name: 下载页的日文包
             office: ja-jp
             edition: 64
             suffix: '-ja'
-            plan: env,click:1,x-plain-1,w-plain-1,p-plain-1,x-all:insertPhrase+idCheck+bandRows+postalFill,w-all:tableBeautify+insertPhrase
+            plan: env,click:1,x-plain-1,w-photo-ja,x-photo-ja
           - name: 下载页的中文包
             office: zh-cn
             edition: 64
             suffix: ''
-            plan: env,click:1,w-plain-1,x-plain-1,p-plain-1,w-all:tableBeautify+landscapePages+insertPhrase,x-all:insertPhrase+idCheck+bandRows,uninstall,state,w-plain-9
+            plan: env,click:1,x-plain-1,w-photo-zh,x-photo-zh
     env:
       GH_TOKEN: ${{ github.token }}
       LAB_PLAN: ${{ matrix.plan }}
