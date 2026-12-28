@@ -55,5 +55,18 @@
       'first cell before':function(c,t){t.getCell(0,0).body.paragraphs.getFirst().insertBreak('SectionNext','Before');},
       'paragraph below before':function(c,t){t.getParagraphAfter().insertBreak('SectionNext','Before');}};
     return steps([[kind,async function(c){kinds[kind](c,table(c));await c.sync();}],['around',async function(c){var t=c.document.body.tables.getFirst(),a=t.getParagraphBeforeOrNullObject(),b=t.getParagraphAfterOrNullObject();c.document.sections.load('items');c.document.body.tables.load('items');a.load('text');b.load('text');await c.sync();return c.document.sections.items.length+' sections, '+c.document.body.tables.items.length+' tables, before "'+(a.isNullObject?'(none)':a.text)+'", after "'+(b.isNullObject?'(none)':b.text)+'"';}]]);};
+  // 表格中间的线：getBorder('InsideHorizontal') 设线型在真 Word 里报 InvalidArgument，逐个试别的写法；做完用 Word 自己的对象模型看六条线。
+  L.probeLines=async function(kind){var put=function(b){b.type='Single';b.width=0.5;b.color='#000000';},each=async function(c,what,where){var t=table(c);t.rows.load('items/cellCount');await c.sync();t.rows.items.forEach(function(r,i){if(what==='row')where.forEach(function(k){put(r.getBorder(k));});else for(var j=0;j<r.cellCount;j++)where.forEach(function(k){put(t.getCell(i,j).getBorder(k));});});await c.sync();};
+    var kinds={
+      'table Inside':async function(c){put(table(c).getBorder('Inside'));await c.sync();},
+      'table All':async function(c){put(table(c).getBorder('All'));await c.sync();},
+      'width then type':async function(c){var b=table(c).getBorder('InsideHorizontal');b.width=0.5;await c.sync();b.type='Single';await c.sync();},
+      'type after outside lines':async function(c){var t=table(c);['Top','Bottom','Left','Right'].forEach(function(k){put(t.getBorder(k));});await c.sync();put(t.getBorder('InsideHorizontal'));put(t.getBorder('InsideVertical'));await c.sync();},
+      'row Bottom + InsideVertical':function(c){return each(c,'row',['Bottom','InsideVertical']);},
+      'row All':function(c){return each(c,'row',['All']);},
+      'cell four sides':function(c){return each(c,'cell',['Top','Left','Bottom','Right']);},
+      'range borders':async function(c){var b=table(c).getRange().borders;b.load('items');await c.sync();b.items.forEach(function(x){x.lineStyle='Single';});await c.sync();return b.items.length+' borders';},
+      'applyStyleDirectFormatting':async function(c){table(c).applyStyleDirectFormatting('Table Grid');await c.sync();}};
+    return steps([[kind,kinds[kind]],['read',async function(c){var t=table(c),b=['Top','Left','Bottom','Right','InsideHorizontal','InsideVertical'].map(function(k){var x=t.getBorder(k);x.load('type,width');return x;}),x=t.getRange().getOoxml();await c.sync();var g=/<w:tblBorders>[\s\S]*?<\/w:tblBorders>/.exec(x.value.slice(x.value.indexOf('<w:body>')));return b.map(function(v){return v.type+' '+v.width;}).join(' / ')+' | '+(x.value.match(/<w:tcBorders>/g)||[]).length+' tcBorders | '+(g?g[0].replace(/<\/?w:/g,'<').slice(0,300):'no tblBorders');}]]);};
   window.__lab=L;return 'ready';
 })()

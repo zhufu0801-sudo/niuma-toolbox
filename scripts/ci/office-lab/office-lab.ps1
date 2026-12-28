@@ -626,7 +626,7 @@ function Get-WordState($d) {
     $r = $p.Range; $f = $p.Format; $t = ([string]$r.Text) -replace '[\r\n\a]', '' -replace '\f', '[page break]' -replace '\t', '[tab]' -replace '\v', '[line]' ; if ($t.Length -gt 90) { $t = $t.Substring(0, 90) + '..' }
     $o.Add('P|' + $t + '|style ' + $p.Style.NameLocal + '|level ' + $p.OutlineLevel + '|align ' + $p.Alignment + '|size ' + $r.Font.Size + '|bold ' + $r.Font.Bold + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + '|line ' + $f.LineSpacingRule + '/' + [int]$f.LineSpacing + '|indent ' + [int]$f.FirstLineIndent + '/' + [int]$f.LeftIndent + '|flow ' + $f.PageBreakBefore + $f.KeepWithNext + $f.KeepTogether + $f.WordWrap + '|tabs ' + $f.TabStops.Count + $(if ($f.WordWrap -eq 0) { '|may break inside words' }))
   }
-  foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
+  foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + ' (top left bottom right inside-h inside-v: ' + ((-1..-6 | ForEach-Object { try { $t.Borders.Item($_).LineStyle } catch { '?' } }) -join ' ') + ')' + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
   foreach ($x in $d.InlineShapes) { $o.Add('PICTURE|' + [Math]::Round($x.Width, 1) + 'x' + [Math]::Round($x.Height, 1) + '|line ' + $x.Range.ParagraphFormat.LineSpacingRule) }
   foreach ($x in $d.Shapes) { $o.Add('FLOATING|' + $x.Name + '|' + [int]$x.Width + 'x' + [int]$x.Height) }
   foreach ($x in $d.Sections) { $g = $x.PageSetup; $o.Add('SECTION|landscape ' + $g.Orientation + '|margins ' + [Math]::Round($g.TopMargin / 28.35, 2) + ' ' + [Math]::Round($g.BottomMargin / 28.35, 2) + ' ' + [Math]::Round($g.LeftMargin / 28.35, 2) + ' ' + [Math]::Round($g.RightMargin / 28.35, 2) + '|header "' + ([string]$x.Headers.Item(1).Range.Text).Trim() + '" shapes ' + $x.Headers.Item(1).Shapes.Count) }
@@ -787,6 +787,12 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
       Start-Sleep -Milliseconds 500
       $after = $(if ($appKey -eq 'word') { Get-WordState $app.ActiveDocument } elseif ($appKey -eq 'excel') { Get-ExcelState $wb } else { Get-PptState $app.ActivePresentation })
       $n = @(Write-Diff $before $after $(if ($op.lines) { [int]$op.lines } else { 26 }))[-1]; if (-not $n) { Log '      document: no difference' }
+      if ($appKey -eq 'excel' -and $n -and $id -ne 'spotlight' -and $id -ne 'backupFile') {
+        # Can the person take it back? The Undo button of Excel itself, pressed as often as it is offered (30 times at most).
+        $z = 0; try { while ($z -lt 30 -and $app.CommandBars.GetEnabledMso('Undo')) { $app.CommandBars.ExecuteMso('Undo'); $z++; Start-Sleep -Milliseconds 250 } } catch { Log ('      Undo: ' + $_.Exception.Message) }
+        $back = Get-ExcelState $wb; $left = @(Compare-Object -ReferenceObject $before -DifferenceObject $back)
+        Log ('      Undo pressed ' + $z + ' times: ' + $(if ($left.Count) { 'NOT back, ' + $left.Count + ' lines differ' } else { 'everything is back as before' })); if ($left.Count) { [void](Write-Diff $before $back 5) }
+      }
       if ($id -eq 'spotlight') { [void]$w.Range('E6').Select(); Start-Sleep -Seconds 2; Log '      then the person clicks E6:'; [void](Write-Diff $after (Get-ExcelState $wb) 6) }
       if ($r.error) { $bad++ } else { $ok++ }
       Write-NewFiles $since

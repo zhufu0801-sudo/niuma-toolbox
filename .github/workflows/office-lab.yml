@@ -24,25 +24,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十二轮：Word 的“表格一键美化”和“表格改横向”在真 Word 里报错，一步一步试是哪一步；Excel 改过的工具用新包再点一遍。
-          - name: 中文 Word 逐步试
+          # 第十三轮：表格中间的线换几种写法试；Excel 每个工具做完按 Excel 自己的“撤销”，看能不能还原。
+          - name: 中文 Word 中间的线
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-all:49-56
-          - name: 日文 Excel 改过的
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,x-all:alignNames+phoneCheck+idCardInfo+toSeireki+textToNumber+stackColumns+transposeRange+splitByColumn+joinColumns+deleteBlankRows+fitPicturesToCells+addPrefixSuffix+fillBlanks+zenHan+trimCells+replaceText+extractNumbers+splitToRows+listToTable+columnsForPrint+swapColumns+removeDuplicates
-          - name: 中文 Excel 改过的
+            plan: env,w-all:57-65
+          - name: 中文 Excel 撤销 前半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:alignNames+phoneCheck+idCardInfo+toSeireki+textToNumber+stackColumns+transposeRange+splitByColumn+joinColumns+deleteBlankRows+fitPicturesToCells+addPrefixSuffix+fillBlanks+zenHan+trimCells+replaceText+extractNumbers+splitToRows+listToTable+columnsForPrint+swapColumns+removeDuplicates
+            plan: env,x-all:1-46
+          - name: 中文 Excel 撤销 后半
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,x-all:47-95
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。

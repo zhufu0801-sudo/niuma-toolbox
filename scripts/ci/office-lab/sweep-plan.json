@@ -55,7 +55,16 @@
     {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('new paragraph before')"},
     {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('table range before')"},
     {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('first cell before')"},
-    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('paragraph below before')"}
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('paragraph below before')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('table Inside')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('table All')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('width then type')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('type after outside lines')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('row Bottom + InsideVertical')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('row All')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('cell four sides')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('range borders')"},
+    {"id": "probeLines", "sel": "cell", "call": "__lab.probeLines('applyStyleDirectFormatting')"}
   ],
   "excel": [
     {"id": "formatHeader", "at": "订单!A1:F1"},
