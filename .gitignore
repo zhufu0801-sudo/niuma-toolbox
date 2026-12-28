@@ -4,7 +4,7 @@ runtime/
 # 运行中产生的文件（用户数据、日志、生成结果）
 generated/
 work/
-release/
+/release/
 *.log
 service*.log
 # 本机设置、密钥、证书（测试用证书 test/fixtures/test-only-localhost.pfx 除外）

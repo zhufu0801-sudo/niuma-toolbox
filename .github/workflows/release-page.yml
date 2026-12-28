@@ -24,6 +24,8 @@ jobs:
       TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: 这一版的说明要先写好（缺了就先停下，下载页不动）
+        run: test -s "docs/release/${TAG#v}.md"
       - name: 说明书（中文、日文）
         run: |
           V="${TAG#v}"
