@@ -944,3 +944,14 @@ Object.assign(window.OfficeI18nJa,{"帮助": "ヘルプ", "在副本上运行流
   return n+' 節にまとめました：'+heads.replace(/“([\s\S]*?)”/g,'「$1」')+'。'+(skip?'\n内容のない見出し '+skip+' 個は飛ばしました。':'')+(cut?'\n'+max+' 節を超えたため、後ろの '+cut+' 節は入れていません。':'')+'\n\n新しい PPT を作成して開きます（タイトル：'+title+'）。元の文書は変わりません。続行しますか？';}]);
  R.unshift.apply(R,mine);
 })(window);
+// Mac 上换用的句子（中文在 i18n.js 的 MAC_TEXT 里）。
+Object.assign(window.OfficeI18nJa,{
+ '在 WPS 顶部找到“办公工具箱”标签。在 Word、Excel、PowerPoint 里，点“开始 → 加载项 → 办公工具箱”打开。':'WPS の上部で「オフィスツールボックス」を選びます。Word・Excel・PowerPoint では「ホーム → アドイン → オフィスツールボックス」から開きます。',
+ 'Office 版：在 Word、Excel、PowerPoint 里点“开始 → 加载项 → 办公工具箱”打开侧栏。':'Office 版：Word・Excel・PowerPoint で「ホーム → アドイン → オフィスツールボックス」を選ぶと、サイドパネルが開きます。',
+ '需要时可重新运行 install.command 选择安装到 Office。':'必要なときは install.command をもう一度実行し、Microsoft Office へのインストールを選べます。',
+ 'Office 版为试用版：打开 Word / Excel / PowerPoint 的文件，点“开始”→“加载项”→“办公工具箱”。加载项里没有时，再重新运行 install.command 并选择 Microsoft Office。':'Office 版は試用版です。Word / Excel / PowerPoint でファイルを開き、「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。アドインにない場合は install.command をもう一度実行し、Microsoft Office を選んでください。',
+ 'PDF 工具可以从“应用程序”文件夹里的“PDF 工具”、访达右键的“快速操作”，或 WPS 的“PDF 与流程”打开。':'PDF ツールは、「アプリケーション」フォルダーの「PDF ツール」、Finder の右クリック「クイックアクション」、WPS の「PDF とフロー」から開けます。',
+ '可在访达里的 PDF 文件上点右键 → 快速操作，打开“应用程序”文件夹里的 PDF 工具，或从 WPS 的 PDF 与流程组打开。':'Finder で PDF を右クリック →「クイックアクション」、「アプリケーション」フォルダーの PDF ツール、WPS の PDF とフローから開けます。',
+ '本地服务未连接，请先双击桌面的“Office Toolbox”。':'ローカルサービスに接続できません。先にデスクトップの「Office Toolbox」をダブルクリックしてください。',
+ '本地服务未连接，请先双击桌面的“办公工具箱”。':'ローカルサービスに接続できません。先にデスクトップの「オフィスツールボックス」をダブルクリックしてください。'
+});

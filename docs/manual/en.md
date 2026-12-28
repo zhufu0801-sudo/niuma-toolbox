@@ -55,7 +55,9 @@ To upgrade, extract the new version into a new folder and double-click Start.cmd
 3. You or IT decide whether to trust the Office localhost certificate. macOS may ask for your login password.
 4. Fully quit and reopen the host. In Office, open it from Home, Add-ins; older versions list it under Insert, Add-ins, My Add-ins.
 
-Mac WPS add-in support varies by version. System OCR needs macOS 11 or later for Chinese and 13 or later for Japanese. Features such as PDF image extraction may be unavailable without their image component. This round did not include a Mac desktop test.
+Mac WPS add-in support varies by version. System OCR needs macOS 11 or later for Chinese and 13 or later for Japanese. Features such as PDF image extraction may be unavailable without their image component. Installation, the local service, PDF tools, the Finder context menu, system OCR, clipboard history, and uninstall were tested on GitHub’s Mac machines. The buttons inside WPS for Mac and Office for Mac were not tested.
+
+Differences from Windows: the tab does not appear by itself in Office, so open it from Add-ins each time; converting Office files to PDF inside WPS before merging is not available.
 
 ### Enterprise deployment
 
@@ -3855,7 +3857,7 @@ Purpose: find instructions for host-native operations. Steps: 1. Search for a ca
 
 ## 0.17.0 PDF workbench
 
-Open from the PDF context menu, the desktop/Start-menu PDF shortcut, the WPS PDF and workflows group, or the Office PDF tab. On Windows 11, use Show more options. macOS installs a PDF app under the user Applications directory. Use the system file picker or paste full paths; Explorer drag-and-drop is not supported.
+Open from the PDF context menu, the desktop/Start-menu PDF shortcut, the WPS PDF and workflows group, or the Office PDF tab. On Windows 11, use Show more options. macOS installs a PDF app under the user Applications directory and adds three Finder Quick Actions: merge PDFs, organize a PDF, and convert images to PDF. Use the system file picker or paste full paths; Explorer drag-and-drop is not supported.
 
 Every PDF operation creates new output in the configured output folder; duplicate names get a suffix and originals remain unchanged. Limits: 200 MB/2000 pages per PDF, 40 MB per image; merge up to 50 files and 500 MB total. Render-dependent actions are disabled with an explanation when canvas is unavailable.
 

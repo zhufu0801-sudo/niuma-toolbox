@@ -15,16 +15,32 @@
   if(['auto','zh','ja'].indexOf(pref)<0)pref='auto';lang=resolve(pref);
   function fragments(){if(pattern===null){var keys=Object.keys(JA).filter(function(k){return k&&JA[k]!==undefined;}).sort(function(a,b){return b.length-a.length;});pattern=keys.length?new RegExp(keys.map(esc).join('|'),'g'):false;}return pattern;}
   // 用户自己的内容（卡片标题、文件名等）用 MARK 包起来，翻译时原样保留。
+  // ---- Mac 上的说法 ----
+  // 同一套页面在 Mac 上也用：按键名字、桌面图标名字、打开 Office 版的办法和 Windows 不一样，显示之前在这里统一换掉。
+  var MAC=false;try{MAC=/mac/i.test(root.navigator.platform||'');}catch(ignore){}
+  var MAC_TEXT={
+    '在 WPS 顶部找到“办公工具箱”标签。Office 打开文件几秒后，顶部也会出现这个标签。':'在 WPS 顶部找到“办公工具箱”标签。在 Word、Excel、PowerPoint 里，点“开始 → 加载项 → 办公工具箱”打开。',
+    'Office 版：打开 Word、Excel、PowerPoint 的文件后，顶部会自动出现“办公工具箱”。':'Office 版：在 Word、Excel、PowerPoint 里点“开始 → 加载项 → 办公工具箱”打开侧栏。',
+    '需要时可重新运行 Start.cmd 选择安装到 Office。':'需要时可重新运行 install.command 选择安装到 Office。',
+    'Office 版为试用版：打开 Word / Excel / PowerPoint 的文件后过几秒，顶部会自动出现“办公工具箱”标签，点里面的“打开工具箱”。没有这个标签时，点“开始”→“加载项”→“办公工具箱”；加载项里也没有，再重新运行 Start.cmd 并勾选 Microsoft Office。':'Office 版为试用版：打开 Word / Excel / PowerPoint 的文件，点“开始”→“加载项”→“办公工具箱”。加载项里没有时，再重新运行 install.command 并选择 Microsoft Office。',
+    'PDF 工具可以从右键菜单、桌面图标或 WPS 的“PDF 与流程”打开。Windows 11 的右键菜单要先点“显示更多选项”。':'PDF 工具可以从“应用程序”文件夹里的“PDF 工具”、访达右键的“快速操作”，或 WPS 的“PDF 与流程”打开。',
+    '可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。':'可在访达里的 PDF 文件上点右键 → 快速操作，打开“应用程序”文件夹里的 PDF 工具，或从 WPS 的 PDF 与流程组打开。'
+  };
+  function macSentence(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(MAC_TEXT,m[2])?m[1]+MAC_TEXT[m[2]]+m[3]:s;}
+  // 复制、粘贴、撤销、保存这些在 Mac 上是 Command；Excel 的 Ctrl+E（快速填充）、Ctrl+G（定位）等在 Mac 上仍是 Control，不换。
+  function macKeys(s){return s.replace(/Ctrl\+([CVXZSA])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
   function mark(text){return MARK+String(text==null?'':text)+MARK;}
   function piece(s){var re=fragments();if(re)s=s.replace(re,function(m){return JA[m];});return s.replace(/“/g,'「').replace(/”/g,'」').replace(/，/g,'、');}
   function translate(text){
     if(text===null||text===undefined)return text;
+    if(MAC)text=macSentence(String(text));
     // 词典里整句就有的（例如带示例路径的提示），直接用，不先把路径抽走。
-    if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+JA[tm[2]]+tm[3];}
+    if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+(MAC?macKeys(JA[tm[2]]):JA[tm[2]])+tm[3];}
     // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
-    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,own){if(lang!=='ja')return own;paths.push(own);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
+    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,own){if(lang!=='ja'&&!MAC)return own;paths.push(own);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。
-    return translateCore(s).replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});
+    var out=translateCore(s);if(MAC)out=macKeys(out);
+    return out.replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});
   }
   var FILE_NAME=/^[^\r\n：，。；！？“”「」]{1,120}\.(?:pdf|docx?|docm|wps|xlsx?|xlsm|et|csv|pptx?|dps|txt|md|png|jpe?g|gif|webp|zip|json)$/i,SENTENCE=/^(?:已|正在|请|没|找不到|未|无法|不|打开|保存|生成|导出|导入|选择|例|如|把|将|从|用)/;
   function translateCore(text){
@@ -70,7 +86,7 @@
   // WPS 自己的界面语言比浏览器语言更准：日文版 WPS 在“跟随系统”时显示日文。
   function hint(l){if(l!=='ja'&&l!=='zh'||hinted===l)return;hinted=l;if(pref==='auto'){var before=lang;lang=resolve(pref);applyDocument();if(before!==lang)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});}}
   function bindSettings(){var s=root.WorkbenchSettings;if(!s||bindSettings.done)return;bindSettings.done=true;function sync(data){var p=data&&data.settings&&data.settings.ui&&data.settings.ui.language;if(p&&p!==pref)setPreference(p,'sync');}s.subscribe(sync);sync(s.snapshot());}
-  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,mark:mark,lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
+  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,mark:mark,keys:function(s){return MAC?macKeys(String(s)):s;},lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
   root.OfficeI18n.extend=extend;
   // 浏览器里的提示框也跟随语言。
   // 实测 WPS 的功能区主页面：改写 window.alert 会报错，报错会让后面的初始化全部跳过，所以每一步都单独兜住。

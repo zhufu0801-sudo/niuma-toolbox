@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import vm from 'node:vm';import {readFileSync} from 'node:fs';
 import {FINDER_ACTIONS,installFinderActions,removeFinderActions,actionCommand} from '../lib/mac-finder.mjs';
 import {ensureService,finderUrl} from '../lib/mac-open.mjs';
 import {restartLocalService,requestCertificateTrust} from '../lib/startup.mjs';
@@ -52,4 +52,25 @@ test('Mac 的代理设置：从 scutil 的输出里读',async()=>{
   const p=await proxySettings({platform:'darwin',cache:false,run:async()=>({stdout:on})});assert.equal(p.bypassLocal,false);
   const ok=await proxySettings({platform:'darwin',cache:false,run:async()=>({stdout:on.replace('*.local','127.0.0.1')})});assert.equal(ok.bypassLocal,true);
   assert.equal(parseMacProxy('<dictionary> {\n  FTPPassive : 1\n}\n').enabled,false);
+});
+
+test('Mac 上显示 Mac 的按键和打开办法，Windows 上不变，用户自己的内容不动',()=>{
+  const load=(platform,lang)=>{const w={localStorage:{getItem:()=>lang,setItem(){}},navigator:{language:lang,platform},setTimeout(){},setInterval(){}};w.window=w;for(const f of ['i18n-ja.js','i18n-ja-extra.js','i18n.js'])vm.runInNewContext(readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),w);return w.OfficeI18n;};
+  const mac=load('MacIntel','zh'),macJa=load('MacIntel','ja'),win=load('Win32','zh'),winJa=load('Win32','ja');
+  const tour='在 WPS 顶部找到“办公工具箱”标签。Office 打开文件几秒后，顶部也会出现这个标签。';
+  assert.equal(win.t(tour),tour);
+  assert.match(mac.t(tour),/开始 → 加载项 → 办公工具箱/);assert.doesNotMatch(mac.t(tour),/几秒后/);
+  assert.match(macJa.t(tour),/ホーム → アドイン/);assert.match(winJa.t(tour),/数秒/);
+  const undo='已替换选中的文字（可按 Ctrl+Z 撤销）。';
+  assert.equal(win.t(undo),undo);assert.equal(mac.t(undo),'已替换选中的文字（可按 Command+Z 撤销）。');
+  assert.match(macJa.t(undo),/Command\+Z/);assert.doesNotMatch(macJa.t(undo),/Ctrl/);assert.match(winJa.t(undo),/Ctrl\+Z/);
+  assert.equal(mac.t('连不上本机服务：请双击桌面“Office Toolbox”后再试。'),'连不上本机服务：请双击桌面“办公工具箱”后再试。');
+  assert.match(macJa.t('连不上本机服务：请双击桌面“Office Toolbox”后再试。'),/「オフィスツールボックス」/);
+  // Excel 的快速填充、定位在 Mac 上也是 Control，不能换成 Command。
+  assert.match(mac.t('在右侧插入辅助列，按 Ctrl+E。'),/Ctrl\+E/);
+  // 用户自己写的内容（卡片名字、文件名）原样显示。
+  assert.equal(mac.t('已保存“'+mac.mark('Ctrl+C 小抄')+'”。'),'已保存“Ctrl+C 小抄”。');
+  // 每一句 Mac 的说法都有日文。
+  for(const zh of ['需要时可重新运行 Start.cmd 选择安装到 Office。','可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。','PDF 工具可以从右键菜单、桌面图标或 WPS 的“PDF 与流程”打开。Windows 11 的右键菜单要先点“显示更多选项”。','Office 版：打开 Word、Excel、PowerPoint 的文件后，顶部会自动出现“办公工具箱”。'])
+    {assert.match(macJa.t(zh),/[ぁ-ん]/);assert.doesNotMatch(macJa.t(zh),/Start\.cmd|Windows 11|自動で表示/);assert.doesNotMatch(mac.t(zh),/Start\.cmd|Windows 11|自动出现/);}
 });
