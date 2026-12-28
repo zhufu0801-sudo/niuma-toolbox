@@ -17,7 +17,10 @@ export function fontCandidates(lang,bold=false,{platform=process.platform,env=pr
  ];
  const candidates=platform==='win32'?(lang==='ja'?[[path.join(dir,bold?'YuGothB.ttc':'YuGothM.ttc'),bold?'YuGothic-Bold':'YuGothic-Medium','Yu Gothic'],...chinese]:chinese):platform==='darwin'?(lang==='ja'?[
   [bold?'/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc':'/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc',bold?'HiraginoSans-W6':'HiraginoSans-W3','Hiragino Sans'],...chinese
- ]:chinese):[];
+ ]:chinese):platform==='linux'?[
+  // Linux（GitHub、云端）：fonts-noto-cjk。第三项是写进 Word 的字体名，用 Windows 自带的，打开时不会缺字体。
+  [path.posix.join('/usr/share/fonts/opentype/noto',bold?'NotoSansCJK-Bold.ttc':'NotoSansCJK-Regular.ttc'),(lang==='ja'?'NotoSansCJKjp-':'NotoSansCJKsc-')+(bold?'Bold':'Regular'),lang==='ja'?'Yu Gothic':'Microsoft YaHei']
+ ]:[];
  if(env.MANUAL_FONT)candidates.unshift([env.MANUAL_FONT,undefined,env.MANUAL_FONT_NAME||'Manual CJK']);
  return candidates;
 }

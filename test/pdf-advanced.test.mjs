@@ -31,3 +31,8 @@ test('水印压在页面正中，不再偏上；日文界面合并后加的页�
  const merged=await run({action:'merge',items:[{path:front},{path:back}],paths:[front,back],pageNumbers:true,lang:'ja'}),text=await run({action:'extractText',path:merged.path});
  const body=await fs.readFile(text.path,'utf8');assert.match(body,/1 \/ 7 ページ/);assert.doesNotMatch(body,/第 1 页 共/);
 });
+test('页眉页脚：中文和日文界面写的占位符都换成文件名和当天日期',async t=>{
+ if(!findCjkFont())return t.skip('No system CJK font');
+ const p=await make('invoice-12',['P1']),today=new Date().toLocaleDateString('sv-SE');
+ for(const words of ['{文件名} {日期}','{ファイル名} {日付}']){const [body]=await text((await run({action:'headerFooter',path:p,text:words,position:'top-left'})).path);assert.ok(body.includes('invoice-12.pdf '+today),body);}
+});

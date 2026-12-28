@@ -1,5 +1,5 @@
 # 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带空格和括号的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载；
-# 再关掉开机启动装一次、卸载一次。全程看着一条“别的程序”的开机启动项有没有被动到。
+# 再关掉开机启动装一次、卸载一次；最后试一遍从另一个文件夹里的旧版升级。全程看着一条“别的程序”的开机启动项有没有被动到。
 # 手动运行：Actions → 测 Windows 安装包 → Run workflow，填标签和语言。机器上没有 WPS 和 Office，功能区按钮和侧栏里的操作测不到。
 name: 测 Windows 安装包
 
@@ -34,7 +34,7 @@ jobs:
   install:
     name: Windows 安装、启动、日文界面、卸载
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
@@ -120,6 +120,10 @@ jobs:
           Export-PfxCertificate -Cert $cert -FilePath "$gen\office-cert.pfx" -Password (ConvertTo-SecureString $secret -AsPlainText -Force) | Out-Null
           Set-Content -LiteralPath "$gen\office-cert.key" -Value $secret -Encoding ASCII
           Set-Content -LiteralPath "$gen\office-cert.thumb" -Value $cert.Thumbprint -Encoding ASCII
+          # 放进整台电脑的受信任列表不会弹确认框；安装程序看到已经信任，就不再问。
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\toolbox.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\toolbox.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Copy-Item "$gen\office-cert.*" $env:RUNNER_TEMP
       - name: 再装一次，这次关掉开机启动，也装到 Office（不打开工具箱）
         shell: cmd
         timeout-minutes: 4
@@ -144,6 +148,47 @@ jobs:
       - name: 检查卸载后 Office 的登记
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG office-gone
+      # 第三轮：以前装在别的文件夹、正在运行，用户把新版解压到另一个文件夹再双击 Start.cmd。新版要接手：停掉旧的，搬来设置和卡片。
+      - name: 先装“以前的那一份”（另一个文件夹，名字里有中文和空格）
+        shell: powershell
+        timeout-minutes: 6
+        run: |
+          $old = 'C:\以前的 工具箱 (1)'
+          Remove-Item -LiteralPath "$env:PKG_DIR\app\generated" -Recurse -Force
+          Copy-Item -LiteralPath $env:PKG_DIR -Destination $old -Recurse
+          New-Item -ItemType Directory -Force "$old\app\generated" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\office-cert.*" "$old\app\generated"
+          # 上一轮卸载会把证书一起删掉，这里重新放进去。
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\toolbox.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "OLD_DIR=$old`n", (New-Object Text.UTF8Encoding($false)))
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$old\Initialize.ps1" -Targets wps,office
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: 在以前的那一份里存一张卡片、改一个设置
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG older-seed
+      - name: 装新版
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\Initialize.ps1" -Targets wps,office
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: 检查新版接手的结果
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG older-moved
+      - name: 直接删掉以前的文件夹，新版还能重新启动
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          Remove-Item -LiteralPath $env:OLD_DIR -Recurse -Force
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\app\Launch.ps1" -NoOpen -RestartOwned
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          (Invoke-RestMethod http://127.0.0.1:39127/api/health).version
+      - name: 最后卸载新版
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\Uninstall.ps1"
+          node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
       - name: 删掉安装前放的那条开机启动项和加载项登记
         if: always()
         shell: pwsh

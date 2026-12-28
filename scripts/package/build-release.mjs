@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import JSZip from 'jszip';
-import {prepareManuals} from './manuals.mjs';
+import {prepareManuals,validPdf} from './manuals.mjs';
 
 const ROOT=process.cwd(),arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:'';};
 const pkg=JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'),'utf8')),V=pkg.version;
@@ -23,8 +23,15 @@ for(const need of ['node_modules','runtime'])if(!fs.existsSync(path.join(base,ne
 fs.mkdirSync(out,{recursive:true});
 // Build fresh manuals from the same source revision as the application.
 const manualDir=arg('manual-dir')?path.resolve(arg('manual-dir')):prepareManuals({root:ROOT,out}).directory;
-for(const lang of selectedLanguage?[selectedLanguage]:['zh','ja']){const file=path.join(manualDir,`manual-${lang}.pdf`),bytes=fs.readFileSync(file);if(bytes.subarray(0,5).toString()!=='%PDF-'||!bytes.subarray(-1024).includes(Buffer.from('%%EOF')))throw Error('Invalid manual: '+file);}
-function copyManual(dst,ja){const lang=ja?'ja':'zh';fs.copyFileSync(path.join(manualDir,`manual-${lang}.pdf`),path.join(dst,ja?'操作ガイド.pdf':'使用说明书.pdf'));const editable=path.join(manualDir,`manual-${lang}.docx`);if(fs.existsSync(editable))fs.copyFileSync(editable,path.join(dst,ja?'操作ガイド.docx':'使用说明书.docx'));if(!ja){fs.copyFileSync(path.join(ROOT,'docs','manual','zh.md'),path.join(dst,'详细功能参考.md'));const acceptance=path.join(ROOT,'docs','验收记录-0.17.0.md');if(fs.existsSync(acceptance))fs.copyFileSync(acceptance,path.join(dst,'验收记录.md'));}}
+for(const lang of selectedLanguage?[selectedLanguage]:['zh','ja'])for(const book of ['guide','manual']){const file=path.join(manualDir,`${book}-${lang}.pdf`);if(!validPdf(file))throw Error('Invalid manual: '+file);}
+// 每个包里放同一种语言的两份：先看的使用说明书（PDF 和可编辑的 Word）、逐个按钮的详细功能参考（PDF）。中文包另附验收记录。
+function copyManual(dst,ja){
+  const lang=ja?'ja':'zh',guide=ja?'操作ガイド':'使用说明书',from=name=>path.join(manualDir,name);
+  fs.copyFileSync(from(`guide-${lang}.pdf`),path.join(dst,guide+'.pdf'));
+  if(fs.existsSync(from(`guide-${lang}.docx`)))fs.copyFileSync(from(`guide-${lang}.docx`),path.join(dst,guide+'.docx'));
+  fs.copyFileSync(from(`manual-${lang}.pdf`),path.join(dst,ja?'機能リファレンス.pdf':'详细功能参考.pdf'));
+  const acceptance=path.join(ROOT,'docs','验收记录-0.17.0.md');if(!ja&&fs.existsSync(acceptance))fs.copyFileSync(acceptance,path.join(dst,'验收记录.md'));
+}
 function clearPackage(dst){const rel=path.relative(out,path.resolve(dst));if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel))throw Error('Unsafe package target: '+dst);fs.rmSync(dst,{recursive:true,force:true});}
 // 日本邮编数据随安装包提供：没有或超过 35 天就先从日本邮政官网下载（2026-11-25）。下载失败时用现有的那份并提醒；一份都没有就停下。
 {const {BUNDLED}=await import('../../lib/postal-jp.mjs');let age=Infinity;try{age=(Date.now()-fs.statSync(BUNDLED).mtimeMs)/864e5;}catch{}
@@ -34,7 +41,7 @@ function appDir(dst,{mac,ja}){
   fs.mkdirSync(dst,{recursive:true});
   for(const d of ['lib','public','plugins'])cp(path.join(ROOT,d),path.join(dst,d));
   cp(path.join(ROOT,'scripts','mcp'),path.join(dst,'scripts','mcp'));
-  fs.mkdirSync(path.join(dst,'scripts','package'),{recursive:true});for(const f of ['Integration.ps1','TrustOffice.ps1'])cp(path.join(ROOT,'scripts','package',f),path.join(dst,'scripts','package',f));
+  fs.mkdirSync(path.join(dst,'scripts','package'),{recursive:true});for(const f of ['Integration.ps1','TrustOffice.ps1',...(mac?[]:['OlderCopy.ps1'])])cp(path.join(ROOT,'scripts','package',f),path.join(dst,'scripts','package',f));
   for(const f of ['server.mjs','package.json','package-lock.json'])cp(path.join(ROOT,f),path.join(dst,f));
   cp(path.join(ROOT,'LICENSE'),path.join(dst,'LICENSE'));
   for(const f of ['WPS-SDK-LICENSE.txt'])if(fs.existsSync(path.join(base,f)))cp(path.join(base,f),path.join(dst,f));

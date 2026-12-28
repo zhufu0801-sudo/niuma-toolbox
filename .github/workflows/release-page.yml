@@ -1,0 +1,45 @@
+# 更新下载页：标题、说明（docs/release/<版本>.md）、两种语言的说明书，并重新计算 SHA256SUMS.txt。
+# 安装包由“打 Windows 安装包”“打 Mac 安装包”放上去；它们都换好以后，最后运行这一个。
+# 手动运行：Actions → 更新下载页 → Run workflow，填版本标签（如 v0.17.0）。只能从 main 运行。
+name: 更新下载页
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release 标签
+        required: true
+        default: v0.17.0
+
+permissions:
+  contents: write
+
+jobs:
+  page:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 说明书（中文、日文）
+        run: |
+          V="${TAG#v}"
+          mkdir -p "$RUNNER_TEMP/up"
+          for lang in zh ja; do for ext in pdf docx; do cp "docs/guide-$lang.$ext" "$RUNNER_TEMP/up/OfficeToolbox-$V-Manual-$lang.$ext"; done; done
+          gh release upload "$TAG" "$RUNNER_TEMP"/up/* --repo "$GITHUB_REPOSITORY" --clobber
+          # 升级步骤现在写在说明书里，安装程序也会自己接手旧版：旧的那份文字说明不再需要。
+          gh release delete-asset "$TAG" "OfficeToolbox-$V-Upgrade-zh.txt" --repo "$GITHUB_REPOSITORY" --yes || true
+      - name: 四个安装包都在，重新计算校验值
+        run: |
+          V="${TAG#v}"
+          mkdir -p "$RUNNER_TEMP/all" && cd "$RUNNER_TEMP/all"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "OfficeToolbox-$V-*"
+          for f in Windows-x64 Windows-x64-ja macOS macOS-ja; do test -s "OfficeToolbox-$V-$f.zip"; unzip -tq "OfficeToolbox-$V-$f.zip"; done
+          sha256sum OfficeToolbox-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload "$TAG" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+      - name: 标题和说明
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "办公工具箱 ${TAG#v} / オフィスツールボックス ${TAG#v}" --notes-file "docs/release/${TAG#v}.md"

@@ -1,20 +1,23 @@
-办公工具箱 0.16.0 · macOS 版
+办公工具箱 0.17.0 · macOS 中文版（测试版）
 
 安装
-1. 解压后，在“访达”里右键点“install.command”→“打开”（第一次需要这样打开，因为它不是从 App Store 下载的）。
-2. 按提示选择装到 WPS 还是 Microsoft Office。没有 Node.js 时会询问是否从官网 nodejs.org 下载（免费）。
-3. 装 Microsoft Office 版时，macOS 会要求输入登录密码，用来信任只给本机 localhost 用的证书。
+1. 解压后，在“访达”里右键点“install.command”→“打开”。它不是从 App Store 下载的，第一次要这样打开。
+2. 按提示选择装到 WPS 还是 Microsoft Office。电脑上没有 Node.js 时，会问你要不要从官网 nodejs.org 下载（免费）。
+3. 装到 Microsoft Office 时，macOS 会要你输入登录密码，用来信任只给本机用的证书。
 4. 完全退出并重新打开 WPS 或 Word / Excel / PowerPoint：
    - WPS：顶部出现“办公工具箱”标签。
-   - Microsoft Office：在“插入 → 加载项 → 我的加载项”里打开“办公工具箱”。
+   - Microsoft Office：点“开始”→“加载项”→“办公工具箱”；旧版在“插入”→“加载项”→“我的加载项”里。
 
 说明
-- 图片转文字使用 macOS 自带的文字识别：中文需要 macOS 11 或更新版本，日文需要 macOS 13 或更新版本。
-- 压缩图片使用 macOS 自带的 sips。
-- Mac 版 WPS 对加载项的支持随版本不同；没有出现标签时，请把 WPS 更新到最新版。
-- 读取 PDF 里的图片需要的图像组件只有 Windows 版带，Mac 上“提取 PDF 里的图片”不可用；PDF 转 Word 的文字、扫描件识别可以用。
+- 合并、整理 PDF 可以直接打开“应用程序”文件夹里的“PDF 工具”，不用先打开文档。
+- 图片转文字用 macOS 自带的文字识别：中文需要 macOS 11 以上，日文需要 macOS 13 以上。
+- WPS 的 Mac 版对加载项的支持随版本不同；顶部没有出现标签时，请把 WPS 更新到最新版。
+- 使用说明书.pdf 里的按钮和操作两种系统相同；安装、卸载请以本文件为准。
+
+测试情况
+安装、本机服务、PDF 功能和卸载，在 GitHub 的 Mac 上自动测过。Mac 版 WPS 和 Mac 版 Office 里的按钮还没有在真的 Mac 上测过。重要文件请先备份。
 
 卸载
-右键点“uninstall.command”→“打开”。设置、AI 配置和备份文件会保留。
+右键点“uninstall.command”→“打开”。设置、AI 配置和备份会保留；要全部删除，再把“资源库/Application Support/OfficeToolbox”文件夹移到废纸篓。
 
-本次没有 Mac 真机，未实测。PDF 图片型加工依赖图像组件，缺少组件时功能不可用并给出提示。重要文件先备份；AI 为可选，启用后内容发送给你选择的服务商。
+AI 是可选功能，用的时候内容会发给你选的服务商。

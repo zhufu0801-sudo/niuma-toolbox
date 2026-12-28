@@ -6,7 +6,16 @@
 $ErrorActionPreference = 'Stop'
 $appDirectory = Join-Path $PSScriptRoot 'app'
 $generated = Join-Path $appDirectory 'generated'
-$ja = (Get-Culture).Name -like 'ja*'
+# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
+function Test-JapaneseUi([string]$app) {
+  try {
+    $saved = (Get-Content -LiteralPath (Join-Path $app 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
+    if ($saved -eq 'ja' -or $saved -eq 'zh') { return ($saved -eq 'ja') }
+  } catch {}
+  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return $true } } catch {}
+  return ((Get-Culture).Name -like 'ja*')
+}
+$ja = Test-JapaneseUi $appDirectory
 function Say($zh, $jp) { if ($ja) { $jp } else { $zh } }
 function Find-Wps {
   foreach ($k in @('HKCU:\Software\Kingsoft\Office', 'HKLM:\SOFTWARE\WOW6432Node\Kingsoft\Office', 'HKLM:\SOFTWARE\Kingsoft\Office')) { if (Test-Path $k) { return $true } }
@@ -89,6 +98,17 @@ function Register-Office {
     Write-Host (Say '正在信任本机证书：Windows 会弹出安全警告，请选“是”。' 'このパソコン専用の証明書を信頼します。セキュリティ警告が出たら「はい」を選んでください。')
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
     Remove-Item -LiteralPath $cer
+  } elseif (Test-Path -LiteralPath $thumbPath) {
+    # 已经有证书：确认 Windows 还信任它（卸载过另一份工具箱时会被一起删掉），不在了就重新加上。
+    $thumb = (Get-Content -LiteralPath $thumbPath -Raw).Trim()
+    if (-not (Test-Path -LiteralPath ('Cert:\CurrentUser\Root\' + $thumb))) {
+      $secure = ConvertTo-SecureString ((Get-Content -LiteralPath $keyPath -Raw).Trim()) -AsPlainText -Force
+      $known = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $secure
+      $cer = Join-Path $generated 'office-cert.cer'; Export-Certificate -Cert $known -FilePath $cer | Out-Null
+      Write-Host (Say '正在信任本机证书：Windows 会弹出安全警告，请选“是”。' 'このパソコン専用の証明書を信頼します。セキュリティ警告が出たら「はい」を選んでください。')
+      Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+      Remove-Item -LiteralPath $cer
+    }
   }
   $idPath = Join-Path $generated 'office-id.txt'
   if (Test-Path -LiteralPath $idPath) { $id = (Get-Content -LiteralPath $idPath -Raw).Trim() } else { $id = [Guid]::NewGuid().ToString(); Set-Content -LiteralPath $idPath -Value $id -Encoding ASCII }
@@ -143,6 +163,14 @@ try {
   elseif ($RegisterOnly) { $chosen = @('wps') }
   else { $chosen = Choose-Targets $wps $office }
   New-Item -ItemType Directory -Force -Path $generated | Out-Null
+  # 以前装在别的文件夹的那一份：停掉、搬来设置和卡片。做不成时照样安装，只是要自己处理旧的。
+  $older = $null
+  if (-not $RegisterOnly) {
+    try { $older = & (Join-Path $appDirectory 'scripts\package\OlderCopy.ps1') -AppDirectory $appDirectory }
+    catch { Write-Host (Say ('没能处理以前安装的那一份：' + $_.Exception.Message) ('以前にインストールした分を処理できませんでした：' + $_.Exception.Message)) -ForegroundColor Yellow }
+    # 搬来的设置里可能选过界面语言，后面的提示和快捷方式跟着它。
+    $ja = Test-JapaneseUi $appDirectory
+  }
   Copy-Preset
   if ($chosen -contains 'wps') { Register-Wps }
   if ($chosen -contains 'office') {
@@ -160,6 +188,11 @@ try {
   & (Join-Path $appDirectory 'scripts\package\Integration.ps1') -AppDirectory $appDirectory -NoAutoStart:(!$autoStart) -NoContextMenu:$NoContextMenu -NoShortcut:$NoShortcut
   if(-not (Test-Path -LiteralPath $savedSettings)){$saved=[pscustomobject]@{settings=[pscustomobject]@{launch=[pscustomobject]@{autoStart=$autoStart}};revision=1;initialized=$false}}else{if(-not $saved.settings.launch){$saved.settings|Add-Member launch ([pscustomobject]@{}) -Force};$saved.settings.launch|Add-Member autoStart $autoStart -Force}
   [IO.File]::WriteAllText($savedSettings,($saved|ConvertTo-Json -Depth 20),(New-Object System.Text.UTF8Encoding($false)))
+  if ($older -and $older.Folders.Count) {
+    foreach ($folder in $older.Folders) { Write-Host (Say ('以前安装的那一份已经停用：' + $folder) ('以前にインストールした分を停止しました：' + $folder)) }
+    if ($older.Moved) { Write-Host (Say '设置、卡片和流程已经搬到新版。' '設定・カード・フローを新しい版に移しました。') }
+    Write-Host (Say '确认新版正常后，可以直接删除旧文件夹，不用运行它的 Uninstall.cmd。' '新しい版が問題なく動いたら、以前のフォルダーはそのまま削除できます。以前の Uninstall.cmd は実行しないでください。')
+  }
   $running=@(Get-Process wps,et,wpp,WINWORD,EXCEL,POWERPNT -ErrorAction SilentlyContinue)
   if($running.Count){Write-Host (Say '检测到 WPS / Office 正在运行。请保存并关闭文档；启动页可重新打开 WPS，安装程序不会强制结束文档。' 'WPS / Office が実行中です。保存して閉じてからスタートページで開き直してください。文書を強制終了しません。')}
   Write-Host (Say 'PDF 可从桌面“PDF 工具”、PDF 右键菜单或 WPS“PDF 与流程”打开。Windows 11 右键请点“显示更多选项”。' 'PDF はデスクトップ、PDF の右クリック、WPS の「PDF とフロー」から開けます。Windows 11 は「その他のオプションを確認」です。')

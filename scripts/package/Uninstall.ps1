@@ -4,7 +4,16 @@
 $ErrorActionPreference = 'Stop'
 $appDirectory = Join-Path $PSScriptRoot 'app'
 $generated = Join-Path $appDirectory 'generated'
-$ja = (Get-Culture).Name -like 'ja*'
+# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
+function Test-JapaneseUi([string]$app) {
+  try {
+    $saved = (Get-Content -LiteralPath (Join-Path $app 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
+    if ($saved -eq 'ja' -or $saved -eq 'zh') { return ($saved -eq 'ja') }
+  } catch {}
+  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return $true } } catch {}
+  return ((Get-Culture).Name -like 'ja*')
+}
+$ja = Test-JapaneseUi $appDirectory
 function Say($zh, $jp) { if ($ja) { $jp } else { $zh } }
 $messages = @()
 try {

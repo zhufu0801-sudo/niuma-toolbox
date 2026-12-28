@@ -1,6 +1,6 @@
 # Office Toolbox Detailed User Manual
 
-Source date: 2026-11-25. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.
+Updated: 2026-12-28. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.
 
 ## Contents
 
@@ -46,14 +46,14 @@ This manual covers version 0.17.0. The Mac edition has not completed full testin
 4. Save documents, fully exit WPS or Office, and reopen it. In WPS, open Office Toolbox from the ribbon. In Word, Excel and PowerPoint, the toolbox tab appears by itself a few seconds after you open a file; if it does not, use Home, Add-ins, Office Toolbox.
 5. Installation enables per-user login startup by default. You can disable it in Settings.
 
-Before upgrading, back up generated and important documents. Update program files, repeat registration, and fully close all WPS windows before reopening them. An old sidebar can retain cached scripts.
+To upgrade, extract the new version into a new folder and double-click Start.cmd. The installer stops the older copy and brings over its settings, cards and workflows. Then fully quit WPS and Office and open them again. When everything works, delete the older folder; do not run the Uninstall.cmd inside it.
 
 ### macOS
 
 1. Extract the Mac package. Right-click install.command in Finder and open it.
 2. Select WPS or Microsoft Office. If Node.js is missing, the installer asks whether to obtain it from nodejs.org.
 3. You or IT decide whether to trust the Office localhost certificate. macOS may ask for your login password.
-4. Fully quit and reopen the host. In Office, use Insert, Add-ins, My Add-ins if necessary.
+4. Fully quit and reopen the host. In Office, open it from Home, Add-ins; older versions list it under Insert, Add-ins, My Add-ins.
 
 Mac WPS add-in support varies by version. System OCR needs macOS 11 or later for Chinese and 13 or later for Japanese. Features such as PDF image extraction may be unavailable without their image component. This round did not include a Mac desktop test.
 
@@ -2892,7 +2892,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 ## 9 Dates and business documents
 
 <a id="tool-approvalBox"></a>
-### Approval boxes · 插入押印欄（审批栏）
+### Approval boxes · 插入审批盖章栏
 
 **Purpose** Insert labelled approval or seal boxes.
 
@@ -3460,7 +3460,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 
 <a id="tool-postalFill"></a>
-### Postal code and address lookup · 邮编 ↔ 住所
+### Postal code and address lookup · 日本邮编 ↔ 地址
 
 **Purpose** Fill addresses from postal codes or postal codes from Japanese addresses.
 
@@ -3778,7 +3778,7 @@ Installation paths vary. A common local example is %LOCALAPPDATA%/Programs/WpsCo
 
 Read THIRD-PARTY-NOTICES.txt and WPS-SDK-LICENSE.txt in the installation, and respect separate asset licences. This manual uses the project’s existing docx and pdfkit packages without new npm dependencies.
 
-0.16.0 includes proofing, data, postal, prose-style, and macro-checking tools. This continuation adds MCP masking, masked copy/restored paste, trilingual manuals, and Japanese formula-dialog completion. Check the installer and repository releases for the published version number. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.
+See the GitHub releases page for what changed in each version. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.
 
 ### Native-operation guide cards
 

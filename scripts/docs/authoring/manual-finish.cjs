@@ -16,7 +16,7 @@ const prints=[
 ['fax-cover','传真封面','FAX 送付状','Fax cover sheet','填写收发件人、传真号、主题、页数和正文。','宛先・差出人・FAX 番号・件名・枚数・本文を入力します。','Enter recipient, sender, fax number, subject, page count, and message.'],
 ['address-labels','地址标签','宛名ラベル','Address labels','每行一条地址，按邮编、地址、姓名填写；可从表格读取。','1 行に郵便番号・住所・氏名を入力します。表からも読み取れます。','Enter one postal code, address, and name per line, or read them from a sheet.'],
 ['envelope','信封与明信片','封筒とはがき','Envelopes and postcards','选择纸张，填寄件人和收件地址，按需要勾选邮编格。','用紙を選び、差出人と宛先を入力し、必要なら郵便番号枠を選びます。','Choose paper, sender and recipient details, and optional postal-code boxes.'],
-['vertical','日文竖排通知与挨拶状','縦書き通知と挨拶状','Japanese vertical notices','选择例文或输入标题、正文，一行一段。','例文を選ぶか、タイトルと本文を 1 行 1 段落で入力します。','Choose a sample or enter title and body, one paragraph per line.'],
+['vertical','日文竖排通知与问候信','縦書き通知と挨拶状','Japanese vertical notices','选择例文或输入标题、正文，一行一段。','例文を選ぶか、タイトルと本文を 1 行 1 段落で入力します。','Choose a sample or enter title and body, one paragraph per line.'],
 ['shipping','寄件信息单','発送情報シート','Shipping information sheet','选 A4 或标签纸，填寄件人、物品备注、收件姓名电话地址。','A4 またはラベル用紙を選び、差出人・品物・宛先・電話を入力します。','Choose A4 or label paper and enter sender, item notes, recipient, phone, and address.']
 ];
 for(const x of prints)f('print',x[0],T(x[1],x[2],x[3]),T('生成可核对后打印的文书副本。','確認して印刷できる書類のコピーを作ります。','Create a document copy for review before printing.'),steps('打开“传真、信封、寄件单与模板” → '+x[4]+' → 生成并打开副本，确认纸张与内容后自行打印','書類テンプレートの画面を開きます → '+x[5]+' → コピーを開き、用紙と内容を確認して自分で印刷します','Open the fax/envelope/shipping/template panel → '+x[6]+' → Generate and inspect the copy before printing yourself'),T('文件类型、可见的纸张及文字字段按所选种类变化。','種類に応じて用紙と入力欄が切り替わります。','Paper choices and text fields change with the document type.'),T('不发送传真、不购买运单、不自动出纸；寄件信息单不是物流公司正式面单。地址和页数由你核对。','FAX の送信、送り状の購入、自動印刷はしません。発送情報シートは運送会社の正式な送り状ではありません。住所と枚数を確認してください。','No fax transmission, postage purchase, or automatic printing. The shipping information sheet is not an official carrier label. Verify addresses and page counts.'));
@@ -186,7 +186,7 @@ add('appendix',T(`### 快捷键
 
 第三方许可见安装目录 THIRD-PARTY-NOTICES.txt 与 WPS-SDK-LICENSE.txt；使用素材还要遵守素材自己的许可。本手册生成使用项目已有 docx 与 pdfkit，不额外安装 npm 依赖。
 
-0.16.0 包含校对、数据工具、邮编、文体、宏检查等；本次续做加入 MCP 自动脱敏、脱敏复制/还原粘贴、三语手册和日文公式界面补全。发布版本号以安装程序显示和仓库发布记录为准。本手册原稿为 docs/manual/zh.md、ja.md、en.md；构建命令为 node scripts/docs/build-manual.mjs，输出 release/docs。`,
+每个版本改了什么，见 GitHub 的发布页面。本手册原稿为 docs/manual/zh.md、ja.md、en.md；构建命令为 node scripts/docs/build-manual.mjs，输出 release/docs。`,
 `### キーボード
 
 | キー | 動作と条件 |
@@ -205,7 +205,7 @@ add('appendix',T(`### 快捷键
 
 第三者ライセンスは THIRD-PARTY-NOTICES.txt と WPS-SDK-LICENSE.txt を確認します。素材自体の条件も守ってください。この手冊は既存の docx と pdfkit で生成し、新しい npm 依存関係は追加しません。
 
-0.16.0 には校正・データ・郵便番号・文体・マクロチェックなどがあります。今回 MCP 自動マスキング、コピーと復元貼り付け、三言語説明書、数式画面の日本語補完を追加しました。リリース番号はインストーラーとリポジトリを確認してください。原稿は docs/manual/zh.md、ja.md、en.md、ビルドは node scripts/docs/build-manual.mjs、出力は release/docs です。`,
+各バージョンの変更点は GitHub のリリースページをご覧ください。原稿は docs/manual/zh.md、ja.md、en.md、ビルドは node scripts/docs/build-manual.mjs、出力は release/docs です。`,
 `### Keyboard reference
 
 | Key | Action and condition |
@@ -224,5 +224,5 @@ Installation paths vary. A common local example is %LOCALAPPDATA%/Programs/WpsCo
 
 Read THIRD-PARTY-NOTICES.txt and WPS-SDK-LICENSE.txt in the installation, and respect separate asset licences. This manual uses the project’s existing docx and pdfkit packages without new npm dependencies.
 
-0.16.0 includes proofing, data, postal, prose-style, and macro-checking tools. This continuation adds MCP masking, masked copy/restored paste, trilingual manuals, and Japanese formula-dialog completion. Check the installer and repository releases for the published version number. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.`));
+See the GitHub releases page for what changed in each version. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.`));
 module.exports=C;
