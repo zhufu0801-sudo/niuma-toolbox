@@ -141,7 +141,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       if(desktopModule){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
         if(req.method!=='POST')return json(res,405,{error:'请点击“保存到桌面”。'});
-        try{const card=(await cards.list()).find(c=>c.id===desktopModule[1]);if(!card)return json(res,404,{error:'这个模块已不存在，请刷新模块栏。'});const preferences=(await settings.get()).settings,paths=await pathsProvider();return json(res,200,await saveModuleToDesktop(card,preferences.export[card.sourceHost]||'docx',paths.desktop));}catch(e){return json(res,422,{error:e.message});}
+        try{const card=(await cards.list()).find(c=>c.id===desktopModule[1]);if(!card)return json(res,404,{error:'这个模块已不存在，请刷新模块栏。'});const preferences=(await settings.get()).settings,paths=await pathsProvider();return json(res,200,await saveModuleToDesktop(card,preferences.export[card.sourceHost]||'docx',paths.desktop,{japanese:isJapanese(preferences)}));}catch(e){return json(res,422,{error:e.message});}
       }
       if(['/api/settings','/api/settings/migrate','/api/startup','/api/service/restart','/api/office/trust','/api/features','/api/launch-wps','/api/cards/export','/api/cards/import','/api/environment','/api/host-info','/api/diagnostics','/api/updates'].includes(url.pathname)){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
@@ -300,6 +300,8 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           // PDF 工具：合并、提取 / 删除页、拆分、图片转 PDF、PDF 转图片。结果放进“生成文件”文件夹，原文件不改；open 时在文件夹里选中结果。
           if(name==='pdf'){
             if(!PDF_ACTIONS.includes(input.action))return json(res,404,{error:'没有这个功能。'});
+            // 查有哪些功能、读页数很快，不用排队；以前别的窗口正在处理文件时，新开的 PDF 窗口会打不开。
+            if(['capabilities','info'].includes(input.action))return json(res,200,await runPdfAction({...input,outputDir:await outputDir()}));
             if(docBusy)return json(res,409,{error:'上一个转换还没完成，请稍等。'});
             docBusy=true;try{const result=await runPdfAction({...input,outputDir:await outputDir()});if(input.open&&(result.path||result.folder))await docTools.reveal({path:result.path||result.folder}).catch(()=>{});return json(res,200,result);}finally{docBusy=false;}}          // 2026-11-24：批量二维码 / 条形码、PPT 拼长图、批量重命名。结果都放进“生成文件”文件夹，原文件不改（重命名除外，会留记录可改回）。
           if(name==='codes'){const result=await makeCodes({items:input.items,kind:input.kind==='barcode'?'barcode':'qr',outputDir:await outputDir()});if(input.base64){if(result.files.length>200)throw Error('Office 版一次最多 200 个。');result.data=await Promise.all(result.files.map(f=>f?fs.readFile(f).then(b=>b.toString('base64')):''));}return json(res,200,result);}
@@ -426,7 +428,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           if(url.pathname.endsWith('/import')) return json(res,200,await importFile(body.name,Buffer.from(String(body.data || ''),'base64')));
           if(url.pathname.endsWith('/check')) { const result=preflight(body.blocks,body.target); return json(res,200,{warnings:result.warnings,target:result.target,count:result.blocks.length}); }
           // Validate again at execution: the preview may have become stale.
-          const output=await exportFile(body.blocks,body.target);
+          const output=await exportFile(body.blocks,body.target,{japanese:isJapanese((await settings.get()).settings)});
           res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':`attachment; filename="workspace.${body.target}"`,'Cache-Control':'no-store'}); return res.end(output);
         } catch(error) { console.error('Workspace conversion failed:',error.message); return json(res,422,{error:'转换未完成：'+(error.message || '文件可能已损坏、被加密或不受支持，请在 WPS 中检查后重试。')}); }
       }
@@ -474,7 +476,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       if (!target.startsWith(PUBLIC + path.sep)) return json(res, 403, { error: '路径无效。' });
       const content = await fs.readFile(target);
       const scriptPolicy = relative === '/publish.html' ? "'self' 'unsafe-inline'" : "'self'";
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(target)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'` });
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(target)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'self'; script-src ${scriptPolicy}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${relative === '/start.html' ? ' https://localhost:39128' : ''}; object-src 'none'; base-uri 'self'` });
       res.end(req.method === 'HEAD' ? undefined : content);
     } catch (error) { if (!res.headersSent) json(res, error.code === 'ENOENT' ? 404 : 500, { error: '未找到页面或服务暂时不可用。' }); }
   });

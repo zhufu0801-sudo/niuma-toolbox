@@ -27,7 +27,7 @@ function idCheckCells(c){var a=c.a,r=cells(a),type=(c.options||{}).type;if(n(r.C
     if(/^✓/.test(msg))good++;else bad++;res.push([msg]);});
   if(!good&&!bad)throw Error(M('选区里没有号码。','選択範囲に番号がありません。'));S.put(out,res);try{out.Columns.Item(1).ColumnWidth=40;}catch(ignore){}
   return M('已在右边一列写出校验结果：通过 '+good+' 个，有问题 '+bad+' 个。只按编码规则检查校验位，不能证明号码真实存在；发票真伪请到税务局查验平台查。','右隣の列にチェック結果を書きました：OK '+good+' 件、問題あり '+bad+' 件。番号の規則とチェックデジットだけを確認しており、実在するかどうかは分かりません。');}
-reg('idCheck',{label:'号码校验',desc:'统一社会信用代码、身份证、发票号、法人番号是否写错',icon:'check',ownConfirm:['et'],keywords:'校验 统一社会信用代码 信用代码 身份证 发票号码 银行卡 法人番号 インボイス 登録番号 T番号 チェックデジット',fields:[{key:'type',label:'号码种类',options:ID_TYPES,value:'auto'}],hosts:{et:idCheckCells}});
+reg('idCheck',{label:'号码校验',desc:'统一社会信用代码、身份证、发票号、日本法人号码是否写错',icon:'check',ownConfirm:['et'],keywords:'校验 统一社会信用代码 信用代码 身份证 发票号码 银行卡 法人番号 インボイス 登録番号 T番号 チェックデジット',fields:[{key:'type',label:'号码种类',options:ID_TYPES,value:'auto'}],hosts:{et:idCheckCells}});
 
 // ---- 合并多个工作簿 ----
 function baseName(p){return text(p).replace(/^.*[\\\/]/,'').replace(/\.[^.]+$/,'');}

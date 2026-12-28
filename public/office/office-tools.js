@@ -254,6 +254,8 @@
     powerpoint:['saveCard','backupFile','exportPdf','printPreflight','removeAnimations','slideNumbers','bodySpacing','applyDesign','removeNotes']}};
   function noGeneralQuestion(host,id){return ['asks','still'].some(function(k){return (QUIET[k][host]||[]).indexOf(id)>=0;});}
   // 做完能不能按 Ctrl+Z 还原：2026-12-28 在真的 Office 里逐个工具按过。Word 都能；Excel 要新版（见 office-sheetplus.js）。
-  function canUndo(host){return host==='word'||(host==='excel'&&!!(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()));}
+  // PowerPoint：在真的 Microsoft 365 里逐个试过，按 Ctrl+Z 都能还原（2026-12-28）；更旧的版本没试过，照旧提醒先保存副本。
+  function pptUndo(){try{return !!root.Office.context.requirements.isSetSupported('PowerPointApi','1.10');}catch(e){return false;}}
+  function canUndo(host){return host==='word'||(host==='powerpoint'&&pptUndo())||(host==='excel'&&!!(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()));}
   root.OfficeAddinTools={canUndo:canUndo,quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
 })(typeof window!=='undefined'?window:globalThis);

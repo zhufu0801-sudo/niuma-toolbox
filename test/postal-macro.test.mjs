@@ -60,7 +60,7 @@ test('邮编数据：官方 CSV 的特殊写法都处理了（以下に掲載が
   assert.equal(cleanTown('丸の内ＪＰタワー（１階）','千代田区').building,true);same(cleanTown('大通西（１〜１９丁目）','札幌市中央区'),{town:'大通西',note:'１〜１９丁目',building:false});
   assert.throws(()=>buildFromCsv('a,b,c\n'),/不是日本邮政/);
 });
-test('邮编 → 住所、住所 → 邮编：郡名岛名可省略，丁目缩小候选，只认到市区町村时说明',()=>{
+test('邮编 → 地址、地址 → 邮编：郡名岛名可省略，丁目缩小候选，只认到市区町村时说明',()=>{
   const P=createPostal(buildFromCsv(sample(),{date:'2026-10-31'}));
   same(P.byZip('〒１００－０００１').candidates.map(c=>c.address),['東京都千代田区千代田']);assert.equal(P.byZip('12').reason,'format');assert.equal(P.byZip('9999999').reason,'notfound');
   const A=a=>P.byAddress(a).candidates.map(c=>c.zip+(c.level==='city'?'(市)':''));
@@ -106,7 +106,7 @@ test('宏代码检查和邮编：功能区、侧栏、Office 版、日文词条�
   for(const f of ['public/vba-lint.js','public/vba-panel.js','public/postal-panel.js','public/postal-format.js','public/tools/postal.js','public/icons/macrocheck.svg','public/icons/postal.svg','scripts/data/update-postal-jp.mjs'])assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
   assert.match(read('public/tools.html'),/vba-panel\.js[\s\S]*postal-panel\.js/);assert.match(read('public/index.html'),/postal-format\.js"><\/script><script src="tools\/postal\.js/);assert.match(read('public/office/taskpane.html'),/\.\.\/postal-format\.js[\s\S]*office-batch2\.js[\s\S]*\.\.\/postal-panel\.js/);
   assert.match(read('lib/office-server.mjs'),/'\/vba-lint\.js','\/vba-panel\.js','\/postal-panel\.js','\/postal-format\.js'/);assert.match(read('public/main.js'),/postalOpen:'jumpPostal',macroCheck:'jumpMacroCheck'/);assert.match(read('public/main.js'),/FORM_FIRST=\{postalFill:1/);
-  assert.match(read('public/office/office-batch2.js'),/TOOLS\.excel\.postalFill=postalFill/);for(const k of [/"宏代码检查":\s*"マクロのチェック"/,/"邮编 ↔ 住所":\s*"郵便番号 ↔ 住所"/])assert.match(read('public/i18n-ja-extra.js'),k);
+  assert.match(read('public/office/office-batch2.js'),/TOOLS\.excel\.postalFill=postalFill/);for(const k of [/"宏代码检查":\s*"マクロのチェック"/,/"日本邮编 ↔ 地址":\s*"郵便番号 ↔ 住所"/])assert.match(read('public/i18n-ja-extra.js'),k);
 });
 
 // 2026-11-25：官网旧地址 404；数据日期曾经显示成导入那天。

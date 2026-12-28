@@ -55,7 +55,7 @@
     if(lastOk&&Date.now()-checkedAt<60000)return Promise.resolve(true);
     return fetch('version.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(info){
       checkedAt=Date.now();lastOk=!info||!info.version||info.version===OfficeTools.version;
-      if(!lastOk){var key='toolbox.reload.'+info.version;try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();return false;}}catch(ignore){}say('工具箱已更新，请保存文档后从启动页重新打开 WPS / 更新後は保存してスタートページから WPS を開き直してください。');}else if(ribbon&&typeof ribbon.Invalidate==='function')ribbon.Invalidate();
+      if(!lastOk){var key='toolbox.reload.'+info.version;try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();return false;}}catch(ignore){}say('工具箱已更新，请保存文档后从启动页重新打开 WPS');}else if(ribbon&&typeof ribbon.Invalidate==='function')ribbon.Invalidate();
       return lastOk;
     },function(){return true;});
   }

@@ -81,9 +81,9 @@
   function slides(a,d,b){return L.slides(a,d,b);}
   function addWordTable(d,r,rows){return L.addWordTable(d,r,rows);}
   L.capture=capture;L.captureFormat=captureFormat;L.checkBlock=checkBlock;L.formatWord=formatWord;L.formatSheet=formatSheet;L.insertBlock=insertBlock;
-  T.register({id:'capture',icon:'capture',group:'move',panel:false,undo:false,hosts:{wps:run_capture,et:run_capture,wpp:run_capture}});
+  T.register({id:'capture',label:'放入中转区',desc:'把选中的文字或表格暂存在本机，切换到别的文档再插入',icon:'capture',group:'move',panel:false,undo:false,hosts:{wps:run_capture,et:run_capture,wpp:run_capture}});
   function run_capture(c){var content=capture(c.a,c.h);return api('POST',{block:content,sourceHost:c.h}).then(function(){return '已放入本机中转区。切换到目标文档后点击“插入中转内容”。原文档不变。';});}
-  T.register({id:'insertTransfer',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_insert,et:run_insert,wpp:run_insert}});
+  T.register({id:'insertTransfer',label:'插入中转内容',desc:'把刚才放入中转区的内容插入当前文档',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_insert,et:run_insert,wpp:run_insert}});
   function run_insert(c){return insertTransfer(c.a,c.h,c.d);}
   T.register({id:'insertLatest',label:'插入最新卡片',desc:'把最近存的一张卡片放进当前文档',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_latest,et:run_latest,wpp:run_latest}});
   function run_latest(c){var a=c.a,h=c.h,target=position(a,h,c.d);return T.cards.list().then(function(list){if(!list.length)throw Error('还没有卡片。先选中内容，点侧栏里的“把当前选区设为模块”，或把内容拖进卡片栏。');var card=list[0];if(position(a,h,active(a,h))!==target)throw Error('当前文档或选区已切换，请重新点击插入。');if(!L.ask('把卡片“'+L.mark(card.title)+'”插入当前'+labels[h]+'文档？原内容不会被删除。'))return '已取消。';var d=active(a,h);if(position(a,h,d)!==target)throw Error('当前文档或选区已切换，请重新点击插入。');var block=checkBlock(card.block);block.format=card.format;return insertBlock(a,h,d,block,'卡片内容');});}

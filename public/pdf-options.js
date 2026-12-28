@@ -9,7 +9,7 @@
  {id:'organize',zh:'页面整理',ja:'ページ整理',fields:[]},
  {id:'compress',zh:'压缩',ja:'圧縮',fields:[f('level','压缩程度','圧縮レベル','select','standard',[['high','高清','高画質'],['standard','标准','標準'],['small','最小','最小']])]},
  {id:'watermark',zh:'水印',ja:'透かし',fields:[pages,f('text','水印文字','透かし文字','text','副本'),f('image','图片水印位置（可选）','画像の場所（省略可）','file'),f('opacity','透明度（0.1～0.6）','不透明度（0.1～0.6）','number',.2),f('angle','角度','角度','select',45,[[0,'0°','0°'],[45,'45°','45°']]),f('fontSize','字号','文字サイズ','number',40),f('width','图片宽度（点）','画像の幅（pt）','number',120),f('tile','平铺','繰り返し','checkbox')]},
- {id:'pageNumbers',zh:'页码',ja:'ページ番号',fields:[pages,f('format','页码格式','番号の書式','select','{n}/{N}',[['第 {n} 页 共 {N} 页','第 n 页 共 N 页','第 n 页 共 N 页'],['- {n} -','- n -','- n -'],['{n}/{N}','n/N','n/N'],['{n}','n','n'],['{n} / {N} ページ','n / N ページ','n / N ページ']]),pos,f('start','起始页码','開始番号','number',1),f('skip','跳过前几页','先頭から除外するページ数','number',0)]},
+ {id:'pageNumbers',zh:'页码',ja:'ページ番号',fields:[pages,f('format','页码格式','番号の書式','select','{n}/{N}',[['第 {n} 页 共 {N} 页','第 n 页 共 N 页','第 n 页 共 N 页'],['- {n} -','- n -','- n -'],['{n}/{N}','n/N','n/N'],['{n}','n','n'],['{n} / {N} ページ','n / N（日文“ページ”）','n / N ページ']]),pos,f('start','起始页码','開始番号','number',1),f('skip','跳过前几页','先頭から除外するページ数','number',0)]},
  {id:'headerFooter',zh:'页眉页脚',ja:'ヘッダー / フッター',fields:[pages,f('text','文字（支持 {文件名}、{日期}）','文字（{文件名}、{日期} が使えます）'),pos,f('fontSize','字号','文字サイズ','number',10)]},
  {id:'stamp',zh:'盖章 / 骑缝章',ja:'押印 / 割印',fields:[...place,f('text','生成印章文字（可选）','生成する印影の文字（省略可）'),f('shape','印章形状','印影の形','select','round',[['round','圆章','丸印'],['square','方章','角印']]),f('perforation','骑缝章','割印','checkbox'),f('heightMm','骑缝章高度（毫米）','割印の高さ（mm）','number',40)]},
  {id:'signature',zh:'签名',ja:'署名',fields:place},

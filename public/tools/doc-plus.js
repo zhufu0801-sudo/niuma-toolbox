@@ -218,7 +218,7 @@
   function reg(id,label,desc,icon,fn){T.register({id:id,label:label,desc:desc,icon:icon,group:'docfix',ownConfirm:['deleteBlankPages','officialFormatCn','businessFormatJa','landscapePages','fixPageJump','pictureFix','noBreakLatin','tableBeautify','boldInlineHeads','alignOptions','wordToPpt'].indexOf(id)>=0?['wps']:[],hosts:{wps:fn}});}
   reg('deleteBlankPages','删除空白页','只删整页没有内容的页，先确认','blankpage',deleteBlankPages);
   reg('officialFormatCn','公文格式（国标）','GB/T 9704 页边距、字体、行数、页码','official',formatCn);
-  reg('businessFormatJa','日文商务文书格式','A4、明朝体 10.5 磅、标题居中、記・以上','jadoc',formatJa);
+  reg('businessFormatJa','日文商务文书格式','按日本公文的样子排：A4、明朝体、标题居中、日期靠右','jadoc',formatJa);
   reg('fixPageJump','段落乱跳页修复','清除段前分页等导致跳页的设置','pagejump',fixPageJump);
   reg('landscapePages','选中内容改横向','自动加分节符，前后页仍是纵向','landscape',landscape);
   reg('tableBeautify','表格一键美化','框线、表头、居中、插图不撑宽','table',tableBeautify);

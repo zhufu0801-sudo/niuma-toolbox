@@ -1,6 +1,6 @@
 /* 设置页：白纸上的一张表单，每组设置一段，保存栏固定在底部。 */
 :root{--field:#858f9c;
-  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#7d8794;
+  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#636c78;
   --paper:#fff;--desk:#eef1ec;--rule:#d9ded6;--rule-soft:#e8ebe5;--hover:#f5f7f3;
   --seal:#b8361f;--ok:#2e7457;--ok-bg:#e6f2eb;--err:#a8442a;--err-bg:#fbebe4;
   font:14px/1.65 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;
@@ -53,3 +53,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .feature-bar{display:flex;gap:8px;margin:4px 0}
 .feature-bar button{font-size:12px;padding:4px 10px}
 .help-links{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:10px 0}
+/* 用 Tab 键走到的地方不要被底部的保存栏挡住 */
+#settingsForm input,#settingsForm select,#settingsForm button,#settingsForm a,#settingsForm summary{scroll-margin-bottom:90px}
