@@ -33,7 +33,7 @@ import { planRename, applyRename, undoRename } from './lib/rename-files.mjs';
 import { convertParagraphs as jaStyleConvert } from './lib/ja-style.mjs';
 import { createMaskVault, exportRecordCsv, scanModules, maskModules, restoreModules } from './lib/masking.mjs';
 import { createPostalStore } from './lib/postal-jp.mjs';
-import {validateSettings,createSettingsStore,outputDirectory} from './lib/settings.mjs';
+import {validateSettings,createSettingsStore,outputDirectory,defaultSettings,isJapanese,BACKUP_FOLDER,backupName} from './lib/settings.mjs';
 import {systemPaths,launchWps,wpsEnvironment,proxySettings,officeEnvironment} from './lib/windows.mjs';
 import {saveModuleToDesktop} from './lib/module-export.mjs';
 import {startOfficeServer} from './lib/office-server.mjs';
@@ -64,7 +64,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
   const aiStore=createAiStore(aiFile,aiSecrets?{secrets:aiSecrets}:{}),guard=createPrivacyGuard({getMode:()=>aiStore.mode(),getWords:async()=>{const p=await maskVault.prefs();return p.ai?await maskVault.currentWords():'';},pluginDir:privacyPluginDir}),ai=createAiClient({store:aiStore,fetchImpl:aiFetch,guard});let aiBusy=false;
   // 各 WPS 窗口里的加载项启动时上报版本和可用接口，启动页据此显示当前 WPS 是否兼容。
   const hostInfo={};
-  const settings=createSettingsStore(settingsFile,{backupDir});
+  const settings=createSettingsStore(settingsFile,{backupDir,backupDirJa:backupDir===defaultSettings().backups.directory?path.join(path.dirname(backupDir),BACKUP_FOLDER.ja):''});
   // 文件与图片工具（图片转文字、PDF 转 Word、提取 / 压缩图片、历史版本）；上传的文件没有位置时，结果放到备份文件夹。
   const docTools=createDocTools({fallbackDir:async()=>outputDirectory((await settings.get()).settings,{home:outputHome}),...docToolsOptions});let docBusy=false;const autoSeen=new Map();
   const cards = createCardStore(cardsFile,{getLimit:async()=>(await settings.get()).settings.cards.limit});
@@ -346,8 +346,8 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
             const ext=path.extname(source).toLowerCase();if(!['.doc','.docx','.wps','.rtf','.xls','.xlsx','.et','.csv','.ppt','.pptx','.dps'].includes(ext))return json(res,200,{skipped:'type'});
             const last=autoSeen.get(source)||0;if(Date.now()-last<10*60*1000)return json(res,200,{skipped:'recent'});
             const info=await fs.stat(source).catch(()=>null);if(!info||!info.isFile())return json(res,200,{skipped:'missing'});if(info.size>100*1024*1024)return json(res,200,{skipped:'large'});
-            await fs.mkdir(backupDir,{recursive:true});const stamp=new Date(),pad=n=>String(n).padStart(2,'0');
-            const target=path.join(backupDir,path.basename(source,path.extname(source))+'-备份-'+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'-'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+'-自动'+path.extname(source));
+            await fs.mkdir(backupDir,{recursive:true});
+            const target=path.join(backupDir,backupName(source,{japanese:isJapanese((await settings.get()).settings),auto:true}));
             try{await fs.copyFile(source,target,fs.constants?.COPYFILE_EXCL??1);}catch(e){if(e.code!=='EEXIST')throw e;}
             autoSeen.set(source,Date.now());await docTools.pruneAuto(source,backupDir,20);return json(res,200,{backupPath:target});
           }
@@ -373,9 +373,8 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           const info=await fs.stat(source).catch(()=>null);
           if(!info||!info.isFile())throw new Error('找不到这个文件，请确认文档已经保存到电脑上。');
           if(info.size>200*1024*1024)throw new Error('文件超过 200 MB，请手动复制备份。');
-          const actualBackupDir=(await settings.get()).settings.backups.directory;await fs.mkdir(actualBackupDir,{recursive:true});
-          const stamp=new Date(),pad=n=>String(n).padStart(2,'0');
-          const name=path.basename(source,path.extname(source))+'-备份-'+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'-'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+ext;
+          const now=(await settings.get()).settings,actualBackupDir=now.backups.directory;await fs.mkdir(actualBackupDir,{recursive:true});
+          const name=backupName(source.slice(0,-ext.length)+ext,{japanese:isJapanese(now)});
           let target=path.join(actualBackupDir,name),n=1;
           while(await fs.stat(target).then(()=>true,()=>false))target=path.join(actualBackupDir,name.replace(ext,'-'+(++n)+ext));
           await fs.copyFile(source,target,fs.constants?.COPYFILE_EXCL??1);

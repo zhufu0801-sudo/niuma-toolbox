@@ -65,7 +65,7 @@ if (-not (Test-Path -LiteralPath $dll)) {
   $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not (Test-Path -LiteralPath $csc)) { $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
   if (-not (Test-Path -LiteralPath $csc)) { throw 'csc.exe not found (.NET Framework 4).' }
-  & $csc /nologo /codepage:65001 /target:library /platform:anycpu /optimize+ ('/out:' + $dll) /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll $code
+  & $csc /nologo /codepage:65001 /target:library /platform:anycpu /optimize+ ('/out:' + $dll) /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:Microsoft.CSharp.dll /r:Accessibility.dll $code
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $dll)) { throw 'OfficeToolboxStarter.dll build failed.' }
 }
 foreach ($old in @(Get-ChildItem -LiteralPath $target -Directory -Filter 'bin-*' | Where-Object { $_.FullName -ne $bin })) { Remove-Item -LiteralPath $old.FullName -Recurse -Force -ErrorAction SilentlyContinue }

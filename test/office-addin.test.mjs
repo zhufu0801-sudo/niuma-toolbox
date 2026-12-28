@@ -72,8 +72,15 @@ test('Office 版补齐的工具：查找替换、清理空段落、文字转表�
  assert.match(await T.run('word','cleanEmptyParagraphs',wapi),/2 个/);assert.deepEqual(deleted,[1,2]);
  assert.match(await T.run('word','replaceText',wapi,{find:'甲',replace:'乙'}),/1 处/);assert.deepEqual(hits.done,['乙','Replace']);
  assert.match(await T.run('word','textToTable',wapi),/2 行 × 2 列/);assert.equal(table.where,'After');assert.equal(JSON.stringify(table.v[1]),JSON.stringify(['甲','销售']));
- const slides=[];const pctx={presentation:{slides:{items:slides,load(){},add(){const shapes=[];slides.push({shapes:{addTextBox(t){const tb={text:t,textFrame:{textRange:{font:{}}}};shapes.push(tb);return tb;},list:shapes}});}}},sync:async()=>{}};
- assert.match(await T.run('powerpoint','makeSlides',{PowerPoint:{run:fn=>fn(pctx)}},{text:'概览\n目标\n计划\n\n下一步\n分工'}),/2 页/);assert.equal(slides.length,2);assert.equal(slides[1].shapes.list[0].text,'下一步');assert.equal(slides[0].shapes.list[1].text,'• 目标\n• 计划');
+ // 真的 PowerPoint 新加一页时会带着版式里的空框（标题、正文…），宽度跟着幻灯片大小走
+ const deck=(names)=>{const slides=[],box=(type,text,o)=>{const x={type,...o,textFrame:{textRange:{text,font:{}}},delete(){x.gone=true;}};return x;};
+  const add=o=>{const at=names.find(n=>o&&n.id===o.layoutId)||{holes:2},items=[];for(let i=0;i<at.holes;i++)items.push(box('Placeholder','',{left:36,top:i?126:22,width:648,height:i?356:90}));slides.push({layout:at.name,shapes:{items,load(){},addTextBox(t,p){const x=box('TextBox',t,p);items.push(x);return x;}}});};
+  const presentation={slides:{items:slides,load(){},add}};if(names.length)presentation.slideMasters={getItemAt:()=>({layouts:{items:names,load(){}}})};
+  return {api:{PowerPoint:{run:fn=>fn({presentation,sync:async()=>{}})}},read:()=>slides.map(x=>x.shapes.items.filter(y=>!y.gone).map(y=>y.textFrame.textRange.text)),slides};};
+ const text='概览\n目标\n计划\n\n下一步',good=deck([{id:'1',name:'标题幻灯片',holes:2},{id:'2',name:'标题和内容',holes:2}]);
+ assert.match(await T.run('powerpoint','makeSlides',good.api,{text}),/2 页/);assert.deepEqual(good.slides.map(x=>x.layout),['标题和内容','标题和内容']);assert.deepEqual(good.read(),[['概览','目标\n计划'],['下一步']]);
+ const old=deck([]);await T.run('powerpoint','makeSlides',old.api,{text});assert.deepEqual(old.read(),[['概览','• 目标\n• 计划'],['下一步']]);
+ for(const x of old.slides.flatMap(s=>s.shapes.items))assert.ok(x.left+x.width<=720,'4:3 的幻灯片宽 720，不能出界');
  const f=excel([['h'],[1]]);let applied=false;f.ctx.workbook.worksheets.getActiveWorksheet=()=>({autoFilter:{enabled:false,load(){},apply(){applied=true;},remove(){}}});assert.match(await T.run('excel','filterCells',f.api),/打开/);assert.ok(applied);
 });
 test('Office 版 PowerPoint：统一本页字体保留标题大小，复制当前页插到原页之后',async()=>{

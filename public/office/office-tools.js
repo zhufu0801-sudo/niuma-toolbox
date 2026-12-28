@@ -83,9 +83,18 @@
   var ppt={
     makeSlides:function(api,o){var text=String(o&&o.text||'').trim();if(!text)return Promise.reject(Error('请先在下面的框里输入大纲：每页第一行是标题，空一行开始下一页。'));
       var pages=text.split(/\n\s*\n/).map(function(b){var l=b.split('\n').map(function(x){return x.trim();}).filter(Boolean);return {title:l[0]||'',body:l.slice(1)};}).filter(function(p){return p.title;});need(pages.length<=50,'一次最多生成 50 页。');
-      return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();var before=slides.items.length;pages.forEach(function(){slides.add();});await context.sync();slides.load('items');await context.sync();
-        pages.forEach(function(p,i){var sl=slides.items[before+i],sh=sl.shapes;var t=sh.addTextBox(p.title,{left:48,top:36,width:860,height:70});t.textFrame.textRange.font.size=30;t.textFrame.textRange.font.bold=true;t.textFrame.textRange.font.color='#1F2A44';
-          if(p.body.length){var b=sh.addTextBox(p.body.map(function(x){return '• '+x;}).join('\n'),{left:60,top:130,width:840,height:360});b.textFrame.textRange.font.size=20;b.textFrame.textRange.font.color='#2F3B52';}});
+      return api.PowerPoint.run(async function(context){var deck=context.presentation,slides=deck.slides,layouts=null;slides.load('items');
+        try{layouts=deck.slideMasters.getItemAt(0).layouts;layouts.load('items/id,items/name');}catch(ignore){layouts=null;}await context.sync();
+        // 用模板自己的“标题和内容”版式，把字填进占位符：字体、颜色、项目符号都跟着模板，4:3 和 16:9 都不会出界。
+        var before=slides.items.length,list=layouts?layouts.items:[],pick=list.filter(function(x){return /^(标题和内容|Title and Content|タイトルとコンテンツ)$/i.test(String(x.name).trim());})[0]||list[1]||null;
+        pages.forEach(function(){if(pick)slides.add({layoutId:pick.id});else slides.add();});await context.sync();slides.load('items');await context.sync();
+        var made=pages.map(function(p,i){var sh=slides.items[before+i].shapes;sh.load('items/type,items/left,items/top,items/width,items/height');return sh;});await context.sync();
+        pages.forEach(function(p,i){var sh=made[i],holes=sh.items.filter(function(x){return x.type==='Placeholder';}),body=p.body.join('\n');
+          if(pick&&holes.length>=2){holes[0].textFrame.textRange.text=p.title;if(body)holes[1].textFrame.textRange.text=body;else holes[1].delete();holes.slice(2).forEach(function(x){x.delete();});return;}
+          // 模板里没有合适的版式：按空白页写，先去掉“单击此处添加标题”之类的空框。
+          var left=holes.length?Math.max(20,holes[0].left):48,width=holes.length?holes[0].width:620;holes.forEach(function(x){x.delete();});
+          var t=sh.addTextBox(p.title,{left:left,top:36,width:width,height:70});t.textFrame.textRange.font.size=30;t.textFrame.textRange.font.bold=true;t.textFrame.textRange.font.color='#1F2A44';
+          if(body){var b=sh.addTextBox(p.body.map(function(x){return '• '+x;}).join('\n'),{left:left,top:130,width:width,height:320});b.textFrame.textRange.font.size=20;b.textFrame.textRange.font.color='#2F3B52';}});
         await context.sync();return '已在末尾生成 '+pages.length+' 页幻灯片。';});},
     // 与 WPS 版相同：所有文字框统一为本页最常用的字体，正文统一为最常见字号，标题（唯一最大字号或标题占位符）保持原大小。
     unifyDeckFont:function(api,o){o=o||{};return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();var all=[];
