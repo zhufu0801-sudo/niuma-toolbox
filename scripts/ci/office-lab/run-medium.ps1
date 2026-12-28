@@ -22,6 +22,24 @@ public static class MediumLauncher {
   [DllImport("user32.dll", SetLastError = true)] static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint change);
   // The desktop of this machine runs with administrator rights. While it is in front, Windows takes no mouse clicks from the lab, and an Office
   // that starts may not come to the front by itself. On a person's computer a double-clicked file does come to the front: allow that here.
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  // Presses the "x" of the machine's own message about the paging file whenever it shows up, as long as this launcher runs.
+  public static void CloseMachineNotes() {
+    var t = new System.Threading.Thread(delegate() {
+      while (true) {
+        IntPtr h = FindWindow("#32770", "System Properties");
+        if (h != IntPtr.Zero) {
+          uint pid; GetWindowThreadProcessId(h, out pid); string who = pid.ToString();
+          try { using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) who = p.ProcessName; } catch (Exception) { }
+          Notes += DateTime.Now.ToString("HH:mm:ss") + " closed the paging file message of " + who + "; "; PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+        }
+        System.Threading.Thread.Sleep(400);
+      }
+    });
+    t.IsBackground = true; t.Start();
+  }
   public static string LetWindowsComeToTheFront() {
     keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
     bool ok = SystemParametersInfo(0x2001, 0, IntPtr.Zero, 2); uint now; SystemParametersInfo(0x2000, 0, out now, 0);
@@ -87,13 +105,12 @@ $commandLine = [IO.File]::ReadAllText($CommandFile).Trim()
 'medium launcher: ' + $commandLine
 # The test machine shows a message of its own about the paging file. It belongs to an administrator's program, and while it holds the keyboard
 # Windows lets nothing without administrator rights use the mouse. A person's computer has no such message: put it away as long as the lab runs.
-$watch = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', 'while ($true) { foreach ($p in @(Get-Process | Where-Object { $_.MainWindowTitle -eq ''System Properties'' })) { (Get-Date -Format o) + '' closed '' + $p.ProcessName >> C:\lab\out\closed-notes.txt; Stop-Process -Id $p.Id -Force }; Start-Sleep -Milliseconds 700 }'
+[MediumLauncher]::CloseMachineNotes(); Start-Sleep -Seconds 1
 [MediumLauncher]::LetWindowsComeToTheFront()
 try {
   $code = [MediumLauncher]::Run($commandLine, $WorkDir, $WaitMinutes * 60000)
   'medium launcher: ' + [MediumLauncher]::Notes
   'medium launcher: process ended, exit code ' + $code + ' (-1 = still running when the wait ended)'
-  if ($watch) { Stop-Process -Id $watch.Id -Force -ErrorAction SilentlyContinue }; if (Test-Path C:\lab\out\closed-notes.txt) { Get-Content C:\lab\out\closed-notes.txt }
   exit 0
 } catch {
   'medium launcher FAILED: ' + $_.Exception.Message + ' / ' + $_.Exception.InnerException + ' / ' + [MediumLauncher]::Notes
