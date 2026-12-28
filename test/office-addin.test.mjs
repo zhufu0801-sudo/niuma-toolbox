@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import https from 'node:https';
+import {fileURLToPath} from 'node:url';
 import {classifyOffice} from '../lib/windows.mjs';
 import {createOfficeServer,officeFileAllowed} from '../lib/office-server.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
@@ -51,7 +52,7 @@ test('Office 清单模板：结构完整，所有地址都走本机 https，图�
 test('Office https 服务：只认本机地址，只给侧栏文件',async t=>{
  assert.ok(officeFileAllowed('/office/taskpane.html'));assert.ok(officeFileAllowed('/office/shortcuts.json'));assert.ok(!officeFileAllowed('/office/secrets.json'));assert.ok(officeFileAllowed('/i18n.js'));assert.ok(!officeFileAllowed('/api/settings'));assert.ok(!officeFileAllowed('/office/../server.mjs'));
  const pfx=fs.readFileSync(new URL('./fixtures/test-only-localhost.pfx',import.meta.url));
- const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:new URL('../public',import.meta.url).pathname,port:0});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+ const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:fileURLToPath(new URL('../public',import.meta.url)),port:0});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
  const port=server.address().port;const get=(path,host)=>new Promise((resolve,reject)=>{https.get({host:'127.0.0.1',port,path,rejectUnauthorized:false,headers:{Host:host}},r=>{r.resume();resolve(r.statusCode);}).on('error',reject);});
  // 测试用 port:0，服务按 0 比对 Host；这里只确认拒绝外部主机名
  assert.equal(await get('/office/taskpane.html','evil.example'),403);
@@ -115,7 +116,7 @@ test('Office https 服务：内容卡片只转发读取和带口令的保存，�
  await new Promise(r=>api.listen(0,'127.0.0.1',r));t.after(()=>api.close());
  const free=await new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
  const pfx=fs.readFileSync(new URL('./fixtures/test-only-localhost.pfx',import.meta.url));
- const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:new URL('../public',import.meta.url).pathname,port:free,apiPort:api.address().port});await new Promise(r=>server.listen(free,'127.0.0.1',r));t.after(()=>server.close());
+ const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:fileURLToPath(new URL('../public',import.meta.url)),port:free,apiPort:api.address().port});await new Promise(r=>server.listen(free,'127.0.0.1',r));t.after(()=>server.close());
  const call=(method,path,headers={},body)=>new Promise((resolve,reject)=>{const q=https.request({host:'127.0.0.1',port:free,method,path,rejectUnauthorized:false,headers:{Host:'localhost:'+free,...headers}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>resolve({code:r.statusCode,d,cors:r.headers['access-control-allow-origin'],cache:r.headers['cache-control']}));});q.on('error',reject);q.end(body);});
  // 顶上那一栏的图标带着 Cache-Control 时，Office 会换成通用的蓝色图标；页面和脚本仍然每次取新的
  for(const f of ['icon-16','icon-32','icon-80']){const r=await call('GET','/office/'+f+'.png');assert.equal(r.code,200);assert.equal(r.cache,undefined,f);}assert.equal((await call('GET','/office/taskpane.html')).cache,'no-store');
