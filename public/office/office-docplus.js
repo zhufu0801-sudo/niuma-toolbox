@@ -73,7 +73,9 @@
     if(whole){var land=setup.orientation==='Landscape';setup.orientation=land?'Portrait':'Landscape';await context.sync();return land?'这一节原来是横向，已改回纵向。':'所选内容已单独成节，已改为横向。';}
     need(setup.orientation!=='Landscape','这一节已经是横向，没有修改。');
     if(!o.confirmed)return {confirm:'将在所选内容前后各插入一个“下一页”分节符，并把这部分改成横向，前后页面保持纵向。是否执行？'};
-    var n=0;if(!after.isNullObject){if(tb)after.insertBreak('SectionNext','Before');else last.insertBreak('SectionNext','After');n++;}if(!before.isNullObject){if(ta)before.insertBreak('SectionNext','After');else first.insertBreak('SectionNext','Before');n++;}
+    var n=0;if(!after.isNullObject){if(tb)after.insertBreak('SectionNext','Before');else last.insertBreak('SectionNext','After');n++;}
+    // 真的 Word 里，紧贴表格上面的那一段后面不能插分节符（GeneralException），要插在表格前面。
+    if(!before.isNullObject){if(ta)from.insertBreak('SectionNext','Before');else first.insertBreak('SectionNext','Before');n++;}
     await context.sync();doc.sections.load('items');await context.sync();doc.sections.items[at+(before.isNullObject?0:1)].pageSetup.orientation='Landscape';await context.sync();
     return '已把所选内容放进单独的一节并改为横向（插入了 '+n+' 个分节符）。页眉页脚沿用前一节；需要不同的页眉时，在页眉里取消“同前节”。';});}
 

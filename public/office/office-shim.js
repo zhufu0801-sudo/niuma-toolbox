@@ -132,7 +132,7 @@
    if(src.kind==='cells')return Excel.run(async function(ctx){var r=ctx.workbook.getSelectedRange();r.load('address');await ctx.sync();if(r.address!==src.address)throw Error('选区已改变，请重新读取。');
      var target=mode==='replace'?r:r.getOffsetRange(0,src.cols);target.load('values');await ctx.sync();
      if(mode!=='replace'&&!confirmed){var used=0;src.items.forEach(function(it){var v=target.values[it.row][it.col];if(v!==''&&v!==null&&v!==undefined)used++;});if(used)return {confirm:'右侧区域有 '+used+' 个单元格已有内容，写入会覆盖。是否继续？'};}
-     src.items.forEach(function(it,k){var v=result[k];target.getCell(it.row,it.col).values=[[/^[=+\-@]/.test(v)?"'"+v:v]];});await ctx.sync();
+     src.items.forEach(function(it,k){var v=result[k],S=root.OfficeSheetLogic;target.getCell(it.row,it.col).values=[[S?S.keep(v):/^[=+\-@]/.test(v)?"'"+v:v]];});await ctx.sync();
      return mode==='replace'?'已替换 '+src.items.length+' 个单元格（可按 Ctrl+Z 撤销）。':'已把结果写到右侧一列（'+src.items.length+' 个单元格），原文保留。';});
    var out=String(result);
    if(h==='wpp')return PowerPoint.run(async function(ctx){var tr=ctx.presentation.getSelectedTextRangeOrNullObject();tr.load('text');await ctx.sync();if(tr.isNullObject)throw Error('请重新选中文字。');
@@ -143,7 +143,7 @@
    if(h==='et')return Excel.run(async function(ctx){var cell=ctx.workbook.getSelectedRange().getCell(0,0);cell.load('address');var lines=out.split('\n');if(lines.length>500)throw Error('内容超过 500 行，请复制后手动粘贴。');var target=cell.getResizedRange(lines.length-1,0);target.load('values');await ctx.sync();
      var formula=lines.length===1&&/^=/.test(lines[0].trim()),at=String(cell.address).replace(/^.*!/,'');
      if(!confirmed){var used=target.values.filter(function(r){return r[0]!==''&&r[0]!==null;}).length;return {confirm:(formula?'将把公式写入 '+at:'将从 '+at+' 开始向下写入 '+lines.length+' 行')+(used?'，其中 '+used+' 个单元格已有内容，会被覆盖':'')+'。是否继续？'};}
-     if(formula)cell.formulas=[[lines[0].trim()]];else target.values=lines.map(function(l){return [/^[=+\-@]/.test(l)?"'"+l:l];});await ctx.sync();return formula?'已把公式写入 '+at+'。':'已从 '+at+' 开始写入 '+lines.length+' 行。';});
+     if(formula)cell.formulas=[[lines[0].trim()]];else target.values=lines.map(function(l){var S=root.OfficeSheetLogic;return [S?S.paste(l):/^[=+\-@]/.test(l)?"'"+l:l];});await ctx.sync();return formula?'已把公式写入 '+at+'。':'已从 '+at+' 开始写入 '+lines.length+' 行。';});
    if(h==='wpp')return PowerPoint.run(async function(ctx){var tr=ctx.presentation.getSelectedTextRangeOrNullObject();tr.load('text');await ctx.sync();
      if(!tr.isNullObject){tr.text=String(tr.text)+'\n'+out;await ctx.sync();return '已插在选中的文字后面。';}
      var slides=ctx.presentation.getSelectedSlides();slides.load('items');await ctx.sync();if(!slides.items.length)throw Error('请先点一下要插入的那一页。');slides.items[0].shapes.addTextBox(out,{left:60,top:60,width:600,height:300});await ctx.sync();return '已在当前页加了一个文本框（可以拖动位置）。';});

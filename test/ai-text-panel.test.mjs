@@ -27,6 +27,13 @@ test('WPS 表格：只取文字单元格（跳过公式和数字），结果写�
   host.write(s,['営業部','=完了'],'insert',true);assert.equal(right[0][0].Value2,'営業部');assert.equal(right[1][1].Value2,"'=完了");assert.equal(grid[0][0].Value2,'销售部');assert.equal(right[1][0].Value2,'不动');
   host.write(s,['営業部','完了'],'replace');assert.equal(grid[0][0].Value2,'営業部');assert.equal(grid[1][1].Value2,'完了');assert.equal(grid[0][1].Value2,1200);
 });
+test('AI 处理过的格子还是文字：001、12-3 不变样；对话插进表格的普通数字能求和',async()=>{
+  const grid=[[{Value2:'编号 001'},{Value2:'件号 12-3'}]],sel={Rows:{Count:1},Columns:{Count:2},Cells:{Count:2,Item:(i,j)=>grid[i-1][j-1]},Address:()=>'A1:B1'};
+  const cells=[{},{},{},{}],cell={Address:()=>'A1',Resize:()=>({Cells:{Item:i=>cells[i-1]}})},{host,w}=load('et',{Selection:sel,ActiveCell:cell});
+  vm.runInNewContext(fs.readFileSync(new URL('../public/sheet-logic.js',import.meta.url),'utf8'),w);
+  host.write(host.read(),['001','12-3'],'replace');assert.deepEqual(grid[0].map(x=>x.Value2),["'001","'12-3"]);
+  host.insert('001\n1,200\n12-3\n- 要点',true);assert.deepEqual(cells.map(x=>x.Value2),["'001",'1,200',"'12-3","'- 要点"]);
+});
 test('WPS 演示：读取选中文本框的文字并写回',async()=>{
   const tr={Text:'季度汇报',InsertAfter(x){this.Text+=x;}};const {host}=load('wpp',{ActiveWindow:{Selection:{TextRange:tr}}});
   const s=host.read();assert.equal(s.text,'季度汇报');host.write(s,'四半期報告','replace');assert.equal(tr.Text,'四半期報告');host.write(s,'Q3','insert');assert.equal(tr.Text,'四半期報告\rQ3');

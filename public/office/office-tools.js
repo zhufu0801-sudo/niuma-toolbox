@@ -249,7 +249,7 @@
     excel:['removeDuplicates','fillBlanks','zenHan','postalFormat','compareRanges','textToNumber','deleteBlankRows','addPrefixSuffix','wrapIferror','mergedNumbering','swapColumns','renameSheets','splitByColumn','mergeSheets','printSheetSetup'],
     word:['deleteBlankPages','officialFormatCn','businessFormatJa','fixPageJump','landscapePages','tableBeautify','pictureFix','boldInlineHeads','alignOptions','noBreakLatin','wordToPpt'],
     powerpoint:['unifyDeckFont','arrangeVisuals','unifyTitles']},still:{
-    excel:['saveCard','backupFile','exportPdf','printPreflight','exportSheets','rangeToImage','picturesByName','unitSum','colorSumCount'],
+    excel:['saveCard','backupFile','exportPdf','printPreflight','exportSheets','rangeToImage','picturesByName','unitSum','colorSumCount','sheetCheck'],
     word:['saveCard','backupFile','exportPdf','printPreflight','printKeepRows'],
     powerpoint:['saveCard','backupFile','exportPdf','printPreflight','removeAnimations','slideNumbers','bodySpacing','applyDesign','removeNotes']}};
   function noGeneralQuestion(host,id){return ['asks','still'].some(function(k){return (QUIET[k][host]||[]).indexOf(id)>=0;});}
