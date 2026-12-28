@@ -1,0 +1,20 @@
+# 试验用（不合并）：在 GitHub 的 Mac 上装微软官网的 Office（不激活、不登录），看“办公工具箱”标签在 Mac 版 Office 里怎么出现。
+name: Mac Office lab
+on:
+  push:
+    branches: [claude/mac-office-lab]
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Lab
+        run: bash scripts/ci/mac-office-lab/lab.sh
