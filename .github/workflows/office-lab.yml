@@ -24,36 +24,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十一轮：第十轮里没弹那个提示的两台（中文 Word、日文 Excel 前半）全过；弹了的四台重跑，直接结束那个提示的程序。
-          - name: 日文 Word
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout,w-none-2
-          - name: 中文 PowerPoint
+          # 第十二轮：Word 的“表格一键美化”和“表格改横向”在真 Word 里报错，一步一步试是哪一步；Excel 改过的工具用新包再点一遍。
+          - name: 中文 Word 逐步试
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,click:1,p-plain-1,p-plain-2,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-callout
-          - name: 日文 PowerPoint
+            plan: env,w-all:49-56
+          - name: 日文 Excel 改过的
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,click:1,p-plain-1,p-plain-2,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
-          - name: 中文 Excel 前半
+            plan: env,x-all:alignNames+phoneCheck+idCardInfo+toSeireki+textToNumber+stackColumns+transposeRange+splitByColumn+joinColumns+deleteBlankRows+fitPicturesToCells+addPrefixSuffix+fillBlanks+zenHan+trimCells+replaceText+extractNumbers+splitToRows+listToTable+columnsForPrint+swapColumns+removeDuplicates
+          - name: 中文 Excel 改过的
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:1-44,x-callout
+            plan: env,x-all:alignNames+phoneCheck+idCardInfo+toSeireki+textToNumber+stackColumns+transposeRange+splitByColumn+joinColumns+deleteBlankRows+fitPicturesToCells+addPrefixSuffix+fillBlanks+zenHan+trimCells+replaceText+extractNumbers+splitToRows+listToTable+columnsForPrint+swapColumns+removeDuplicates
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52208149004'
-      PACKAGE_RUN_JA: '52208151263'
+      PACKAGE_RUN_ZH: '52215336029'
+      PACKAGE_RUN_JA: '52215338229'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:

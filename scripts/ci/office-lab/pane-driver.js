@@ -34,5 +34,26 @@
     if(vis(g('Stats'))){said.push([].slice.call(g('Stats').querySelectorAll('button')).map(txt).join(' / '));return JSON.stringify({error:g('Status').className==='error',said:said.join(' | ')});}
     g('Preview').click();await idle();said.push(vis(g('Plan'))?g('Plan').textContent:g('Status').textContent);if(!vis(g('Apply')))return JSON.stringify({error:true,said:said.join(' | ')});
     g('Apply').click();await idle();said.push(g('Status').textContent);return JSON.stringify({error:g('Status').className==='error',said:said.join(' | ')});};
+  // 工具在真的 Word 里报 InvalidArgument / GeneralException 时，一步一步试，看是哪一步、换哪种写法能行。每一步单独一个 Word.run。
+  function why(e){var d=e.debugInfo||{};return e.message+(d.errorLocation?' @'+d.errorLocation:'')+(d.statement?' ['+String(d.statement).slice(0,160)+']':'');}
+  async function steps(list){var out=[];for(var k=0;k<list.length;k++){try{var v=await Word.run(list[k][1]);out.push(list[k][0]+': ok'+(v===undefined?'':' '+v));}catch(e){out.push(list[k][0]+': '+why(e));}}return JSON.stringify({asked:[],error:out.some(function(x){return !/: ok/.test(x);}),said:out.join('\n')});}
+  var table=function(c){return c.document.getSelection().parentTable;};
+  L.probeTable=async function(){var set=function(where,what,v){return [where+' '+what+'='+v,async function(c){table(c).getBorder(where)[what]=v;await c.sync();}];};
+    return steps([['read',async function(c){var t=table(c),b=t.getBorder('Top');t.load('rowCount,headerRowCount,styleBuiltIn,verticalAlignment');b.load('type,width,color');await c.sync();return t.rowCount+' rows, header '+t.headerRowCount+', '+t.styleBuiltIn+', '+t.verticalAlignment+', border '+b.type+' '+b.width+' '+b.color;}],
+      set('Top','width',0.5),set('Top','color','#000000'),set('Top','type','Single'),set('Top','width',0.5),set('Top','width',1),set('Top','color','#000000'),set('InsideHorizontal','type','Single'),set('InsideHorizontal','width',0.5),set('InsideHorizontal','color','#000000'),set('InsideVertical','type','Single'),
+      ['one batch type+width+color',async function(c){var b=table(c).getBorder('Left');b.type='Single';b.width=0.5;b.color='#000000';await c.sync();}],
+      ['one batch type+color',async function(c){var b=table(c).getBorder('Right');b.type='Single';b.color='#000000';await c.sync();}],
+      ['headerRowCount',async function(c){table(c).headerRowCount=1;await c.sync();}],['row shading',async function(c){table(c).rows.getFirst().shadingColor='#DDEBF7';await c.sync();}],['row bold',async function(c){table(c).rows.getFirst().font.bold=true;await c.sync();}],
+      ['verticalAlignment',async function(c){table(c).verticalAlignment='Center';await c.sync();}],['autoFitWindow',async function(c){table(c).autoFitWindow();await c.sync();}],
+      ['read again',async function(c){var t=table(c),b=['Top','Left','Right','InsideHorizontal','InsideVertical'].map(function(k){var x=t.getBorder(k);x.load('type,width,color');return x;});t.load('headerRowCount,verticalAlignment');await c.sync();return 'header '+t.headerRowCount+' '+t.verticalAlignment+' '+b.map(function(x){return x.type+' '+x.width+' '+x.color;}).join(' / ');}]]);};
+  L.probeBreak=async function(kind){var kinds={
+      'paragraph after':function(c,t){t.getParagraphBefore().insertBreak('SectionNext','After');},
+      'content after':function(c,t){t.getParagraphBefore().getRange('Content').insertBreak('SectionNext','After');},
+      'end after':function(c,t){t.getParagraphBefore().getRange('End').insertBreak('SectionNext','After');},
+      'new paragraph before':function(c,t){t.insertParagraphBefore('').insertBreak('SectionNext','Before');},
+      'table range before':function(c,t){t.getRange().insertBreak('SectionNext','Before');},
+      'first cell before':function(c,t){t.getCell(0,0).body.paragraphs.getFirst().insertBreak('SectionNext','Before');},
+      'paragraph below before':function(c,t){t.getParagraphAfter().insertBreak('SectionNext','Before');}};
+    return steps([[kind,async function(c){kinds[kind](c,table(c));await c.sync();}],['around',async function(c){var t=c.document.body.tables.getFirst(),a=t.getParagraphBeforeOrNullObject(),b=t.getParagraphAfterOrNullObject();c.document.sections.load('items');c.document.body.tables.load('items');a.load('text');b.load('text');await c.sync();return c.document.sections.items.length+' sections, '+c.document.body.tables.items.length+' tables, before "'+(a.isNullObject?'(none)':a.text)+'", after "'+(b.isNullObject?'(none)':b.text)+'"';}]]);};
   window.__lab=L;return 'ready';
 })()

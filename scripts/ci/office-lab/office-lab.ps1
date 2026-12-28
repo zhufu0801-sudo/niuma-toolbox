@@ -477,7 +477,7 @@ function Close-Windows { foreach ($w in (Get-Wins @((Get-OfficeProcs) | ForEach-
 function Stop-Office {
   Close-Windows
   $deadline = (Get-Date).AddSeconds(10); while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
-  if ((Get-OfficeProcs).Count) { if ($AllowKill) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Log '  ended the Office processes of this case (test machine only)' } else { Log '  Office did not close by itself. Left as it is.' } }
+  if ((Get-OfficeProcs).Count) { if ($AllowKill) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; $again = (Get-Date).AddSeconds(8); while ((Get-Date) -lt $again) { Start-Sleep -Seconds 1; if ((Get-OfficeProcs).Count) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue } }; Log '  ended the Office processes of this case (test machine only)' } else { Log '  Office did not close by itself. Left as it is.' } }
 }
 # GitHub's machine may show its own message about the paging file in the middle of the screen: put it away, it is not part of the test.
 function Close-MachineNote { foreach ($p in @(Get-Process | Where-Object { $_.MainWindowTitle -eq 'System Properties' })) { [void][LabWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Log '  closed the machine''s own paging file message' } }
@@ -765,6 +765,11 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
         if ($op.prep -eq 'same') { $w.Range('B3').Value2 = $w.Range('B2').Value2 }
         if ($op.prep -eq 'room') { $w.Range('D:D').Clear() | Out-Null; $w.Range('E:F').Clear() | Out-Null }
         if ($op.prep -eq 'picture') { $x = $w.Shapes.AddShape(1, 700, 5, 200, 60); $w.Range('H1').Select() | Out-Null; $x.Left = $w.Range('H1').Left + 4; $x.Top = 3 }
+        if ($op.prep -eq 'realpicture') {
+          $png = Join-Path $OutDir 'sweep-photo.png'; Add-Type -AssemblyName System.Drawing; $b = New-Object System.Drawing.Bitmap 400, 120; $g = [System.Drawing.Graphics]::FromImage($b); $g.Clear([System.Drawing.Color]::SteelBlue); $g.Dispose(); $b.Save($png); $b.Dispose()
+          [void]$w.Shapes.AddPicture($png, 0, -1, $w.Range('H1').Left + 4, 3, 200, 60)
+        }
+        if ($op.prep -eq 'blankrows') { [void]$w.Rows.Item(3).Insert(); [void]$w.Rows.Item(6).Insert() }
         $before = Get-ExcelState $wb; $w.Range($addr).Select() | Out-Null; if ($op.active) { $w.Range([string]$op.active).Activate() | Out-Null }
       } else {
         $d = $app.ActivePresentation
@@ -774,13 +779,14 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
       Start-Sleep -Milliseconds 400; $since = Get-Date
       $o = $(if ($op.opts) { ConvertTo-Json -InputObject $op.opts -Compress } else { '{}' })
       if ($op.quick) { $q = @{}; foreach ($x in 'column', 'value', 'pick', 'options') { if ($op.$x) { $q[$x] = [string]$op.$x } }; $raw = Invoke-Pane ('__lab.quick(' + (Get-Js ([string]$op.quick)) + ',' + (ConvertTo-Json -InputObject $q -Compress) + ')') 80 }
+      elseif ($op.call) { $raw = Invoke-Pane ([string]$op.call) 120 }
       else { $raw = Invoke-Pane ('__lab.go(' + (Get-Js $id) + ',' + $o + ')') 100 }
       $r = $raw | ConvertFrom-Json
       foreach ($x in @($r.asked)) { Log ('    asked: ' + ($x -replace '[\r\n]+', ' / ')) }
       Log ('    ' + $(if ($r.busy) { 'STILL BUSY ' } else { '' }) + $(if ($r.error) { 'ERROR ' } else { 'said ' }) + (([string]$r.said) -replace '[\r\n]+', ' / '))
       Start-Sleep -Milliseconds 500
       $after = $(if ($appKey -eq 'word') { Get-WordState $app.ActiveDocument } elseif ($appKey -eq 'excel') { Get-ExcelState $wb } else { Get-PptState $app.ActivePresentation })
-      $n = @(Write-Diff $before $after 26)[-1]; if (-not $n) { Log '      document: no difference' }
+      $n = @(Write-Diff $before $after $(if ($op.lines) { [int]$op.lines } else { 26 }))[-1]; if (-not $n) { Log '      document: no difference' }
       if ($id -eq 'spotlight') { [void]$w.Range('E6').Select(); Start-Sleep -Seconds 2; Log '      then the person clicks E6:'; [void](Write-Diff $after (Get-ExcelState $wb) 6) }
       if ($r.error) { $bad++ } else { $ok++ }
       Write-NewFiles $since

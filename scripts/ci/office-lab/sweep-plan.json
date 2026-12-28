@@ -47,7 +47,15 @@
     {"id": "landscapePages", "sel": "tail"},
     {"id": "landscapePages", "sel": "start", "note": "nothing selected"},
     {"id": "replaceText", "sel": "all", "opts": {"find": ",", "replace": "；"}},
-    {"id": "wordToPpt", "sel": "start", "prep": "headings"}
+    {"id": "wordToPpt", "sel": "start", "prep": "headings"},
+    {"id": "probeTable", "sel": "cell", "call": "__lab.probeTable()"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('paragraph after')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('content after')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('end after')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('new paragraph before')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('table range before')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('first cell before')"},
+    {"id": "probeBreak", "sel": "cell", "call": "__lab.probeBreak('paragraph below before')"}
   ],
   "excel": [
     {"id": "formatHeader", "at": "订单!A1:F1"},
@@ -137,7 +145,14 @@
     {"quick": "uniqueCount", "at": "订单!A1:F8", "column": "3"},
     {"quick": "textIds", "at": "订单!H2:H8"},
     {"quick": "preventDuplicates", "at": "订单!H2:H8"},
-    {"quick": "clearConstants", "at": "订单!D2:F8"}
+    {"quick": "clearConstants", "at": "订单!D2:F8"},
+    {"id": "transposeRange", "at": "人员!A1:N4", "lines": 80},
+    {"id": "stackColumns", "at": "人员!C2:H4", "lines": 40},
+    {"id": "splitByColumn", "at": "人员!A1:N4", "active": "A1", "lines": 70},
+    {"id": "joinColumns", "at": "人员!G2:H4", "opts": {"separator": " "}},
+    {"id": "deleteBlankRows", "at": "订单!A1:F10", "prep": "blankrows"},
+    {"id": "fitPicturesToCells", "at": "订单!H1:H3", "prep": "realpicture"},
+    {"id": "addPrefixSuffix", "at": "人员!H2:H4", "opts": {"prefix": "入職 ", "suffix": ""}}
   ],
   "powerpoint": [
     {"id": "formatSlide", "slide": 1},
