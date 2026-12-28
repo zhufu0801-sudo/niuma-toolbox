@@ -39,6 +39,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
       PKG_LANG: ${{ inputs.lang }}
+      # 中文路径写在这里，不写进脚本：Actions 存的脚本没有 BOM，Windows PowerShell 5.1 会把里面的中文读坏。
+      OLD_DIR: 'C:\以前的 工具箱 (1)'
     steps:
       - uses: actions/checkout@v4
       - name: 取刚打好的安装包
@@ -153,14 +155,13 @@ jobs:
         shell: powershell
         timeout-minutes: 6
         run: |
-          $old = 'C:\以前的 工具箱 (1)'
+          $old = $env:OLD_DIR
           Remove-Item -LiteralPath "$env:PKG_DIR\app\generated" -Recurse -Force
           Copy-Item -LiteralPath $env:PKG_DIR -Destination $old -Recurse
           New-Item -ItemType Directory -Force "$old\app\generated" | Out-Null
           Copy-Item "$env:RUNNER_TEMP\office-cert.*" "$old\app\generated"
           # 上一轮卸载会把证书一起删掉，这里重新放进去。
           Import-Certificate -FilePath "$env:RUNNER_TEMP\toolbox.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
-          [IO.File]::AppendAllText($env:GITHUB_ENV, "OLD_DIR=$old`n", (New-Object Text.UTF8Encoding($false)))
           & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$old\Initialize.ps1" -Targets wps,office
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: 在以前的那一份里存一张卡片、改一个设置
