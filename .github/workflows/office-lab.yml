@@ -5,14 +5,14 @@ name: Office 试验
 
 on:
   push:
-    branches: [claude/office-starter]
+    branches: [claude/office-starter, claude/office-callout]
 
 permissions:
   contents: read
   actions: read # 取打包流程刚打好、还没发布的安装包
 
 concurrency:
-  group: office-lab
+  group: office-lab-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -24,55 +24,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第六轮：侧栏里的每个工具都在真的 Office 里点一遍（sweep-plan.json），对照文件前后有什么变化；再看文件刚打开就关掉时程序会不会留在后台。
-          - name: 中文 64 位 Word
+          # 那一栏下面冒出来的绿色/蓝色提示：点过“了解”以后还会不会再来，Office 记在哪里。
+          - name: Word 的提示
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-all,w-quit-1,w-quit-2,uninstall,w-plain-gone
-          - name: 中文 64 位 Excel 前半
+            plan: w-callout
+          - name: Excel 的提示
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:1-44,x-quit
-          - name: 中文 64 位 Excel 后半
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,x-all:45-99,x-fn
-          - name: 中文 64 位 PowerPoint
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,p-all,p-quit-1,p-quit-2,p-quit-3,p-none-2,p-fn
-          - name: 日文 64 位 Word
+            plan: x-callout
+          - name: PowerPoint 的提示
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,w-all,w-fn
-          - name: 日文 64 位 Excel 前半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,x-all:1-44
-          - name: 日文 64 位 Excel 后半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,x-all:45-99
-          - name: 日文 64 位 PowerPoint
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,p-all,p-quit-1,uninstall,p-plain-gone
+            plan: p-callout
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。

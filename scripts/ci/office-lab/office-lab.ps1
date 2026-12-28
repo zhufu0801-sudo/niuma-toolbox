@@ -773,6 +773,51 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
   Stop-Office
   Log ('RESULT ' + $name + ': tools_ok=' + $ok + ' tools_with_error=' + $bad)
 }
+# ---- the coloured notice under the tab: does it come back after the person has pressed its button, and where does Office remember it? ----
+function Get-RegState {
+  $f = Join-Path $OutDir 'office.reg.txt'; & reg.exe export 'HKCU\Software\Microsoft\Office' $f /y 2>&1 | Out-Null
+  $o = New-Object System.Collections.Generic.List[string]; $key = ''; $long = ''
+  foreach ($l in [IO.File]::ReadAllLines($f)) {
+    if ($l -match '^\[(.+)\]$') { $key = $Matches[1] -replace '^HKEY_CURRENT_USER\\Software\\Microsoft\\Office\\', ''; $o.Add('[' + $key + ']') } elseif ($l) { $t = $l; if ($t.Length -gt 160) { $t = $t.Substring(0, 160) + '..' }; $o.Add($key + ' :: ' + $t) }
+  }
+  Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+  return ,$o.ToArray()
+}
+function Write-RegDiff([string]$what, [string[]]$a, [string[]]$b) {
+  $skip = 'Roaming|ExperimentConfigs|ExperimentEcs|Resiliency|\\MRU|File MRU|Place MRU|ConfigContextData|Reading Locations|Licensing|FeatureUsage|ULS|DocumentCache|AppLaunch|UserInfo|Identity|ServicesManagerCache|LastRequest|Diagnostics'
+  $d = @(Compare-Object -ReferenceObject $a -DifferenceObject $b); $show = @($d | Where-Object { $_.InputObject -notmatch $skip })
+  Log ('  registry, ' + $what + ': ' + $d.Count + ' lines differ, ' + $show.Count + ' worth a look')
+  foreach ($x in @($show | Select-Object -First 45)) { Log ('    ' + $(if ($x.SideIndicator -eq '=>') { '+ ' } else { '- ' }) + $x.InputObject) }
+}
+function Run-Callout([string]$name, [string]$appKey) {
+  $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', the notice under the tab) ===')
+  foreach ($round in 1..5) {
+    if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+    Log (''); Log ('  -- start ' + $round + $(if ($round -eq 2) { ' (this time the person presses the button of the notice)' } elseif ($round -eq 5) { ' (another document)' }))
+    $r0 = Get-RegState; $t0 = Get-Date
+    Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + (Join-Path $LabDir ($(if ($round -eq 5) { 'second.' } else { 'plain.' }) + $a.ext)) + '"')
+    $note = $null; $tabAt = -1; $noteAt = -1
+    while (((Get-Date) - $t0).TotalSeconds -lt 24) {
+      Start-Sleep -Milliseconds 500; Close-SignIn; $sec = [int]((Get-Date) - $t0).TotalSeconds
+      $wins = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }); $main = $wins | Where-Object { $_.Cls -eq $a.cls -and $_.Title -match '^(plain|second)' } | Select-Object -First 1
+      if ($main -and $tabAt -lt 0) { $st = Get-TabState $main.H; if (@($st.Names | Where-Object { $labels -contains $_ }).Count) { $tabAt = $sec } }
+      $w = $wins | Where-Object { $_.Cls -eq 'Net UI Tool Window' -and $_.W -gt 150 -and $_.Ht -gt 80 } | Select-Object -First 1
+      if ($w -and -not $note) { $note = $w; $noteAt = $sec }
+    }
+    $sel = $(if ($main) { (Get-TabState $main.H).Selected } else { '?' })
+    Log ('  tab after ' + $tabAt + 's, notice after ' + $noteAt + 's, selected tab: ' + $sel); Save-Shot ($name + '-' + $round)
+    $r1 = Get-RegState; Write-RegDiff 'before the start -> now' $r0 $r1
+    if ($round -eq 2 -and $note) {
+      Write-Controls $note.H '    notice offers'
+      $el = Get-Element $note.H; $b = $null; foreach ($e in (Find-Type $el ([System.Windows.Automation.ControlType]::Button))) { if ($e.Current.Name -and -not $e.Current.BoundingRectangle.IsEmpty) { $b = $e } }
+      if ($b) { [void](Click-Element $b ('the button "' + $b.Current.Name + '"')); Start-Sleep -Seconds 3; Log ('  notice gone: ' + (-not (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.H -eq $note.H }))); Save-Shot ($name + '-' + $round + '-pressed'); $r2 = Get-RegState; Write-RegDiff 'after the button' $r1 $r2 } else { Log '  no button found' }
+    }
+    $r3 = Get-RegState; Close-Windows; $t1 = Get-Date; while ((Get-OfficeProcs).Count -and ((Get-Date) - $t1).TotalSeconds -lt 40) { Start-Sleep -Milliseconds 500 }
+    Log ('  the person closes the window: program ended ' + $(if ((Get-OfficeProcs).Count) { 'NOT within 40 s' } else { 'after ' + [int]((Get-Date) - $t1).TotalSeconds + 's' }))
+    Write-RegDiff 'while closing' $r3 (Get-RegState); Stop-Office
+    Log ('RESULT ' + $name + '-' + $round + ': tab=' + $tabAt + 's notice=' + $noteAt + 's selected=' + $sel)
+  }
+}
 function Set-Service([string]$to) {
   if ($to -eq 'stop') {
     $node = Join-Path $AppDir 'runtime\node.exe'
@@ -917,6 +962,7 @@ try {
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
       elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
       elseif ($step -match '^([wxp])-fn(-.*)?$') { Run-Fn $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
+      elseif ($step -match '^([wxp])-callout$') { Run-Callout $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
       elseif ($step -match '^([wxp])-all(?::(.+))?$') { Run-Sweep ($Matches[1] + '-all') (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) ([string]$Matches[2]) }
       elseif ($step -match '^service:(stop|start)$') { Set-Service $Matches[1] }
       elseif ($step -eq 'uninstall') { Run-Package 'Uninstall.ps1' ''; Write-AddinKeys '  still registered: '; Log ('  starter folder still there: ' + (Test-Path -LiteralPath $starterDir)); Write-State $id }
