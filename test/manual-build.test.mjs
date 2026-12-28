@@ -65,3 +65,9 @@ test('each guide uses one language: button names in the other language do not sl
  assert.ok(!/[ぁ-んァ-ヶ]/.test(read('guide-zh.md')));
  assert.ok(!/[这们页处没请删设图题选项对齐为线码击键开关档转换样间个还么发现给从让务单报价简节复编动结类吗该钮框栏读写认识错误汇总扩辑仅侧览预]/.test(read('guide-ja.md')));
 });
+test('the download page text for this version is in the repository (a "release/" ignore rule once left it out)',()=>{
+ const {version}=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8'));
+ const notes=fs.readFileSync(new URL(`../docs/release/${version}.md`,import.meta.url),'utf8');
+ for(const name of ['Windows-x64.zip','macOS.zip','Manual-zh.pdf','Windows-x64-ja.zip','macOS-ja.zip','Manual-ja.pdf'])assert.ok(notes.includes(`OfficeToolbox-${version}-${name}`),name);
+ const ignore=fs.readFileSync(new URL('../.gitignore',import.meta.url),'utf8');assert.ok(!/^release\/\s*$/m.test(ignore));
+});
