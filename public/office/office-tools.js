@@ -220,7 +220,7 @@
       if(id==='zenHan'||id==='postalFormat'){var ch=[];items.forEach(function(x){var s=id==='zenHan'?E.zenHan(x.v):E.postal(x.v);if(s!==null)ch.push({i:x.i,j:x.j,s:s,old:x.v});});
         if(!ch.length)return id==='zenHan'?'选区里没有需要统一的全角英数字或半角片假名。':'选区里的邮编格式已经统一，或没有 6～7 位的邮编。';
         if(!o.confirmed)return {confirm:(id==='zenHan'?'将修改 '+ch.length+' 个单元格：英文字母和数字改成半角，半角片假名改成全角。':'将统一 '+ch.length+' 个邮编，并设为文本格式。')+'\n例：'+ch[0].old+' → '+ch[0].s+'\n是否执行？'};
-        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[id==='zenHan'?keep(x.s):x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()?' 个单元格（可按 Ctrl+Z 撤销）。':' 个单元格。');}
+        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[id==='zenHan'?keep(x.s):x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+(canUndo('excel')?' 个单元格（可按 Ctrl+Z 撤销）。':' 个单元格。');}
       var rows=[],skip=0,bad=0,width=id==='idCardInfo'?2:1;
       items.forEach(function(x){var out=null;
         if(id==='rmbUpper'){var s=E.rmbUpper(x.v);if(s)out=[s];}
@@ -253,5 +253,7 @@
     word:['saveCard','backupFile','exportPdf','printPreflight','printKeepRows'],
     powerpoint:['saveCard','backupFile','exportPdf','printPreflight','removeAnimations','slideNumbers','bodySpacing','applyDesign','removeNotes']}};
   function noGeneralQuestion(host,id){return ['asks','still'].some(function(k){return (QUIET[k][host]||[]).indexOf(id)>=0;});}
-  root.OfficeAddinTools={quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
+  // 做完能不能按 Ctrl+Z 还原：2026-12-28 在真的 Office 里逐个工具按过。Word 都能；Excel 要新版（见 office-sheetplus.js）。
+  function canUndo(host){return host==='word'||(host==='excel'&&!!(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()));}
+  root.OfficeAddinTools={canUndo:canUndo,quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
 })(typeof window!=='undefined'?window:globalThis);
