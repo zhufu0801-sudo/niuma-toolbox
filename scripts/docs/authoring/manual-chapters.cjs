@@ -6,21 +6,21 @@ p('intro',`这本手册面向第一次使用办公工具箱的人。按正在使
 
 开始前先保存一份小样本。文字选区、活动单元格、当前幻灯片决定许多工具的作用位置；“全部”“批量”及新文件操作可能超出当前选区。先读确认信息，再保存结果。工具箱不自动发送传真或邮件，也不自动让打印机出纸。
 
-本手册对应 0.16.0 版。Mac 版和 Microsoft Office 版还没有完整实测，遇到问题请在 GitHub Issues 反馈。`,
+本手册对应 0.17.0 版。Mac 版还没有完整实测；Microsoft Office 版在 Windows 的 Microsoft 365 里测过，范围见“Microsoft Office 版的差异”。遇到问题请在 GitHub Issues 反馈。`,
 `初めてオフィスツールボックスを使う方向けのガイドです。WPS Writer、Spreadsheets、Presentation の章から探すか、目次のボタン名を検索してください。各機能は用途・手順・選択項目・制限・戻し方の順に説明します。英語版は説明書であり、製品の画面言語は現在中国語と日本語です。
 
 通常の書式設定、データ整理、テンプレート、PDF、マスキングはローカルで動き、AI は不要です。AI サービスを設定して自分で実行した場合だけ、送信内容を選んだサービスへ渡します。外部 agent と Web AI の経路はマスキングの章を確認してください。郵便番号データの更新、バージョン確認、初回の実行環境取得では通信する場合がありますが、文書のアップロードとは別です。
 
 最初は小さなサンプルを保存して試してください。文字の選択範囲、アクティブセル、現在のスライドが処理位置を決めます。「すべて」「一括」や新規ファイルの操作は選択範囲だけに限定されない場合があります。確認内容を読んでから実行し、結果を確認して保存します。FAX・メールの送信やプリンターへの出力は自動で行いません。
 
-本ガイドはバージョン 0.16.0 に対応しています。Mac 版と Microsoft Office 版は実機での検証が完了していません。問題がある場合は GitHub Issues へご報告ください。`,
+本ガイドはバージョン 0.17.0 に対応しています。Mac 版は実機での検証が完了していません。Microsoft Office 版は Windows の Microsoft 365 で確認しました（範囲は「Microsoft Office 版の相違点」の章を参照）。問題がある場合は GitHub Issues へご報告ください。`,
 `This manual is for first-time Office Toolbox users. Start with the chapter for WPS Writer, Spreadsheets, or Presentation, or search for a button in the contents. Each feature has five parts: purpose, steps, options, limits, and recovery. The English manual does not imply an English product interface; the current UI languages are Chinese and Japanese.
 
 Ordinary formatting, data cleanup, templates, PDF tools, and masking run locally without AI. Content is sent to an AI provider only when you configure a service and actively use it. External agents and web AI have separate data paths, explained in the masking chapter. Postal-data updates, version checks, and initial runtime downloads can use the network without uploading documents.
 
 Begin with a saved, small sample. Text selections, the active cell, and the current slide determine many operation targets. Whole-document, batch, and file-generation operations may extend beyond the selection. Read confirmations, inspect results, and then save. The toolbox does not automatically send fax or email or start physical printing.
 
-This manual covers version 0.16.0. The Mac and Microsoft Office editions have not completed full testing on real machines. Please report problems through GitHub Issues.`);
+This manual covers version 0.16.0. The Mac edition has not completed full testing on real machines. The Microsoft Office edition was tested in Microsoft 365 for Windows; see “Microsoft Office differences” for the scope. Please report problems through GitHub Issues.`);
 p('install',`### Windows
 
 1. 完整解压适合系统的 Windows 64 位安装包，不要在 ZIP 内直接运行。

@@ -36,7 +36,7 @@
 
 开始前先保存一份小样本。文字选区、活动单元格、当前幻灯片决定许多工具的作用位置；“全部”“批量”及新文件操作可能超出当前选区。先读确认信息，再保存结果。工具箱不自动发送传真或邮件，也不自动让打印机出纸。
 
-本手册对应 0.17.0 版。Mac 版和 Microsoft Office 版还没有完整实测，遇到问题请在 GitHub Issues 反馈。
+本手册对应 0.17.0 版。Mac 版还没有完整实测；Microsoft Office 版在 Windows 的 Microsoft 365 里测过，范围见“Microsoft Office 版的差异”。遇到问题请在 GitHub Issues 反馈。
 
 <a id="install"></a>
 ## 2 安装与卸载
@@ -3700,7 +3700,9 @@ Office 版使用 Office.js 侧栏，连接本机 HTTPS 服务；Office 证书和
 | 宏读取 原生打印或某些版式操作 | 不能使用 WPS 专用接口；可能只提供操作指引 |
 | 脱敏复制与粘贴 | 用 Office API 读选区和写文字；权限及宿主限制仍适用 |
 
-首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；不能把网页代码测试当作桌面兼容性验收。本轮未安装 Microsoft Office，也没有 Office 真机测试。
+首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；0.17.0 的侧栏工具在 Windows 版 Microsoft 365（Word、Excel、PowerPoint，中文和日文界面，未激活的测试安装）里逐个点过，结果见 docs/验收记录-0.17.0.md。Office 2019 / 2021 和 Mac 版 Office 没有实测。
+
+“办公工具箱”标签由安装时一起装好的启动助手在 Office 打开后几秒内载入：它会在后台打开一份空白的辅助文件，随后自己关掉，不会改动你的文件。点“打开工具箱”打开侧栏后，Office 会把当前文档记成“已修改”，关闭时可能问要不要保存，这是 Office 对侧栏的正常处理。
 
 <a id="privacy"></a>
 ## 16 隐私与本机数据

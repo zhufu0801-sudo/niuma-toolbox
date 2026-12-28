@@ -54,7 +54,9 @@ Office 版使用 Office.js 侧栏，连接本机 HTTPS 服务；Office 证书和
 | 宏读取 原生打印或某些版式操作 | 不能使用 WPS 专用接口；可能只提供操作指引 |
 | 脱敏复制与粘贴 | 用 Office API 读选区和写文字；权限及宿主限制仍适用 |
 
-首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；不能把网页代码测试当作桌面兼容性验收。本轮未安装 Microsoft Office，也没有 Office 真机测试。`,
+首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；0.17.0 的侧栏工具在 Windows 版 Microsoft 365（Word、Excel、PowerPoint，中文和日文界面，未激活的测试安装）里逐个点过，结果见 docs/验收记录-0.17.0.md。Office 2019 / 2021 和 Mac 版 Office 没有实测。
+
+“办公工具箱”标签由安装时一起装好的启动助手在 Office 打开后几秒内载入：它会在后台打开一份空白的辅助文件，随后自己关掉，不会改动你的文件。点“打开工具箱”打开侧栏后，Office 会把当前文档记成“已修改”，关闭时可能问要不要保存，这是 Office 对侧栏的正常处理。`,
 `### 入口と実行方法
 
 Office 版は Office.js サイドバーとローカル HTTPS を使うため、証明書とアドイン登録が必要です。サイドバーを閉じると、そのページ経由の MCP アクセスも止まります。WPS のネイティブ API とは異なり、WPS の機能数から Office の全機能対応を推定できません。
@@ -67,7 +69,9 @@ Office 版は Office.js サイドバーとローカル HTTPS を使うため、�
 | マクロ読み取り 印刷 一部の配置 | WPS 専用 API は使えず、手順だけを示す場合があります |
 | マスキングコピーと貼り付け | Office API で選択範囲を読み、文字を書きます。権限とホスト制限は残ります |
 
-最初は小さなサンプルで現在の Word・Excel・PowerPoint の動作を確認してください。Web コードのテストはデスクトップ互換性の実機検証ではありません。今回 Microsoft Office はなく、実機検証していません。`,
+最初は小さなサンプルで現在の Word・Excel・PowerPoint の動作を確認してください。0.17.0 のサイドバーの機能は、Windows 版 Microsoft 365（Word・Excel・PowerPoint、中国語と日本語の画面、ライセンス認証なしのテスト環境）で一つずつ実行して確認しました。結果は docs/验收记录-0.17.0.md（中国語）にあります。Office 2019 / 2021 と Mac 版 Office では確認していません。
+
+「ツールボックス」タブは、インストール時に入る起動ヘルパーが Office の起動後数秒で読み込みます。裏で空の補助ファイルを開き、自動で閉じます。お使いのファイルは変更しません。「ツールボックスを開く」を押してサイドバーを開くと、Office は文書を「変更あり」と扱うため、閉じるときに保存を確認されることがあります。Office の通常の動作です。`,
 `### Entry points and runtime
 
 Office uses an Office.js sidebar and local HTTPS, requiring certificate trust and add-in registration. Closing the sidebar stops MCP access through that page. WPS native APIs differ from Office.js; a WPS feature count is not an Office compatibility guarantee.
@@ -80,7 +84,9 @@ Office uses an Office.js sidebar and local HTTPS, requiring certificate trust an
 | Macro reading native printing some layouts | WPS-only APIs are unavailable; guidance may replace automation |
 | Masked copy and paste | Office APIs read selections and write text, subject to permissions and host limits |
 
-Test a small sample in your installed Word, Excel, or PowerPoint first. Web-code tests do not establish desktop compatibility. Microsoft Office was unavailable in this round and was not tested on a desktop.`));
+Test a small sample in your installed Word, Excel, or PowerPoint first. The 0.17.0 sidebar tools were run one by one in Microsoft 365 for Windows (Word, Excel, and PowerPoint, Chinese and Japanese interfaces, unactivated test installations); see docs/验收记录-0.17.0.md (Chinese). Office 2019 / 2021 and Office for Mac were not tested.
+
+The toolbox tab is loaded a few seconds after Office starts by a small starter that setup installs: it opens an empty helper file in the background and closes it again, without touching your files. Opening the sidebar makes Office treat the document as changed, so Office may ask whether to save when you close it. This is how Office handles sidebars.`));
 add('faq',T(`### 现象 原因和处理
 
 | 现象 | 常见原因 | 处理 |

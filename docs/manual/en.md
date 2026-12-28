@@ -33,7 +33,7 @@ Ordinary formatting, data cleanup, templates, PDF tools, and masking run locally
 
 Begin with a saved, small sample. Text selections, the active cell, and the current slide determine many operation targets. Whole-document, batch, and file-generation operations may extend beyond the selection. Read confirmations, inspect results, and then save. The toolbox does not automatically send fax or email or start physical printing.
 
-This manual covers version 0.17.0. The Mac and Microsoft Office editions have not completed full testing on real machines. Please report problems through GitHub Issues.
+This manual covers version 0.17.0. The Mac edition has not completed full testing on real machines. The Microsoft Office edition was tested in Microsoft 365 for Windows; see “Microsoft Office differences” for the scope. Please report problems through GitHub Issues.
 
 <a id="install"></a>
 ## 2 Installation and removal
@@ -3681,7 +3681,9 @@ Office uses an Office.js sidebar and local HTTPS, requiring certificate trust an
 | Macro reading native printing some layouts | WPS-only APIs are unavailable; guidance may replace automation |
 | Masked copy and paste | Office APIs read selections and write text, subject to permissions and host limits |
 
-Test a small sample in your installed Word, Excel, or PowerPoint first. Web-code tests do not establish desktop compatibility. Microsoft Office was unavailable in this round and was not tested on a desktop.
+Test a small sample in your installed Word, Excel, or PowerPoint first. The 0.17.0 sidebar tools were run one by one in Microsoft 365 for Windows (Word, Excel, and PowerPoint, Chinese and Japanese interfaces, unactivated test installations); see docs/验收记录-0.17.0.md (Chinese). Office 2019 / 2021 and Office for Mac were not tested.
+
+The toolbox tab is loaded a few seconds after Office starts by a small starter that setup installs: it opens an empty helper file in the background and closes it again, without touching your files. Opening the sidebar makes Office treat the document as changed, so Office may ask whether to save when you close it. This is how Office handles sidebars.
 
 <a id="privacy"></a>
 ## 16 Privacy and local data

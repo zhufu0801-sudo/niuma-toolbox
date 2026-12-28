@@ -47,7 +47,7 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **Chinese and Japanese**: the interface comes in Chinese and Japanese, with Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
 - **Optional AI**: bring your own API key for AI writing and translation. Everything else works without it.
 
-> Public beta (0.16.0). Windows + WPS is the most tested setup. The Microsoft Office and macOS versions are still being tested, so back up important files first.
+> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; the macOS version is still being tested. Back up important files first.
 
 ## Features
 
