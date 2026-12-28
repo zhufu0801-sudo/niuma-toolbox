@@ -24,11 +24,11 @@ test('用户自己有同名的快速操作时不覆盖',async t=>{
   const made=await installFinderActions('/app','/node',home,false);assert.equal(made.length,2);assert.deepEqual(await fs.readdir(mine),['mine.txt']);
   await removeFinderActions('/app',home);assert.deepEqual(await fs.readdir(mine),['mine.txt']);
 });
-test('路径里有空格和单引号时，命令照样是一整段',()=>{assert.equal(actionCommand({node:"/a b/node",appDir:"/it's/app",action:'merge'}),`exec '/a b/node' '/it'\\''s/app/lib/mac-open.mjs' --root '/it'\\''s/app' --action merge --files "$@"`);});
+test('路径里有空格和单引号时，命令照样是一整段',()=>{assert.equal(actionCommand({node:"/a b/node",appDir:"/it's/app",action:'merge'}),`exec '/a b/node' '/it'\\''s/app/lib/mac-open.mjs' --root '/it'\\''s/app' --lang zh --action merge --files "$@"`);assert.match(actionCommand({node:'/n',appDir:'/a',action:'merge',japanese:true}),/ --lang ja /);});
 test('选中的文件只留能处理的，按名字里的数字排好',{skip:process.platform==='win32'&&'Mac 的路径写法'},()=>{
   const u=new URL(finderUrl(['/t/10.pdf','/t/2.pdf','/t/a.png','b.pdf'],'merge'));assert.deepEqual(JSON.parse(u.searchParams.get('files')),['/t/2.pdf','/t/10.pdf']);assert.equal(u.searchParams.get('action'),'merge');
   assert.deepEqual(JSON.parse(new URL(finderUrl(['/t/a.PNG','/t/b.pdf'],'images-to-pdf')).searchParams.get('files')),['/t/a.PNG']);
-  assert.throws(()=>finderUrl(['/t/a.txt'],'merge'),/请选择/);
+  assert.throws(()=>finderUrl(['/t/a.txt'],'merge'),/请选择/);assert.throws(()=>finderUrl(['/t/a.txt'],'merge',true),/選んでください/);
 });
 test('服务没在运行：先请 launchd 启动；没有登记时自己启动',async t=>{
   const root=await tmp(t);let up=0;const fetchImpl=async()=>{if(!up)throw Error('down');return {ok:true};};

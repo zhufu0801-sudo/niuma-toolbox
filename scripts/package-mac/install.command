@@ -73,7 +73,7 @@ if [ "$JA" = 1 ]; then LAUNCH="$HOME/Desktop/オフィスツールボックス.c
 cat > "$LAUNCH" <<LAUNCHER
 #!/bin/bash
 # 服务没在运行时先启动（关掉了“登录时自动启动”也能用），再打开设置页。
-"$NODE" "$APP/lib/mac-open.mjs" --root "$APP" --page settings
+"$NODE" "$APP/lib/mac-open.mjs" --root "$APP" --lang $([ "$JA" = 1 ] && echo ja || echo zh) --page settings
 LAUNCHER
 chmod +x "$LAUNCH"
 sleep 2
