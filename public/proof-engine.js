@@ -9,6 +9,8 @@ var TYPOS=[['按装','安装'],['既使','即使'],['再接再励','再接再厉
 ].filter(function(p){return p[0]!==p[1];});
 // 重复字：这些字连写两次几乎都是多打了一个；“不了了之”“是是非非”等例外。
 var REPEAT=/([的了是在和与及或也都就将把被对])\1/g,REPEAT_OK=/不了了之|是是非非|了了分明|小了了|明明|天天|的的确确|在在/;
+// 两个字的词连写两次：只收虚词和不会叠用的词（“研究研究”“讨论讨论”这类叠用不算错）。
+var WORD_REPEAT=/(已经|因为|所以|但是|如果|虽然|而且|并且|或者|以及|关于|对于|由于|根据|按照|通过|为了|我们|你们|他们|大家|这个|那个|这些|那些|可以|需要|应该|必须|能够|进行|没有|目前|现在|以后|以前|其中|公司|客户)\1/g;
 var JA_REPEAT=/([がをにでへ])\1(?![ぁ-ん])/g;
 var CJK='\\u3400-\\u9fff\\uf900-\\ufaff',KANA='\\u3040-\\u30ff';
 var HALF_PUNCT=new RegExp('(['+CJK+'])([,;:?!])(?=['+CJK+KANA+'“”‘’「」（(]|\\s*$)','g'),HALF_DOT=new RegExp('(['+CJK+'])\\.(?=\\s*$|['+CJK+'])','g');
@@ -27,6 +29,7 @@ var LANG='zh';
 function check(text,opts){LANG=opts&&opts.lang==='ja'?'ja':'zh';text=String(text||'');var out=[],m,ja=hasKana(text);
   TYPOS.forEach(function(p){var i=0;while((i=text.indexOf(p[0],i))>=0){push(out,i,i+p[0].length,'typo',p[0],p[1],['“'+p[0]+'”应为“'+p[1]+'”','「'+p[0]+'」は「'+p[1]+'」の誤りではありませんか']);i+=p[0].length;}});
   REPEAT.lastIndex=0;while((m=REPEAT.exec(text))){var ctx=text.slice(Math.max(0,m.index-2),m.index+4);if(REPEAT_OK.test(ctx))continue;push(out,m.index,m.index+2,'repeat',m[0],m[1],['“'+m[0]+'”多打了一个字','「'+m[0]+'」：同じ文字が重なっています']);}
+  WORD_REPEAT.lastIndex=0;while((m=WORD_REPEAT.exec(text)))push(out,m.index,m.index+m[0].length,'repeat',m[0],m[1],['“'+m[0]+'”重复写了两次','「'+m[0]+'」：同じ語が重なっています']);
   if(ja){JA_REPEAT.lastIndex=0;while((m=JA_REPEAT.exec(text)))push(out,m.index,m.index+2,'repeat',m[0],m[1],['“'+m[0]+'”多打了一个字','「'+m[0]+'」：同じ文字が重なっています']);}
   if(hasCjk(text)){
     HALF_PUNCT.lastIndex=0;while((m=HALF_PUNCT.exec(text))){var at=m.index+m[1].length;if(ja&&(m[2]===','||m[2]==='.'))continue;push(out,at,at+1,'punct',m[2],FULL[m[2]],['中文里用了半角“'+m[2]+'”，应为“'+FULL[m[2]]+'”','半角の「'+m[2]+'」があります。全角の「'+FULL[m[2]]+'」にしてください']);}

@@ -48,6 +48,8 @@ async function codesBatch(api,o){var kind=o.kind==='barcode'?'barcode':'qr';retu
 async function excelPhrase(api,o,text){return api.Excel.run(async function(c){var cell=c.workbook.getActiveCell();cell.load('values');await c.sync();if(!empty(cell.values[0][0])&&!o.confirmed)return {confirm:M('选中的格子里已经有内容，要换成这句常用语吗？','選んだセルにはすでに内容があります。この定型文に置き換えますか？')};cell.values=[[text]];await c.sync();return M('已写入常用语。','定型文を入力しました。');});}
 
 // ---- Word ----
+// Word 的搜索不分全角半角（找“,”会把“，”也找出来），所以只留下字面完全一样的，再数第几处。
+function exact(found,text){return found.items.filter(function(r){return r.text===undefined||r.text===text;});}
 var MARKS=['【办公工具箱】','【オフィスツールボックス】'];
 async function proofCheck(api,o){var P=root.OfficeProof;need(P,M('检查组件没有加载，请刷新侧栏。','チェック機能が読み込まれていません。サイドバーを更新してください。'));var mode=['comment','fix','clear'].indexOf(o.mode)>=0?o.mode:'comment';
   return api.Word.run(async function(c){var body=c.document.body;
@@ -56,8 +58,8 @@ async function proofCheck(api,o){var P=root.OfficeProof;need(P,M('检查组件�
     var found=[];ps.items.forEach(function(p){var t=String(p.text||'');P.check(t,{lang:ja()?'ja':'zh'}).forEach(function(x){if(x.text.length>200)return;var nth=0,at=-1;while((at=t.indexOf(x.text,at+1))>=0&&at<x.start)nth++;found.push({p:p,x:x,nth:nth});});});
     if(!found.length)return M('没有发现常见错别字和标点问题。（只按规则检查，不能代替人工校对。）','よくある誤字や句読点の問題は見つかりませんでした。（ルールによる簡易チェックです。）');
     if(mode==='fix'&&!o.confirmed)return {confirm:M('发现 '+found.length+' 处可能的问题。能确定改法的直接改，其余加批注。可以按 Ctrl+Z 撤销。是否继续？','問題の可能性がある箇所が '+found.length+' 件あります。確実なものは直接直し、残りにはコメントを付けます。Ctrl+Z で戻せます。続行しますか？')};
-    var searches=found.slice(0,300).map(function(f){var s=f.p.search(f.x.text,{matchCase:true,matchWildcards:false});s.load('items');return {f:f,s:s};});await c.sync();
-    var fixed=0,noted=0,mk=MARKS[ja()?1:0];searches.forEach(function(q){var r=q.s.items[q.f.nth];if(!r)return;if(mode==='fix'&&q.f.x.fix!=null){r.insertText(q.f.x.fix,'Replace');fixed++;}else{r.insertComment(mk+q.f.x.msg);noted++;}});await c.sync();
+    var searches=found.slice(0,300).map(function(f){var s=f.p.search(f.x.text,{matchCase:true,matchWildcards:false});s.load('items/text');return {f:f,s:s};});await c.sync();
+    var fixed=0,noted=0,mk=MARKS[ja()?1:0];searches.forEach(function(q){var r=exact(q.s,q.f.x.text)[q.f.nth];if(!r)return;if(mode==='fix'&&q.f.x.fix!=null){r.insertText(q.f.x.fix,'Replace');fixed++;}else{r.insertComment(mk+q.f.x.msg);noted++;}});await c.sync();
     return mode==='fix'?M('已改正 '+fixed+' 处，'+noted+' 处加了批注。',fixed+' か所を直し、'+noted+' か所にコメントを付けました。'):M('发现 '+found.length+' 处可能的问题，已加 '+noted+' 条批注（以“'+mk+'”开头），看完后选“清除检查批注”可以一次删掉。','問題の可能性がある箇所 '+found.length+' 件に、コメントを '+noted+' 件付けました（「'+mk+'」で始まります）。確認後「チェック用コメントを削除」でまとめて消せます。');});}
 async function sendCheck(api,o){return api.Word.run(async function(c){var d=c.document,body=d.body,cs=body.getComments(),tc=null,props=d.properties;cs.load('items');props.load('author,lastAuthor,company,manager');try{d.load('changeTrackingMode');}catch(e){}try{tc=body.getTrackedChanges();tc.load('items');}catch(e){tc=null;}
   try{await c.sync();}catch(e){tc=null;cs=body.getComments();cs.load('items');props.load('author,lastAuthor,company,manager');await c.sync();}
@@ -74,8 +76,8 @@ async function jaStyle(api,o){var to=o.to==='polite'?'polite':'plain',plain=o.pl
     need(texts.some(function(t){return /[぀-ヿ]/.test(t);}),M('选中的内容里没有日文。','選択範囲に日本語の文章がありません。'));
     var res=await post(o.fetch,'/api/tools/ja-style',{paragraphs:texts,to:to,plain:plain});if(!res.edits)return M('没有需要转换的句子。','変換する文は見つかりませんでした。');
     if(!o.confirmed)return {confirm:M('将改 '+res.edits+' 处句末的写法（「」里的引用不改），可以按 Ctrl+Z 撤销。是否继续？',res.edits+' か所の文末を変えます（「」内の引用は変えません）。Ctrl+Z で戻せます。続行しますか？')};
-    var jobs=[];res.paragraphs.forEach(function(p,i){var t=texts[i];p.edits.forEach(function(e){var s=e.start,from=e.from,rep=e.text;if(!from){var back=Math.min(2,s);s-=back;from=t.slice(s,e.start);rep=from+rep;}if(!from||from.length>200)return;var nth=0,at=-1;while((at=t.indexOf(from,at+1))>=0&&at<s)nth++;var q=ps.items[i].search(from,{matchCase:true,matchWildcards:false});q.load('items');jobs.push({q:q,nth:nth,rep:rep});});});
-    await c.sync();var done=0;jobs.reverse().forEach(function(j){var r=j.q.items[j.nth];if(!r)return;if(j.rep)r.insertText(j.rep,'Replace');else r.insertText('','Replace');done++;});await c.sync();
+    var jobs=[];res.paragraphs.forEach(function(p,i){var t=texts[i];p.edits.forEach(function(e){var s=e.start,from=e.from,rep=e.text;if(!from){var back=Math.min(2,s);s-=back;from=t.slice(s,e.start);rep=from+rep;}if(!from||from.length>200)return;var nth=0,at=-1;while((at=t.indexOf(from,at+1))>=0&&at<s)nth++;var q=ps.items[i].search(from,{matchCase:true,matchWildcards:false});q.load('items/text');jobs.push({q:q,nth:nth,from:from,rep:rep});});});
+    await c.sync();var done=0;jobs.reverse().forEach(function(j){var r=exact(j.q,j.from)[j.nth];if(!r)return;if(j.rep)r.insertText(j.rep,'Replace');else r.insertText('','Replace');done++;});await c.sync();
     return M('已转换 '+done+' 处。只改句末等处的词尾，建议再通读一遍。',done+' か所を変換しました。文末などの語尾だけを変えているので、念のため通して読んでください。');});}
 async function wordPhrase(api,o,text){return api.Word.run(async function(c){c.document.getSelection().insertText(text,'End');await c.sync();return M('已插入常用语。','定型文を挿入しました。');});}
 function pptPhrase(api,o,text){return new Promise(function(resolve,reject){try{api.Office.context.document.setSelectedDataAsync(text,function(r){if(r.status==='succeeded')resolve(M('已插入常用语。','定型文を挿入しました。'));else reject(Error(M('请先把光标放在幻灯片的文本框里。','先にスライドのテキストボックスにカーソルを置いてください。')));});}catch(e){reject(e);}});}

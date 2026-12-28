@@ -174,7 +174,8 @@
   }
 
   // ---------- 数字、英文不在中间断行 ----------
-  function noBreakLatin(c){var a=c.a,d=c.d,sc=scope(a,d,'数字、英文不断行');if(!sc)return '已取消。';var n=0;paragraphsOf(sc.range).forEach(function(p){try{var f=R(d,p).ParagraphFormat;if(f.WordWrap!==0&&f.WordWrap!==false){f.WordWrap=0;n++;}}catch(ignore){}});
+  // WordWrap 是“按整个单词换行”：真＝不断开，假＝勾上了“允许西文在单词中间换行”（ECMA-376 17.3.1.45；微软 VBA 文档那句话容易看反）。
+  function noBreakLatin(c){var a=c.a,d=c.d,sc=scope(a,d,'数字、英文不断行');if(!sc)return '已取消。';var n=0;paragraphsOf(sc.range).forEach(function(p){try{var f=R(d,p).ParagraphFormat;if(f.WordWrap===0||f.WordWrap===false){f.WordWrap=-1;n++;}}catch(ignore){}});
     return n?'已关闭 '+n+' 个段落的“允许西文在单词中间换行”，长数字、网址和英文单词不会再被拆到两行。':'所选段落已经不会在单词中间换行，没有修改。';}
 
   // ---------- 去水印 ----------

@@ -52,8 +52,10 @@
     heading1:styleTool('Heading1','一级标题'),heading2:styleTool('Heading2','二级标题'),bodyText:styleTool('Normal','正文'),
     cleanEmptyParagraphs:function(api){return api.Word.run(async function(context){var ps=context.document.getSelection().paragraphs;ps.load('items/text');await context.sync();need(ps.items.length,'请先在正文里选中要处理的文字。');
       var empty=ps.items.filter(function(p){return !String(p.text||'').replace(/[\s　 ]/g,'');});if(empty.length===ps.items.length)empty=empty.slice(1);empty.forEach(function(p){p.delete();});await context.sync();return empty.length?'已删除 '+empty.length+' 个空段落。':'选区里没有空段落。';});},
-    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));need(find.length<=255,'查找文字最多 255 个字符。');return api.Word.run(async function(context){var hits=context.document.getSelection().search(find,{matchCase:true});hits.load('items');await context.sync();
-      hits.items.forEach(function(h){h.insertText(rep,'Replace');});await context.sync();return hits.items.length?'已替换 '+hits.items.length+' 处。':'选区里没有找到要替换的文字。';});},
+    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));need(find.length<=255,'查找文字最多 255 个字符。');return api.Word.run(async function(context){var hits=context.document.getSelection().search(find,{matchCase:true});hits.load('items/text');await context.sync();
+      // Word 的搜索不分全角半角：填的是“,”就不要把“，”也换掉（带 ^p 这类代码时照 Word 的结果）。
+      var same=find.indexOf('^')>=0?hits.items:hits.items.filter(function(h){return h.text===undefined||h.text===find;});
+      same.forEach(function(h){h.insertText(rep,'Replace');});await context.sync();return same.length?'已替换 '+same.length+' 处。':'选区里没有找到要替换的文字。';});},
     textToTable:function(api){return api.Word.run(async function(context){var sel=context.document.getSelection();sel.load('text');await context.sync();var lines=String(sel.text||'').split(/\r\n?|\n/).map(function(l){return l.replace(/\s+$/,'');}).filter(Boolean);
       need(lines.length,'请先选中要转换的文字，每行一条，用 Tab 或逗号分隔。');var sep=lines.some(function(l){return l.indexOf('\t')>=0;})?'\t':/[,，]/;var rows=lines.map(function(l){return l.split(sep).map(function(x){return x.trim();});});var cols=Math.max.apply(null,rows.map(function(r){return r.length;}));
       need(rows.length<=200&&cols<=20,'一次最多转换 200 行、20 列。');rows=rows.map(function(r){while(r.length<cols)r.push('');return r;});sel.insertTable(rows.length,cols,'After',rows);await context.sync();return '已在选区后插入 '+rows.length+' 行 × '+cols+' 列表格，原文字保留。';});},
@@ -75,7 +77,7 @@
       var font=ref.font;font.load('name,size,color');sel.load('text');await context.sync();
       ps.items.forEach(function(p){try{p.style=ref.style;}catch(e){}p.lineSpacing=ref.lineSpacing;p.spaceAfter=ref.spaceAfter;p.spaceBefore=ref.spaceBefore;p.firstLineIndent=ref.firstLineIndent;});
       if(font.name)sel.font.name=font.name;if(font.size)sel.font.size=font.size;if(font.color)sel.font.color=font.color;await context.sync();
-      return '已按周围正文设置'+(font.name?'字体“'+font.name+'”':'')+(font.size?'、'+font.size+' 号':'')+'。';});},
+      return '已按周围正文设置'+(font.name?'字体“'+font.name+'”'+(font.size?'、'+font.size+' 号':''):font.size?' '+font.size+' 号字':'段落格式')+'。';});},
     idCardSize:function(api){return api.Word.run(async function(context){var list=wordPictures(context);await context.sync();var pics=list.items;need(pics.length,'选区里没有嵌入型图片。');need(pics.length<=2,'一次最多处理 2 张（正面和反面）。请只选中证件图片。');
       var bad=pics.filter(function(p){var r=p.width/p.height;return Math.abs(r-8.56/5.4)/(8.56/5.4)>0.06;});need(!bad.length,'有 '+bad.length+' 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。');
       pics.forEach(function(p){try{p.lockAspectRatio=false;}catch(e){}p.width=8.56*CM;p.height=5.4*CM;});await context.sync();return '已把 '+pics.length+' 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，印出来后用尺子量一下。';});}
