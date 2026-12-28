@@ -570,7 +570,9 @@ function Run-Fn([string]$name, [string]$appKey) {
   Log ('  tab in the ribbon after ' + [int]((Get-Date) - $t0).TotalSeconds + 's: ' + $tab)
   if (-not $tab) { Save-Shot ($name + '-notab'); Write-NewStarterLog $from; Stop-Office; Log ('RESULT ' + $name + ': no tab'); return }
   Start-Sleep -Seconds 3; Close-SignIn
-  Log ('  ' + (Invoke-OpenButton $main.H $labels $buttonLabels))
+  # On a slow start the tab may need longer: look again until it is there, as a person would (up to 60 s).
+  $since = Get-Date; do { $said = Invoke-OpenButton $main.H $labels $buttonLabels; if ($said -ne 'click: tab not found') { break }; Start-Sleep -Seconds 2 } while (((Get-Date) - $since).TotalSeconds -lt 60)
+  Log ('  ' + $said + ' (after ' + [int]((Get-Date) - $since).TotalSeconds + ' s of looking)')
   $ready = Write-PaneContent $main.H; Save-Shot ($name + '-pane')
   if (-not $ready) { Write-NewStarterLog $from; Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
   $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -729,7 +731,9 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
   }
   if (-not $tab) { Save-Shot ($name + '-notab'); Stop-Office; Log ('RESULT ' + $name + ': no tab'); return }
   Start-Sleep -Seconds 8; Close-SignIn
-  Log ('  ' + (Invoke-OpenButton $main.H $labels $buttonLabels))
+  # On a slow start the tab may need longer: look again until it is there, as a person would (up to 60 s).
+  $since = Get-Date; do { $said = Invoke-OpenButton $main.H $labels $buttonLabels; if ($said -ne 'click: tab not found') { break }; Start-Sleep -Seconds 2 } while (((Get-Date) - $since).TotalSeconds -lt 60)
+  Log ('  ' + $said + ' (after ' + [int]((Get-Date) - $since).TotalSeconds + ' s of looking)')
   if (-not (Write-PaneContent $main.H)) { Save-Shot ($name + '-nopane'); Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
   $lang = [string](Invoke-Pane 'document.documentElement.lang'); $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
   [void](Invoke-Pane ('__lab.press(' + (Get-Js $(if ($lang -like 'ja*') { $all.ja.skip } else { $all.zh.skip })) + ',4000)')); Start-Sleep -Seconds 2
