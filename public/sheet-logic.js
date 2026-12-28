@@ -96,11 +96,15 @@
   function keep(v){return typeof v==='string'&&looksTyped(v)?"'"+v:(v==null?'':v);}
   // 从文字里取出来的数字要能求和，普通数字照写；0 开头和超过 15 位的仍按文字写。
   function keepNumber(v){return typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)&&v.replace(/\D/g,'').length<=15?v:keep(v);}
+  // 从别的程序拿来的表格（内容卡片）全是文字：1,200、5%、-5 照样变成数字，能求和；编号 001、超过 15 位的号码、“12-3”这样的件号按文字写。
+  function paste(v){if(typeof v!=='string')return v==null?'':v;var t=v.normalize('NFKC').trim();
+    if(/^-?[\d,]+(?:\.\d+)?%?$/.test(t)&&!/^-?0\d/.test(t)&&t.replace(/\D/g,'').length<=15)return v;
+    return /^['=+@-]/.test(t)||/^[\d,.]+$/.test(t)||/^\d{1,3}[\-\/]\d{1,3}(?:[\-\/]\d{1,3})?$/.test(t)?"'"+v:v;}
   // 数字格式：没有特别格式的返回 null（各种语言的“常规”和文本格式都算没有）。
   function special(nf){nf=String(nf==null?'':nf);return nf&&!/^(?:General|G\/通用格式|G\/標準|常规|標準|标准|@)$/i.test(nf)?nf:null;}
   // 拼成文字时，日期和百分比按看到的样子写，不写成 46296、0.5。
   function shown(v,nf){if(typeof v!=='number')return String(v);var f=String(special(nf)||'').replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g,'');
     if(/[yd]|(^|[^a-z])[ge]{1,3}([^a-z0-9+\-]|$)/i.test(f)&&v>=1&&v<2958466){var t=new Date(Math.round((v-25569)*86400000)),s=t.getUTCFullYear()+'/'+(t.getUTCMonth()+1)+'/'+t.getUTCDate();return /h/i.test(f)?s+' '+t.getUTCHours()+':'+String(t.getUTCMinutes()).padStart(2,'0'):s;}
     if(/%/.test(f))return Math.round(v*1e10)/1e8+'%';return String(v);}
-  root.OfficeSheetLogic={keep:keep,keepNumber:keepNumber,special:special,shown:shown,mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
+  root.OfficeSheetLogic={paste:paste,keep:keep,keepNumber:keepNumber,special:special,shown:shown,mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
 })(typeof window!=='undefined'?window:globalThis);

@@ -14,6 +14,7 @@ test('写回去会被改掉的文字才加 \'，普通文字照写；提取的�
   for(const s of ['001','0012',ID,'12-3','3/4','2026/12/1','１２','5%','1.5E3','1:30','午前9:00','令和8年11月12日','R8.11.12','Mar 5','TRUE','=A1','-x',"'a"])assert.equal(S.keep(s),"'"+s,s);
   for(const s of ['张三','轴承6204','A-1001','12kg','東京都千代田区1-1','Marie 3号机','',' '])assert.equal(S.keep(s),s);assert.equal(S.keep(12),12);assert.equal(S.keep(null),'');
   assert.equal(S.keepNumber('12.5'),'12.5');assert.equal(S.keepNumber('-3'),'-3');assert.equal(S.keepNumber('0571'),"'0571");assert.equal(S.keepNumber(ID),"'"+ID);assert.equal(S.keepNumber('12.5 3'),"'12.5 3");
+  for(const x of ['1,200','5%','-5','12.5','2026/12/1','张三','1:30'])assert.equal(S.paste(x),x,x);for(const x of ['001','0571',ID,'12-3','3/4','=A1','+81','-x'])assert.equal(S.paste(x),"'"+x,x);
   assert.equal(S.shown(43556,'yyyy/m/d'),'2019/4/1');assert.equal(S.shown(43556,'[$-411]ggge"年"m"月"d"日";@'),'2019/4/1');assert.equal(S.shown(0.25,'0%'),'25%');assert.equal(S.shown(43556,'General'),'43556');assert.equal(S.shown(1500,'0.00E+00'),'1500');assert.equal(S.shown(3400,'¥#,##0'),'3400');
 });
 test('WPS：转置、多列堆成一列、拆成多行后，编号、身份证号、日期都不变样',async()=>{

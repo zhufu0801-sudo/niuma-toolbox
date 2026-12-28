@@ -180,7 +180,7 @@
     var f=o.fetch,k=await token(f),r=await f('/api/cards',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':k},body:JSON.stringify({block:block,sourceHost:SRC[host]})}),d=await body(r);
     if(!r.ok)throw Error(d.error||'保存失败。');return '已设为内容模块：'+(d.card&&d.card.title||'');}
   // 写进 Excel 时，以 = + - @ 开头的文字加撇号，保持为文字，不会变成公式。
-  function literal(v){v=cell(v);return /^[=+\-@]/.test(v)?"'"+v:v;}
+  function literal(v){v=cell(v);var S=root.OfficeSheetLogic;return S?S.paste(v):/^[=+\-@]/.test(v)?"'"+v:v;}
   async function insertCard(host,api,o){var card=o.card;need(card&&card.block,'请先选择一张内容卡片。');var b=card.block,rows=b.type==='table'?b.rows:null,text=b.type==='text'?String(b.text||''):'';
     if(host==='excel')return api.Excel.run(async function(context){var data=(rows||text.split('\n').map(function(l){return [l];})).map(function(row){return row.map(literal);}),w=Math.max.apply(null,data.map(function(r){return r.length;}));
       data=data.map(function(r){while(r.length<w)r.push('');return r;});var target=context.workbook.getSelectedRange().getCell(0,0).getResizedRange(data.length-1,w-1);target.load('values,address');await context.sync();

@@ -46,7 +46,7 @@
     var destination=targetRange.Cells.Item(1,1).Resize(rows.length,rows[0].length);
     if(destination.MergeCells!==false&&destination.MergeCells!==0)throw Error('目标区域存在合并单元格或无法判断，请选择未合并的空白区域。');
     if(Number(a.WorksheetFunction.CountA(destination))>0)throw Error('目标区域包含内容，请先选择足够大的空白区域，避免覆盖。');
-    try{destination.Value2=rows.map(function(row){return row.map(function(cell){return /^\s*[=+@-]/.test(cell)?String.fromCharCode(39)+cell:cell;});});}catch(e){var restored=true;try{destination.ClearContents();}catch(ignore){restored=false;}throw Error('插入失败：'+e.message+(restored?' 已清理本次空白目标区域。':' 请使用 WPS 撤销并检查目标区域。'));}
+    try{destination.Value2=rows.map(function(row){return row.map(root.OfficeSheetLogic.paste);});}catch(e){var restored=true;try{destination.ClearContents();}catch(ignore){restored=false;}throw Error('插入失败：'+e.message+(restored?' 已清理本次空白目标区域。':' 请使用 WPS 撤销并检查目标区域。'));}
     var missed=formatSheet(destination,block);return '已写入空白目标区域，表格按静态显示值插入。'+(missed?' 部分格式未能应用，请检查。':'');
   }
   async function insertTransfer(a,h,d){
