@@ -476,6 +476,8 @@ function Stop-Office {
   $deadline = (Get-Date).AddSeconds(10); while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
   if ((Get-OfficeProcs).Count) { if ($AllowKill) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Log '  ended the Office processes of this case (test machine only)' } else { Log '  Office did not close by itself. Left as it is.' } }
 }
+# GitHub's machine may show its own message about the paging file in the middle of the screen: put it away, it is not part of the test.
+function Close-MachineNote { foreach ($p in @(Get-Process | Where-Object { $_.MainWindowTitle -eq 'System Properties' })) { [void][LabWin]::PostMessage($p.MainWindowHandle, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Log '  closed the machine''s own paging file message' } }
 function Close-SignIn { foreach ($w in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { if ($w.Cls -eq 'NUIDialog') { [void][LabWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } } }
 function Write-NewStarterLog([int]$from) { $now = Get-StarterLog; if ($now.Count -gt $from) { foreach ($l in @($now | Select-Object -Skip $from)) { Log ('  starter.log: ' + $l) } } else { Log '  starter.log: nothing new' } }
 # The person closes the only document while the starter's own file is still open: the program must not stay behind, invisible.
@@ -697,6 +699,7 @@ function Run-Wrap([string]$name) {
   $d = $null; $p = $null; try { $app.Quit(0) } catch {}; [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app); $app = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); Start-Sleep -Seconds 3; Stop-Office
 }
 function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
+  Close-MachineNote
   $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', every tool of the side pane) ===')
   if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
   $file = Join-Path $OutDir ('sweep-work.' + $a.ext); Copy-Item -LiteralPath (Join-Path $LabDir ('sweep.' + $a.ext)) -Destination $file -Force
@@ -811,6 +814,7 @@ function Write-RegDiff([string]$what, [string[]]$a, [string[]]$b) {
   foreach ($x in @($show | Select-Object -First 45)) { Log ('    ' + $(if ($x.SideIndicator -eq '=>') { '+ ' } else { '- ' }) + $x.InputObject) }
 }
 function Run-Callout([string]$name, [string]$appKey) {
+  Close-MachineNote
   $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', the notice under the tab) ===')
   foreach ($round in 1..4) {
     if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
