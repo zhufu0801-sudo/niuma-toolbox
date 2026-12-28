@@ -15,6 +15,10 @@
 #   ...-quit[-n]          close the person's document while the starter still has its own file open; Office must end by itself
 #   ...-auto[-n]          start the program the way other programs do (automation); the starter must do nothing
 #   p-show[-n]            start straight into a slide show; the starter must wait
+#   w-fn, x-fn, p-fn      open a real-looking document, open the side pane from the tab, use functions in it, check the document afterwards
+#   service:stop, service:start   the local toolbox service off / on
+#   uninstall             run the uninstaller the way Uninstall.cmd does
+#   again                 run the installer once more while Word is open (an update on a computer in use)
 #   hklm, clear           test machine only (-AllowKill)
 param(
   [string]$AppDir = '',
@@ -32,7 +36,9 @@ $script:shotIndex = 1
 function Log([string]$text) {
   $line = (Get-Date).ToString('HH:mm:ss') + ' ' + $text
   [IO.File]::AppendAllText($logPath, $line + "`r`n", $utf8)
+  if ($script:dog) { [LabDog]::Beat() }
 }
+$script:dog = $false
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName UIAutomationClient
@@ -49,6 +55,11 @@ public static class LabWin {
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsHungAppWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
+  // A real click with the mouse.
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(120); mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   public class Win { public IntPtr H; public uint Pid; public string Cls; public string Title; public bool Visible; public int X, Y, W, Ht; }
   public static List<Win> List() {
@@ -62,6 +73,49 @@ public static class LabWin {
       return true;
     }, IntPtr.Zero);
     return list;
+  }
+}
+// If the script has been stuck in one call for too long, write down what Office looks like, then end Office (test machine only) so that the lab goes on.
+public static class LabDog {
+  static long last; static string log, shots; static string[] names; static int fired;
+  public static volatile bool Bit;
+  public static void Beat() { System.Threading.Interlocked.Exchange(ref last, DateTime.UtcNow.Ticks); }
+  // A step that is known to take long (the installer).
+  public static void Allow(int seconds) { System.Threading.Interlocked.Exchange(ref last, DateTime.UtcNow.AddSeconds(seconds).Ticks); }
+  static void Write(string t) { try { System.IO.File.AppendAllText(log, DateTime.Now.ToString("HH:mm:ss") + " WATCHDOG " + t + "\r\n", new System.Text.UTF8Encoding(false)); } catch {} }
+  public static void Start(string logFile, string dir, string[] procs, int seconds, bool kill) {
+    log = logFile; shots = dir; names = procs; Beat();
+    var th = new System.Threading.Thread(delegate() {
+      while (true) {
+        System.Threading.Thread.Sleep(2000);
+        long idle = (DateTime.UtcNow.Ticks - System.Threading.Interlocked.Read(ref last)) / TimeSpan.TicksPerSecond;
+        if (idle < seconds) continue;
+        fired++; Bit = true; Write("no progress for " + idle + " s");
+        try {
+          var pids = new HashSet<uint>(); foreach (var n in names) foreach (var p in System.Diagnostics.Process.GetProcessesByName(n)) { pids.Add((uint)p.Id); Write("process " + n + " responding=" + p.Responding + " cpu=" + (int)p.TotalProcessorTime.TotalSeconds + "s"); }
+          foreach (var w in LabWin.List()) if (pids.Contains(w.Pid) && w.Visible) Write("window " + w.Cls + " \"" + w.Title + "\" " + w.W + "x" + w.Ht + " not answering=" + LabWin.IsHungAppWindow(w.H));
+          var vs = System.Windows.Forms.SystemInformation.VirtualScreen;
+          using (var b = new System.Drawing.Bitmap(vs.Width, vs.Height)) { using (var g = System.Drawing.Graphics.FromImage(b)) g.CopyFromScreen(vs.Left, vs.Top, 0, 0, b.Size); using (var sm = new System.Drawing.Bitmap(b, 1280, b.Height * 1280 / b.Width)) sm.Save(System.IO.Path.Combine(shots, "9" + fired.ToString("00") + "-watchdog.jpg"), System.Drawing.Imaging.ImageFormat.Jpeg); }
+        } catch (Exception ex) { Write(ex.Message); }
+        if (kill) foreach (var n in names) foreach (var p in System.Diagnostics.Process.GetProcessesByName(n)) { try { p.Kill(); Write("ended " + n); } catch (Exception ex) { Write(ex.Message); } }
+        Beat();
+      }
+    }); th.IsBackground = true; th.Start();
+  }
+}
+// Talks to the web page in the side pane through the remote debugging port of its browser part (WebView2).
+public static class LabPane {
+  public static string Eval(string ws, string message, int seconds) {
+    using (var c = new System.Net.WebSockets.ClientWebSocket()) using (var stop = new System.Threading.CancellationTokenSource(seconds * 1000)) {
+      c.ConnectAsync(new Uri(ws), stop.Token).Wait();
+      var b = Encoding.UTF8.GetBytes(message); c.SendAsync(new ArraySegment<byte>(b), System.Net.WebSockets.WebSocketMessageType.Text, true, stop.Token).Wait();
+      var buf = new byte[65536];
+      while (true) {
+        var ms = new System.IO.MemoryStream(); System.Net.WebSockets.WebSocketReceiveResult r;
+        do { var t = c.ReceiveAsync(new ArraySegment<byte>(buf), stop.Token); t.Wait(); r = t.Result; ms.Write(buf, 0, r.Count); } while (!r.EndOfMessage);
+        string text = Encoding.UTF8.GetString(ms.ToArray()); if (text.StartsWith("{\"id\":1")) return text;
+      }
+    }
   }
 }
 // Looks at the windows of the Office programs about 60 times a second and writes down what a person could see and when.
@@ -102,7 +156,7 @@ public static class LabWatch {
   public static string[] Stop() { run = false; if (thread != null) thread.Join(3000); lock (lines) return lines.ToArray(); }
   public static string[] Totals() { var r = new List<string>(); foreach (var k in seen) r.Add(k.Value + " ms on screen: " + k.Key); return r.ToArray(); }
 }
-'@ -ReferencedAssemblies 'System.Windows.Forms', 'System.Drawing', 'System.Core'
+'@ -ReferencedAssemblies 'System', 'System.Windows.Forms', 'System.Drawing', 'System.Core'
 $apps = @{
   word       = @{ exe = 'Winword.exe';  proc = 'WINWORD';  cls = 'OpusApp';       progId = 'Word.Application';       ext = 'docx' }
   excel      = @{ exe = 'excel.exe';    proc = 'EXCEL';    cls = 'XLMAIN';        progId = 'Excel.Application';      ext = 'xlsx' }
@@ -200,26 +254,30 @@ function Get-TabState($hwnd) {
   }
   return @{ Names = $names; Selected = $selected }
 }
-# Select the toolbox tab and press its "open" button, the way a person clicks it.
+# Select the toolbox tab and press its "open" button with the mouse, the way a person does.
+function Click-Element($e, [string]$what) {
+  $r = $e.Current.BoundingRectangle
+  if ($r.IsEmpty -or $r.Width -lt 2) { Log ('  click: ' + $what + ' has no place on the screen'); return $false }
+  $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2); Log ('  click: mouse on ' + $what + ' at ' + $x + ',' + $y)
+  [LabWin]::Click($x, $y); return $true
+}
 function Invoke-OpenButton($hwnd, [string[]]$tabLabels, [string[]]$buttonLabels) {
+  [void][LabWin]::SetForegroundWindow($hwnd); Start-Sleep -Milliseconds 400
   $el = Get-Element $hwnd; if (-not $el) { return 'click: no window element' }
   $tab = $null
   foreach ($t in (Find-Type $el ([System.Windows.Automation.ControlType]::TabItem))) { try { if ($tabLabels -contains $t.Current.Name) { $tab = $t; break } } catch {} }
   if (-not $tab) { return 'click: tab not found' }
-  $p = $null
-  try {
-    if ($tab.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $p.Select() }
-    elseif ($tab.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke() }
-    else { return 'click: the tab cannot be selected by automation' }
-  } catch { return ('click: selecting the tab failed: ' + $_.Exception.Message) }
-  Start-Sleep -Milliseconds 1500
-  $btn = $null; $names = @()
-  foreach ($b in (Find-Type $el ([System.Windows.Automation.ControlType]::Button))) { try { $n = $b.Current.Name; $names += $n; if ($buttonLabels -contains $n) { $btn = $b; break } } catch {} }
-  if (-not $btn) { return ('click: tab selected, button not found. Buttons: ' + (($names | Select-Object -First 45) -join ' | ')) }
-  try {
-    if ($btn.TryGetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern, [ref]$p)) { $p.Invoke(); return ('click: pressed "' + $btn.Current.Name + '"') }
-    return 'click: the button cannot be pressed by automation'
-  } catch { return ('click: pressing failed: ' + $_.Exception.Message) }
+  $p = $null; $isOn = $false
+  if ($tab.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$p)) { $isOn = $p.Current.IsSelected }
+  if (-not $isOn) { [void](Click-Element $tab 'the tab'); Start-Sleep -Milliseconds 1500 }
+  $btn = $null
+  foreach ($label in $buttonLabels) {
+    $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $label)
+    foreach ($b in @($el.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))) { try { if ($b.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and -not $b.Current.BoundingRectangle.IsEmpty) { $btn = $b } } catch {} }
+    if ($btn) { break }
+  }
+  if (-not $btn) { return 'click: tab selected, button not found' }
+  if (Click-Element $btn ('"' + $btn.Current.Name + '"')) { return 'click: pressed' } else { return 'click: could not press' }
 }
 # What a dialog offers: its buttons, links and text. Needed to script the next run.
 function Write-Controls($hwnd, [string]$prefix) {
@@ -247,27 +305,29 @@ function Write-Named($hwnd, [string[]]$labels, [string]$prefix) {
   }
   return $pane
 }
-# The web page inside the side pane, as a screen reader sees it.
+# The web page inside the side pane: run a piece of script in it and return the result.
+function Invoke-Pane([string]$js, [int]$sec = 30) {
+  $page = $null; $pages = @()
+  try { $pages = @(Invoke-RestMethod -Uri 'http://127.0.0.1:9222/json' -TimeoutSec 5) } catch { throw ('the side pane does not answer: ' + $_.Exception.Message) }
+  foreach ($x in @($pages | ForEach-Object { $_ })) { if ([string]$x.url -like '*/office/taskpane.html*') { $page = $x } }
+  if (-not $page) { throw ('no side pane page. Pages: ' + (@($pages | ForEach-Object { $_ } | ForEach-Object { $_.url }) -join ' ')) }
+  $msg = @{ id = 1; method = 'Runtime.evaluate'; params = @{ expression = $js; awaitPromise = $true; returnByValue = $true; userGesture = $true } } | ConvertTo-Json -Depth 6 -Compress
+  $r = [LabPane]::Eval($page.webSocketDebuggerUrl, $msg, $sec) | ConvertFrom-Json
+  if ($r.result.exceptionDetails) { throw ('script in the side pane: ' + $r.result.exceptionDetails.exception.description) }
+  return $r.result.result.value
+}
+function Get-Js([string]$text) { return (ConvertTo-Json -InputObject $text -Compress) }
 function Write-PaneContent($hwnd) {
-  for ($try = 0; $try -lt 3; $try++) {
-    $el = Get-Element $hwnd; if (-not $el) { return }
-    $n = 0
-    foreach ($d in (Find-Type $el ([System.Windows.Automation.ControlType]::Document))) {
-      try {
-        if ($d.Current.ClassName -match '^_Ww|^EXCEL|^paneClass') { continue }   # the document itself, not a web page
-        Log ('  pane page "' + $d.Current.Name + '" class=' + $d.Current.ClassName)
-        foreach ($e in @($d.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition))) {
-          $c = $e.Current; if (-not $c.Name -or $c.Name.Trim().Length -lt 1) { continue }
-          Log ('    ' + $c.ControlType.ProgrammaticName.Replace('ControlType.', '') + ' "' + ($c.Name -replace '\s+', ' ') + '" id=' + $c.AutomationId); $n++
-          if ($n -ge 90) { break }
-        }
-      } catch {}
-      if ($n -ge 90) { break }
-    }
-    if ($n -gt 0) { return }
-    Start-Sleep -Seconds 2
+  $driver = [IO.File]::ReadAllText((Join-Path $LabDir 'pane-driver.js'), $utf8)
+  $t0 = Get-Date; $err = ''
+  while (((Get-Date) - $t0).TotalSeconds -lt 25) {
+    try { [void](Invoke-Pane $driver 10); $look = Invoke-Pane 'JSON.stringify(__lab.look())' 10; Log ('  side pane page: ' + $look); return $true } catch { $err = $_.Exception.Message; Start-Sleep -Seconds 1 }
   }
-  Log '  pane page: nothing readable by automation'
+  Log ('  side pane page: ' + $err); return $false
+}
+function Write-Callouts([string]$prefix) {
+  $k = Get-Item -LiteralPath 'HKCU:\Software\Microsoft\Office\16.0\Common\TeachingCallouts' -ErrorAction SilentlyContinue
+  if ($k) { foreach ($n in $k.GetValueNames()) { if ($n -like '*addIn*') { Log ($prefix + 'bubble remembered: ' + $n + ' = ' + $k.GetValue($n)) } } }
 }
 function Write-ComInfo([string]$progId) {
   $job = Start-Job -ArgumentList $progId -ScriptBlock {
@@ -319,6 +379,7 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
     $procIds = @((Get-OfficeProcs) | ForEach-Object { $_.Id })
     $wins = Get-Wins $procIds
     $now = @{}
+    [LabDog]::Beat()
     foreach ($w in $wins) {
       $k = [string]$w.H; $now[$k] = 1
       if (-not $open.ContainsKey($k)) {
@@ -358,7 +419,7 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
     }
     # A second document, after the button (if it is to be pressed) and after the starter is through.
     if ($second -and -not $secondAt -and $elapsed -ge 24 -and (-not $script:clickOpen -or $clicked) -and $elapsed -ge ($wait - 14)) {
-      if ($main) { Write-PaneContent $main.H }
+      if ($main -and $script:clickOpen) { [void](Write-PaneContent $main.H) }
       Save-Shot ($name + '-first')
       Start-Process -FilePath $exe -ArgumentList ('"' + $second + '"'); $secondAt = $elapsed; $wait = $elapsed + 14
       Log ('  +' + $elapsed + 's opened a second document')
@@ -370,7 +431,7 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
   if ($main) {
     Log ('  tabs at the end: ' + ($tabs -join ' | ') + '   selected: ' + $selected)
     $pane = Write-Named $main.H $labels '  '
-    if ($clicked -and -not $second) { Write-PaneContent $main.H }
+    if ($clicked -and -not $second) { [void](Write-PaneContent $main.H) }
   } else { Log ('  no main window of class ' + $a.cls) }
   Save-Shot ($name + '-end')
   $secondTab = '-'
@@ -392,7 +453,7 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
     foreach ($w in (Get-Wins @($left | ForEach-Object { $_.Id }))) { Log ('  still open: class=' + $w.Cls + ' title="' + $w.Title + '"'); if ($w.Cls -ne $a.cls) { Write-Controls $w.H '    offers' } }
     Save-Shot ($name + '-not-closed')
     # A second request closes the empty document that Esc created, or a window that came to the front late.
-    foreach ($p in (Get-OfficeProcs)) { try { [void]$p.CloseMainWindow() } catch {} }
+    Close-Windows
     $deadline = (Get-Date).AddSeconds(8)
     while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
     $left = Get-OfficeProcs
@@ -404,11 +465,13 @@ function Run-Case([string]$name, [string]$appKey, [string]$doc, [int]$wait, [str
   $logNow = Get-StarterLog
   if ($logNow.Count -gt $logBefore) { foreach ($l in @($logNow | Select-Object -Skip $logBefore)) { Log ('  starter.log: ' + $l) } } else { Log '  starter.log: nothing new' }
   Write-AddinKeys '  '
+  Write-Callouts '  '
   Log ('RESULT ' + $name + ': tab_at_end=' + $(if ($hasTab) { 'YES' } else { 'no' }) + ' first_seen=' + $(if ($firstTab) { [string]$firstTab + 's' } else { '-' }) + ' gone_at=' + $(if ($goneAt) { [string]$goneAt + 's' } else { '-' }) + ' selected_at_end=' + $selected + ' second_tab=' + $secondTab + ' pane_at_end=' + $(if ($pane) { 'YES' } else { 'no' }))
 }
+function Close-Windows { foreach ($w in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { if (@('OpusApp', 'XLMAIN', 'PPTFrameClass', 'NUIDialog') -contains $w.Cls) { [void][LabWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } } }
 function Stop-Office {
-  foreach ($p in (Get-OfficeProcs)) { try { [void]$p.CloseMainWindow() } catch {} }
-  $deadline = (Get-Date).AddSeconds(8); while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
+  Close-Windows
+  $deadline = (Get-Date).AddSeconds(10); while ((Get-OfficeProcs).Count -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 1 }
   if ((Get-OfficeProcs).Count) { if ($AllowKill) { Get-OfficeProcs | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Log '  ended the Office processes of this case (test machine only)' } else { Log '  Office did not close by itself. Left as it is.' } }
 }
 function Close-SignIn { foreach ($w in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { if ($w.Cls -eq 'NUIDialog') { [void][LabWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero) } } }
@@ -470,6 +533,98 @@ function Run-Show([string]$name) {
   foreach ($l in [LabWatch]::Stop()) { Log ('  eye ' + $l) }
   Write-NewStarterLog $from; Stop-Office
   Log ('RESULT ' + $name + ': starter_waited=' + $(if ($new -match 'opened helper') { 'NO' } else { 'yes' }))
+}
+# ---- functions in the side pane, used the way a person uses them ----
+function Run-Fn([string]$name, [string]$appKey) {
+  $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', functions in the side pane) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $file = Join-Path $OutDir ('work-' + $name + '.' + $a.ext); Copy-Item -LiteralPath (Join-Path $LabDir ('func.' + $a.ext)) -Destination $file -Force
+  $from = (Get-StarterLog).Count; $t0 = Get-Date
+  Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + $file + '"')
+  $main = $null; $tab = $false
+  while (-not $tab -and ((Get-Date) - $t0).TotalSeconds -lt 60) {
+    Start-Sleep -Seconds 1; Close-SignIn
+    $main = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.Cls -eq $a.cls -and $_.Title -like 'work-*' } | Select-Object -First 1
+    if ($main) { $tab = [bool](@((Get-TabState $main.H).Names | Where-Object { $labels -contains $_ }).Count) }
+  }
+  Log ('  tab in the ribbon after ' + [int]((Get-Date) - $t0).TotalSeconds + 's: ' + $tab)
+  if (-not $tab) { Save-Shot ($name + '-notab'); Write-NewStarterLog $from; Stop-Office; Log ('RESULT ' + $name + ': no tab'); return }
+  Start-Sleep -Seconds 3; Close-SignIn
+  Log ('  ' + (Invoke-OpenButton $main.H $labels $buttonLabels))
+  $ready = Write-PaneContent $main.H; Save-Shot ($name + '-pane')
+  if (-not $ready) { Write-NewStarterLog $from; Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
+  $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $lang = Invoke-Pane 'document.documentElement.lang'; $L = $(if ([string]$lang -like 'ja*') { $all.ja } else { $all.zh }); Log ('  language of the side pane: ' + $lang)
+  Log ('  first-run guide closed: ' + (Invoke-Pane ('__lab.press(' + (Get-Js $L.skip) + ',3000)')))
+  $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
+  $script:fnOk = 0; $script:fnBad = 0
+  function Check([string]$what, $before, $after, [bool]$ok) { if ($ok) { $script:fnOk++ } else { $script:fnBad++ }; Log ('  FN ' + $(if ($ok) { 'ok   ' } else { 'FAIL ' }) + $what + ': ' + $before + '  ->  ' + $after) }
+  function Finish-Tool([string]$label, $pressed) { $q = Invoke-Pane '__lab.confirm(4000)'; $st = Invoke-Pane '__lab.idle(25000)' 40; Log ('  used "' + $label + '": pressed=' + $pressed + ' question="' + $q + '" message="' + $st + '"'); Start-Sleep -Milliseconds 800 }
+  function Use-Tool([string]$label) { Finish-Tool $label (Invoke-Pane ('__lab.tool(' + (Get-Js $label) + ',' + (Get-Js $L.run) + ')')) }
+  function Use-Excel([string]$label) { Finish-Tool $label (Invoke-Pane ('__lab.open(' + (Get-Js $label) + ')')) }
+  function Use-Form([string]$button) { Finish-Tool $button (Invoke-Pane ('__lab.press(' + (Get-Js $button) + ')')) }
+  try {
+    if ($appKey -eq 'word') {
+      $d = $app.ActiveDocument
+      $b = $d.Paragraphs.Item(2).OutlineLevel; $d.Paragraphs.Item(2).Range.Select(); Use-Tool $L.heading1; $n = $d.Paragraphs.Item(2).OutlineLevel
+      Check 'heading 1 on the second paragraph (outline level)' $b $n ($n -eq 1 -and $b -ne 1); Save-Shot ($name + '-1')
+      $b = $d.Paragraphs.Item(3).Range.Text.Trim(); $d.Paragraphs.Item(3).Range.Select(); Use-Tool $L.addCjkSpace; $n = $d.Paragraphs.Item(3).Range.Text.Trim()
+      Check 'spaces between Chinese and Latin' $b $n ($n.Length -gt $b.Length -and $n.Contains(' '))
+      $b = $d.Paragraphs.Item(5).Range.Text.Trim(); $d.Paragraphs.Item(5).Range.Select()
+      Log ('  form filled: ' + (Invoke-Pane ('__lab.fill("findText",' + (Get-Js $L.findValue) + ')&&__lab.fill("replaceText",' + (Get-Js $L.replaceValue) + ')'))); Use-Form $L.replaceGo
+      $n = $d.Paragraphs.Item(5).Range.Text.Trim()
+      Check 'find and replace' $b $n ($n.Contains($L.replaceValue) -and -not $n.Contains($L.findValue))
+      $t = $d.Tables.Item(1); $look = { '' + $t.Rows.Item(1).Range.Font.Bold + '/' + $t.Cell(1, 1).Shading.BackgroundPatternColor + '/' + $t.Borders.Enable }
+      $b = & $look; $t.Cell(1, 1).Range.Select(); Use-Tool $L.tableBeautify; $t = $d.Tables.Item(1); $n = & $look
+      Check 'table look (bold header/shading/borders)' $b $n ($n -ne $b); Save-Shot ($name + '-2')
+    } elseif ($appKey -eq 'excel') {
+      $w = $app.ActiveWorkbook.Worksheets.Item(1)
+      $b = $app.WorksheetFunction.CountA($w.Range('A1:A30')); [void]$w.Range('A1:F9').Select(); Use-Excel $L.removeDuplicates; $n = $app.WorksheetFunction.CountA($w.Range('A1:A30'))
+      Check 'remove duplicate rows (header and 8 orders, 2 of them twice)' $b $n ($n -eq 7); Save-Shot ($name + '-1')
+      $b = '' + $w.Range('A1').Font.Bold + '/' + $w.Range('A1').Interior.Color; [void]$w.Range('A1:F1').Select(); Use-Excel $L.formatHeader; $n = '' + $w.Range('A1').Font.Bold + '/' + $w.Range('A1').Interior.Color
+      Check 'format the header row (bold/fill)' $b $n ($n -ne $b)
+      $w.Range('B1').ColumnWidth = 3; $b = $w.Range('B1').ColumnWidth; [void]$w.Range('A1:F7').Select(); Use-Excel $L.fitColumns; $n = $w.Range('B1').ColumnWidth
+      Check 'fit column widths' $b $n ($n -gt $b); Save-Shot ($name + '-2')
+    } else {
+      $d = $app.ActivePresentation
+      $b = $d.Slides.Count; Use-Tool $L.duplicateSlide; $n = $d.Slides.Count
+      Check 'copy the current slide' $b $n ($n -eq $b + 1)
+      $font = { $o = @(); foreach ($x in $d.Slides.Item(1).Shapes) { if ($x.HasTextFrame) { $o += $x.TextFrame.TextRange.Font.NameFarEast + '|' + $x.TextFrame.TextRange.Font.Name } }; $o -join ',' }
+      $app.ActiveWindow.View.GotoSlide(1); $b = & $font; Use-Tool $L.formatSlide; $n = & $font
+      Check 'one font on this slide' $b $n ($n -ne $b); Save-Shot ($name + '-1')
+      $b = $d.Slides.Count; Log ('  form filled: ' + (Invoke-Pane '__lab.fill("outlineText","Q4\nPlan A\nPlan B\n\nQ5\nPlan C")')); Use-Form $L.makeSlides; Start-Sleep -Seconds 3; $n = $d.Slides.Count
+      Check 'slides from an outline' $b $n ($n -eq $b + 2); Save-Shot ($name + '-2')
+    }
+  } catch { Log ('  FN error ' + $_.Exception.Message + ' ' + $_.ScriptStackTrace); $script:fnBad++ }
+  try { if ($appKey -eq 'word') { $app.ActiveDocument.Save() } elseif ($appKey -eq 'excel') { $app.ActiveWorkbook.Save() } else { $app.ActivePresentation.Save() }; Log '  saved' } catch { Log ('  save failed: ' + $_.Exception.Message) }
+  try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app) } catch {}
+  $app = $null; $d = $null; $w = $null; $t = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+  Write-NewStarterLog $from; Stop-Office
+  Log ('RESULT ' + $name + ': functions_ok=' + $script:fnOk + ' functions_failed=' + $script:fnBad)
+}
+function Set-Service([string]$to) {
+  if ($to -eq 'stop') {
+    $node = Join-Path $AppDir 'runtime\node.exe'
+    $own = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -eq $node })
+    foreach ($p in $own) { Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 2; Log ('toolbox service stopped (' + $own.Count + ' process)')
+  } else { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $AppDir 'Launch.ps1') -NoOpen 2>&1 | ForEach-Object { Log ('  ' + $_) }; Log ('toolbox service started, exit code ' + $LASTEXITCODE) }
+  $up = $false; try { $up = (Invoke-WebRequest -Uri 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 8).StatusCode -eq 200 } catch {}
+  Log ('  toolbox https answers: ' + $up)
+}
+# Runs a package script the way its .cmd does and answers the certificate question of Windows (test machine only).
+function Run-Package([string]$script, [string]$arguments) {
+  Log ''; Log ('=== ' + $script + ' ' + $arguments + ' ===')
+  [LabDog]::Allow(150)
+  $file = Join-Path (Split-Path -Parent $AppDir) $script; $log = Join-Path $OutDir ($script + '.txt')
+  $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -Command "[Console]::OutputEncoding=[Text.Encoding]::UTF8; & ''' + $file + ''' ' + $arguments + '; exit $LASTEXITCODE"') -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError ($log + '.err')
+  $null = $p.Handle; $t0 = Get-Date; $asked = 0
+  while (-not $p.HasExited -and ((Get-Date) - $t0).TotalSeconds -lt 120) {
+    Start-Sleep -Seconds 1
+    foreach ($w in @([LabWin]::List() | Where-Object { $_.Visible -and $_.Cls -eq '#32770' })) { Log ('  dialog "' + $w.Title + '"'); Write-Controls $w.H '    '; Save-Shot ('dialog-' + $script); if ($AllowKill) { [void][LabWin]::PostMessage($w.H, 0x0111, [IntPtr]6, [IntPtr]::Zero); $asked++ } }
+  }
+  if (-not $p.HasExited) { Log '  did not finish in 120 s'; Save-Shot ('stuck-' + $script); Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } else { Log ('  exit code ' + $p.ExitCode + ' after ' + [int]((Get-Date) - $t0).TotalSeconds + 's, questions answered: ' + $asked) }
+  foreach ($f in @($log, ($log + '.err'))) { if (Test-Path -LiteralPath $f) { foreach ($l in @(Get-Content -LiteralPath $f -Encoding UTF8)) { if ($l) { Log ('  | ' + $l) } } } }
 }
 function Write-State([string]$id) {
   Log ''
@@ -538,10 +693,14 @@ function Set-Variant([string]$variant) {
   }
 }
 function Set-StarterCodeBase([string]$dir) {
-  $codeBase = 'file:///' + (Join-Path $dir 'OfficeToolboxStarter.dll').Replace('\', '/')
+  $dll = @(Get-ChildItem -LiteralPath $dir -Recurse -Filter 'OfficeToolboxStarter.dll')[0].FullName
+  $codeBase = 'file:///' + $dll.Replace('\', '/')
   $inproc = 'HKCU:\Software\Classes\CLSID\' + $starterClsid + '\InprocServer32'
   foreach ($k in @($inproc, ($inproc + '\1.0.0.0'))) { Set-ItemProperty -Path $k -Name 'CodeBase' -Value $codeBase }
 }
+# The browser part of the side pane listens on this port, so that the lab can press the buttons in it.
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+[LabDog]::Start($logPath, $OutDir, $officeNames, 90, [bool]$AllowKill); $script:dog = $true
 try {
   Add-Type -AssemblyName System.IO.Compression
   Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -586,6 +745,18 @@ try {
       elseif ($step -match '^variant:(as|v1|v0|v0h)$') { Set-Variant $Matches[1] }
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
       elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
+      elseif ($step -match '^([wxp])-fn(-.*)?$') { Run-Fn $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
+      elseif ($step -match '^service:(stop|start)$') { Set-Service $Matches[1] }
+      elseif ($step -eq 'uninstall') { Run-Package 'Uninstall.ps1' ''; Write-AddinKeys '  still registered: '; Log ('  starter folder still there: ' + (Test-Path -LiteralPath $starterDir)); Write-State $id }
+      elseif ($step -eq 'again') {
+        # An update on a computer in use: the installer runs while Word (with the starter loaded) is open.
+        Start-Process -FilePath (Get-OfficeExe 'Winword.exe') -ArgumentList ('"' + (Join-Path $LabDir 'plain.docx') + '"'); Start-Sleep -Seconds 14; Close-SignIn
+        # A new version has different source: the DLL that Word holds open must not get in the way.
+        Add-Content -LiteralPath (Join-Path $AppDir 'scripts\package\office-starter\OfficeToolboxStarter.cs') -Value '// newer version' -Encoding UTF8
+        Run-Package 'Initialize.ps1' '-Targets office -NoShortcut -NoAutoStart -NoContextMenu -NoLaunch'
+        Get-ChildItem -LiteralPath $starterDir -Directory -Filter 'bin-*' | ForEach-Object { Log ('  ' + $_.Name) }
+        Stop-Office; Set-Service 'start'; Test-StarterCom
+      }
       elseif ($step -match '^([wxp])-(quit|auto|show)(-.*)?$') {
         $appKey = @{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]
         if ($Matches[2] -eq 'quit') { Run-Quit $step $appKey } elseif ($Matches[2] -eq 'auto') { Run-Auto $step $appKey } else { Run-Show $step }
@@ -595,7 +766,7 @@ try {
         $cn = [string][char]0x5DE5 + [string][char]0x7A0B
         $alt = Join-Path (Split-Path -Parent $OutDir) ($cn + ' test\office-starter')
         New-Item -ItemType Directory -Force -Path $alt | Out-Null
-        foreach ($f in @(Get-ChildItem -LiteralPath $starterDir -File)) { if ($f.Name -ne 'starter.log') { Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $alt $f.Name) -Force } }
+        Copy-Item -Path (Join-Path $starterDir '*') -Destination $alt -Recurse -Force
         Remove-Item -LiteralPath (Join-Path $alt 'starter.log') -Force -ErrorAction SilentlyContinue
         Set-StarterCodeBase $alt; $script:activeDir = $alt
         Log ('starter now runs from: ' + $alt)

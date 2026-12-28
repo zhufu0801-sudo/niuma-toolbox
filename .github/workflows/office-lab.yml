@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read # 取打包流程刚打好、还没发布的安装包
 
 concurrency:
   group: office-lab
@@ -16,15 +17,63 @@ concurrency:
 
 jobs:
   lab:
-    name: 装 Office 后打开 Word、Excel、PowerPoint 看顶部
+    name: ${{ matrix.name }}
     runs-on: windows-latest
     timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 第五轮：用打包流程打出来的完整安装包，从头装一遍，像用户那样用，再更新、再卸载。每个程序一台机器，一个卡住不影响别的。
+          - name: 中文 64 位 Word
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,state,click:1,second:1,w-starter-1,click:0,second:0,w-fn,w-none-2,w-quit,w-auto,again,w-starter-2,service:stop,w-starter-3,service:start,uninstall,w-plain-gone
+          - name: 中文 64 位 Excel
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,second:1,x-starter-1,click:0,second:0,x-fn,x-none-2,x-quit,x-auto,x-starter-2,uninstall,x-plain-gone
+          - name: 中文 64 位 PowerPoint
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,second:1,p-starter-1,click:0,second:0,p-fn,p-none-2,p-quit,p-auto,p-show,p-starter-2,uninstall,p-plain-gone
+          - name: 日文 64 位 Word
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,click:1,w-starter-1,click:0,w-fn,w-none-2,uninstall,w-plain-gone
+          - name: 日文 64 位 Excel
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,click:1,x-starter-1,click:0,x-fn,x-none-2,uninstall,x-plain-gone
+          - name: 日文 64 位 PowerPoint
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,click:1,p-starter-1,click:0,p-fn,p-none-2,uninstall,p-plain-gone
+          - name: 中文 32 位 三个程序
+            office: zh-cn
+            edition: 32
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,w-starter-1,x-starter-1,p-starter-1,click:0,x-fn,uninstall,x-plain-gone
     env:
       GH_TOKEN: ${{ github.token }}
-      # 第四轮：辅助文件的窗口不画出来(c)，点“打开工具箱”，再开第二个文件；不带文件启动(b0 不保护空白文件、b1 保护)；
-      # 刚打开就关掉文件(q)，被别的程序在后台启动(u)，直接放映(v)；辅助文件只开 2.5 秒(s)；
-      # 另两种藏法作备选：挪到屏幕外(o)、放到后面(h)；从中文文件夹运行(g)。
-      LAB_PLAN: env,register,cfg:show=cloak,click:1,second:1,w-starter-c,x-starter-c,p-starter-c,click:0,second:0,cfg:keepBlank=0,w-none-b0,x-none-b0,p-none-b0,cfg:keepBlank=1,w-none-b1,x-none-b1,p-none-b1,w-quit-q,x-quit-q,p-quit-q,w-auto-u,x-auto-u,p-auto-u,p-show-v,cfg:holdMs=2500,w-starter-s,x-starter-s,p-starter-s,cfg:holdMs=8000,cfg:show=offscreen,w-starter-o,x-starter-o,p-starter-o,cfg:show=behind,w-starter-h,x-starter-h,p-starter-h,cfg:show=cloak,path:alt,w-starter-g,path:orig,state
+      # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
+      PACKAGE_RUN_ZH: '52195724823'
+      PACKAGE_RUN_JA: '52195733141'
+      LAB_PLAN: ${{ matrix.plan }}
+      PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:
       - uses: actions/checkout@v4
 
@@ -40,6 +89,8 @@ jobs:
           try { Set-DisplayResolution -Width 1600 -Height 900 -Force; 'resolution set' } catch { 'Set-DisplayResolution failed: ' + $_.Exception.Message }
           Add-Type -AssemblyName System.Windows.Forms
           $v = [System.Windows.Forms.SystemInformation]::VirtualScreen; 'screen ' + $v.Width + 'x' + $v.Height
+          # 把云端机器自己的黑窗口缩小，免得挡住 Office。
+          (New-Object -ComObject Shell.Application).MinimizeAll()
           exit 0
 
       - name: 装 Microsoft Office（微软官方部署工具，不激活、不登录）
@@ -52,7 +103,9 @@ jobs:
           $sig = Get-AuthenticodeSignature "$dir\setup.exe"
           'signature: ' + $sig.Status + ' / ' + $sig.SignerCertificate.Subject
           if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'The Office setup program is not signed by Microsoft.' }
-          Copy-Item scripts\ci\office-lab\office-config.xml "$dir\config.xml"
+          $xml = [IO.File]::ReadAllText((Resolve-Path scripts\ci\office-lab\office-config.xml).Path).Replace('OfficeClientEdition="64"', 'OfficeClientEdition="${{ matrix.edition }}"').Replace('zh-cn', '${{ matrix.office }}')
+          [IO.File]::WriteAllText("$dir\config.xml", $xml)
+          if ('${{ matrix.office }}' -eq 'ja-jp') { Set-Culture ja-JP } else { Set-Culture zh-CN }
           $t = Get-Date
           $p = Start-Process "$dir\setup.exe" -ArgumentList '/configure', "$dir\config.xml" -Wait -PassThru
           'setup exit code ' + $p.ExitCode + ' after ' + [int]((Get-Date) - $t).TotalMinutes + ' min'
@@ -64,19 +117,18 @@ jobs:
           'Office ' + $c.VersionToReport + ' / ' + $c.ProductReleaseIds + ' / ' + $c.Platform
           foreach ($e in 'Winword.exe', 'excel.exe', 'powerpnt.exe') { (Get-ItemProperty ('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\' + $e) -ErrorAction SilentlyContinue).'(default)' }
 
-      - name: 装办公工具箱（已发布的 0.17.0 中文版，加上试验分支里的启动助手）
+      - name: 装办公工具箱（打包流程刚打好的完整安装包，装到 Office）
         shell: powershell
         timeout-minutes: 12
         run: |
           $ErrorActionPreference = 'Stop'
-          $name = 'OfficeToolbox-0.17.0-Windows-x64'
-          gh release download v0.17.0 --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --dir C:\lab
-          Expand-Archive -LiteralPath "C:\lab\$name.zip" -DestinationPath C:\lab\pkg
+          $name = $env:PKG_NAME; $run = [Environment]::GetEnvironmentVariable('${{ matrix.run }}')
+          New-Item -ItemType Directory -Force C:\lab\zip | Out-Null
+          gh run download $run --repo $env:GITHUB_REPOSITORY --name windows-package --dir C:\lab\zip
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          Get-FileHash "C:\lab\zip\$name.zip" -Algorithm SHA256 | Format-List
+          Expand-Archive -LiteralPath "C:\lab\zip\$name.zip" -DestinationPath C:\lab\pkg
           $pkg = "C:\lab\pkg\$name"; $app = "$pkg\app"; $gen = "$app\generated"
-          Copy-Item scripts\package\OfficeStarter.ps1 "$app\scripts\package\" -Force
-          Copy-Item scripts\package\Integration.ps1 "$app\scripts\package\" -Force
-          Copy-Item scripts\package\office-starter "$app\scripts\package\" -Recurse -Force
-          Copy-Item public\office\manifest-template.xml "$app\public\office\" -Force
           # The installer asks the person to confirm trusting its local certificate. Nobody can click here, so make the same
           # certificate first and trust it machine-wide; the installer then finds it and does not ask.
           New-Item -ItemType Directory -Force $gen | Out-Null
@@ -102,9 +154,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Launch.ps1 failed.' }
           $r = Invoke-WebRequest 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 20
           'toolbox https status ' + $r.StatusCode
-          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\package\OfficeStarter.ps1" -AppDirectory $app -NoRegister
-          if ($LASTEXITCODE -ne 0) { throw 'OfficeStarter.ps1 failed.' }
-          Get-ChildItem "$gen\office-starter" | ForEach-Object { $_.Name + ' ' + $_.Length }
+          Get-ChildItem "$gen\office-starter" -Recurse | ForEach-Object { $_.Name + ' ' + $_.Length }
           reg.exe query HKCU\Software\Microsoft\Office\16.0\WEF\Developer
 
       - name: 关掉 Office 第一次启动时的提示，打开加载项日志
@@ -130,7 +180,7 @@ jobs:
           $out = 'C:\lab\out'; $lab = 'C:\lab\labfiles'
           New-Item -ItemType Directory -Force $lab | Out-Null
           Copy-Item -Path 'scripts\ci\office-lab\*' -Destination $lab -Recurse -Force
-          $app = 'C:\lab\pkg\OfficeToolbox-0.17.0-Windows-x64\app'
+          $app = 'C:\lab\pkg\' + $env:PKG_NAME + '\app'
           # Everything under C:\lab must be usable without administrator rights.
           & icacls.exe C:\lab /grant '*S-1-5-11:(OI)(CI)F' /T /Q | Out-Null
           $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'

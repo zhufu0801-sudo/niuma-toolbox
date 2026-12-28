@@ -1,0 +1,16 @@
+{
+  "zh": {
+    "skip": "跳过引导", "run": "执行", "confirm": "确认执行",
+    "heading1": "一级标题", "addCjkSpace": "中英文间加空格", "tableBeautify": "表格一键美化",
+    "find": "查找的文字", "replace": "替换为", "replaceGo": "确认并替换", "findValue": "供应商甲", "replaceValue": "东方机床",
+    "removeDuplicates": "删除重复行", "formatHeader": "美化表头", "fitColumns": "自动列宽", "existing": ["执行这个工具", "一键完成"], "back": "返回工具列表",
+    "duplicateSlide": "复制当前页", "formatSlide": "统一本页字体", "makeSlides": "生成幻灯片"
+  },
+  "ja": {
+    "skip": "ガイドをスキップ", "run": "実行", "confirm": "確認して実行",
+    "heading1": "見出し 1", "addCjkSpace": "和文と英数字の間に空白", "tableBeautify": "表をワンクリックで整える",
+    "find": "検索する文字", "replace": "置換後の文字", "replaceGo": "確認して置換", "findValue": "供应商甲", "replaceValue": "东方机床",
+    "removeDuplicates": "重複行を削除", "formatHeader": "見出し行を整える", "fitColumns": "列幅を自動調整", "existing": ["このツールを実行", "ワンクリックで実行"], "back": "ツール一覧に戻る",
+    "duplicateSlide": "現在のスライドを複製", "formatSlide": "このスライドのフォントをそろえる", "makeSlides": "スライドを作成"
+  }
+}
