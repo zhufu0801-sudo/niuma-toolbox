@@ -9,8 +9,8 @@
  else{const r=await env.api({action:'step',id:job.id,step:s.step,paths:current,options:s.options||{}});if(!r.paths?.length)throw Error('这一步没有生成可继续处理的文件。');current=r.paths;record(file.source,s.step,/^没有|^只有/.test(r.message||'')?'skipped':'success',r.message||'完成');}}
  catch(e){record(file.source,s.step,'failed',e.message);return {paths:current,failed:true};}await (env.yield?env.yield():new Promise(r=>setTimeout(r,0)));}return {paths:current,failed:false};}finally{if(doc)try{await env.close(doc,workflow.host);}catch(e){record(file.source,'close','failed',e.message);}}};
  const ready=[];for(const file of job.files){if(stopped)break;if(file.error){record(file.source,'copy','failed',file.error);continue;}const r=await process(file,merge<0?workflow.steps:workflow.steps.slice(0,merge),[file.path]);if(r.failed){record(file.source,'merge','skipped','该文件失败，不参与合并');continue;}if(merge>=0)ready.push(...r.paths);else finished.push(...r.paths);}
- if(merge>=0&&ready.length&&!stopped){const result=await process({source:'合并结果 / 結合結果'},workflow.steps.slice(merge),ready);if(!result.failed)finished.push(...result.paths);else finished.push(...ready);}else if(merge>=0)finished.push(...ready);
- return await env.api({action:'finish',id:job.id,paths:finished,log,stopped});
+ if(merge>=0&&ready.length&&!stopped){const result=await process({source:root.OfficeI18n?.lang?.()==='ja'?'結合結果':'合并结果'},workflow.steps.slice(merge),ready);if(!result.failed)finished.push(...result.paths);else finished.push(...ready);}else if(merge>=0)finished.push(...ready);
+ return await env.api({action:'finish',id:job.id,paths:finished,log,stopped,...(env.describe?{lines:log.map(env.describe)}:{})});
  }catch(e){if(job)try{await env.api({action:'finish',id:job.id,paths:finished,log:log.concat({status:'failed',message:e.message}),stopped:true});}catch{}throw e;}finally{env.tools?.endWorkflow();if(env.restore)await env.restore(keep);running=false;}}
  };}
  function hash(s){s=String(s);let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16);}

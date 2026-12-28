@@ -34,6 +34,7 @@ import { convertParagraphs as jaStyleConvert } from './lib/ja-style.mjs';
 import { createMaskVault, exportRecordCsv, scanModules, maskModules, restoreModules } from './lib/masking.mjs';
 import { createPostalStore } from './lib/postal-jp.mjs';
 import {useResultLanguage,named} from './lib/result-names.mjs';
+import {plainFsMessage} from './lib/fs-message.mjs';
 import {validateSettings,createSettingsStore,outputDirectory,defaultSettings,isJapanese,BACKUP_FOLDER,backupName} from './lib/settings.mjs';
 import {systemPaths,launchWps,wpsEnvironment,proxySettings,officeEnvironment} from './lib/windows.mjs';
 import {saveModuleToDesktop} from './lib/module-export.mjs';
@@ -90,7 +91,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
   const visibleCard=card=>({...card,sourceCheckedAt:card.source?(sourceSeen.get(card.id)||0):undefined});
   let busy = false;
   let transfer = null;
-  const json = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
+  const json = (res, code, body) => { if(code>=400&&body&&typeof body.error==='string')body.error=plainFsMessage(body.error); res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
   // 最近的静态文件请求（只记路径和结果，不记内容），写进诊断信息，用来排查功能区图标显示成问号这类问题。
   const recentFiles=[];
   let startupRelease=Promise.resolve({status:'unset'});
@@ -273,7 +274,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         else if(input.action==='prepare')result=await workflowJobs.prepare(input.workflow,input.paths,await outputDir());
         else if(input.action==='step')result=await workflowJobs.step(input.id,input.step,input.paths,input.options||{});
         else if(input.action==='export-target')result=await workflowJobs.exportTarget(input.id,input.path);
-        else if(input.action==='finish')result=await workflowJobs.finish(input.id,input.paths,input.log,input.stopped);
+        else if(input.action==='finish')result=await workflowJobs.finish(input.id,input.paths,input.log,input.stopped,input.lines);
         else return json(res,404,{error:'没有这个流程操作。'});return json(res,200,result);
         }catch(e){return json(res,422,{error:e.message});}
       }
