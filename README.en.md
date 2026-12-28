@@ -54,6 +54,7 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **PDF tools**: merge, split, organize pages, compress, watermark, page numbers, stamps, signatures, text and image extraction, blank-page removal. No document needs to be open.
 - **Workflows**: save several steps as one button and run it on the current document or on many files. Only copies are changed, and files that fail are listed separately.
 - **Find a feature**: type what you want to do. The toolbox gets ready at Windows sign-in, and PDF tools also open from the desktop and the right-click menu.
+- **Easier upgrades**: extract the new version into a new folder and double-click `Start.cmd`. It stops the older copy and brings over its settings, cards and workflows.
 
 What was tested and what was not is listed in the [acceptance record](docs/验收记录-0.17.0.md) (Chinese).
 
