@@ -322,13 +322,26 @@ function Invoke-Pane([string]$js, [int]$sec = 30) {
   return $r.result.result.value
 }
 function Get-Js([string]$text) { return (ConvertTo-Json -InputObject $text -Compress) }
+# Wait for the page of the side pane, up to two minutes, and say how long it took. A slow test machine and a pane that
+# never comes look the same after 25 seconds, so keep looking and take a picture on the way.
 function Write-PaneContent($hwnd) {
   $driver = [IO.File]::ReadAllText((Join-Path $LabDir 'pane-driver.js'), $utf8)
-  $t0 = Get-Date; $err = ''
-  while (((Get-Date) - $t0).TotalSeconds -lt 25) {
-    try { [void](Invoke-Pane $driver 10); $look = Invoke-Pane 'JSON.stringify(__lab.look())' 10; Log ('  side pane page: ' + $look); return $true } catch { $err = $_.Exception.Message; Start-Sleep -Seconds 1 }
+  $t0 = Get-Date; $err = ''; $marks = @(20, 45, 90)
+  while (((Get-Date) - $t0).TotalSeconds -lt 120) {
+    try {
+      [void](Invoke-Pane $driver 10); $look = Invoke-Pane 'JSON.stringify(__lab.look())' 10
+      Log ('  side pane page: ' + $look); Log ('  PANE READY after ' + [int]((Get-Date) - $t0).TotalSeconds + ' s of waiting'); return $true
+    } catch { $err = $_.Exception.Message; Start-Sleep -Seconds 1 }
+    $s = ((Get-Date) - $t0).TotalSeconds
+    if ($marks.Count -and $s -ge $marks[0]) {
+      Log ('  still waiting for the side pane after ' + $marks[0] + ' s: ' + $err); Save-Shot ('pane-wait-' + $marks[0] + 's-' + (Get-Date -Format HHmmss))
+      try { $cpu = (Get-CimInstance Win32_Processor | Measure-Object LoadPercentage -Average).Average; $os = Get-CimInstance Win32_OperatingSystem; Log ('  cpu ' + $cpu + '%  free memory ' + [int]($os.FreePhysicalMemory / 1024) + ' MB') } catch {}
+      try { Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Group-Object ProcessName | ForEach-Object { Log ('  ' + $_.Name + ' x' + $_.Count) } } catch {}
+      try { $r = Invoke-WebRequest -Uri 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 8; Log ('  toolbox answers: ' + $r.StatusCode) } catch { Log ('  toolbox does not answer: ' + $_.Exception.Message) }
+      $marks = @($marks | Select-Object -Skip 1)
+    }
   }
-  Log ('  side pane page: ' + $err); return $false
+  Log ('  PANE DID NOT COME in 120 s: ' + $err); return $false
 }
 function Write-Callouts([string]$prefix) {
   $k = Get-Item -LiteralPath 'HKCU:\Software\Microsoft\Office\16.0\Common\TeachingCallouts' -ErrorAction SilentlyContinue

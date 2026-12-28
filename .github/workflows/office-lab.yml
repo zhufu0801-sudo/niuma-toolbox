@@ -24,42 +24,42 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十四轮（新包）：表格一键美化、改横向修好没有；Excel 改过的提示；PowerPoint 每个工具做完按“撤销”；顶上的图标。
-          - name: 中文 Word 改过的
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,w-plain-1,w-all:tableBeautify+landscapePages
-          - name: 日文 Word 改过的
+          # 第十五轮（网页部分修完后的新包）：日文 Excel 多开几次，看侧栏偶尔要等多久、是真卡住还是机器慢；三个程序再确认一遍；最后卸载。
+          - name: 日文 Excel 连开六次（甲）
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,w-plain-1,w-all:tableBeautify+landscapePages
-          - name: 中文 PowerPoint 撤销
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,p-plain-1,p-all
-          - name: 中文 Excel 提示
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,x-plain-1,x-all:zenHan+postalFormat+textToNumber+deleteBlankRows+addPrefixSuffix+swapColumns+sheetCheck+insertPhrase
-          - name: 日文 Excel 提示
+            plan: env,click:1,x-plain-1,x-plain-2,x-plain-3,x-plain-4,x-plain-5,x-plain-6
+          - name: 日文 Excel 连开六次（乙）
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,x-plain-1,x-all:zenHan+postalFormat+textToNumber+deleteBlankRows+addPrefixSuffix+swapColumns+sheetCheck+insertPhrase
+            plan: env,click:1,x-plain-1,x-plain-2,x-plain-3,x-plain-4,x-plain-5,x-plain-6
+          - name: 中文 Excel 连开和工具
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,x-plain-1,x-plain-2,x-plain-3,x-all:idCheck+postalFill+postalOpen+insertPhrase+bandRows
+          - name: 日文 Word 和 PowerPoint
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,click:1,w-plain-1,p-plain-1,w-plain-2,p-plain-2,w-all:jaStyle+businessFormatJa+insertPhrase
+          - name: 中文 Word 和 PowerPoint，最后卸载
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,w-plain-1,p-plain-1,w-plain-2,p-plain-2,w-all:jaStyle+businessFormatJa+insertPhrase,uninstall,state,w-plain-9
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52219537996'
-      PACKAGE_RUN_JA: '52219540067'
+      PACKAGE_RUN_ZH: '52225226266'
+      PACKAGE_RUN_JA: '52225228521'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:
