@@ -49,6 +49,30 @@ jobs:
             suffix: '-ja'
             run: PACKAGE_RUN_JA
             plan: env,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-none-2,p-quit-1
+          - name: 中文 Excel 前半
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,x-callout,x-quit-1,x-quit-2,x-all:1-44
+          - name: 中文 Excel 后半
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,x-all:45-99,x-none-2
+          - name: 日文 Excel 前半
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,x-callout,x-all:1-44
+          - name: 日文 Excel 后半
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,x-all:45-99,x-quit-1
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
@@ -108,9 +132,10 @@ jobs:
           New-Item -ItemType Directory -Force C:\lab\zip | Out-Null
           # 打包流程可能还没跑完：等它（最多 25 分钟），没通过就不往下走。
           $until = (Get-Date).AddMinutes(25)
-          do { $state = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$run" --jq '.status + " " + (.conclusion // "")'; if ($state -like 'completed*') { break }; Start-Sleep -Seconds 20 } while ((Get-Date) -lt $until)
+# （--jq 里不能写双引号：Windows PowerShell 5.1 会把它拆成两个参数，以前每次都白等满 25 分钟。）
+          do { $state = [string](gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$run" --jq .conclusion); if ($state) { break }; Start-Sleep -Seconds 15 } while ((Get-Date) -lt $until)
           'package run ' + $run + ': ' + $state
-          if ($state -notlike 'completed success*') { throw 'The package was not built or did not pass its tests.' }
+          if ($state -ne 'success') { throw 'The package was not built or did not pass its tests.' }
           gh run download $run --repo $env:GITHUB_REPOSITORY --name windows-package --dir C:\lab\zip
           if ($LASTEXITCODE -ne 0) { throw 'download failed' }
           Get-FileHash "C:\lab\zip\$name.zip" -Algorithm SHA256 | Format-List
