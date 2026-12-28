@@ -16,6 +16,8 @@
 #   ...-auto[-n]          start the program the way other programs do (automation); the starter must do nothing
 #   p-show[-n]            start straight into a slide show; the starter must wait
 #   w-fn, x-fn, p-fn      open a real-looking document, open the side pane from the tab, use functions in it, check the document afterwards
+#   w-all, x-all, p-all   every tool of the side pane on a fresh copy of sweep.docx/xlsx/pptx (sweep-plan.json), with what changed;
+#                         x-all:1-43 only some of them, x-all:idCheck+rmbUpper only these
 #   service:stop, service:start   the local toolbox service off / on
 #   uninstall             run the uninstaller the way Uninstall.cmd does
 #   again                 run the installer once more while Word is open (an update on a computer in use)
@@ -559,7 +561,7 @@ function Run-Fn([string]$name, [string]$appKey) {
   $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
   $script:fnOk = 0; $script:fnBad = 0
   function Check([string]$what, $before, $after, [bool]$ok) { if ($ok) { $script:fnOk++ } else { $script:fnBad++ }; Log ('  FN ' + $(if ($ok) { 'ok   ' } else { 'FAIL ' }) + $what + ': ' + $before + '  ->  ' + $after) }
-  function Finish-Tool([string]$label, $pressed) { $q = Invoke-Pane '__lab.confirm(4000)'; $st = Invoke-Pane '__lab.idle(25000)' 40; Log ('  used "' + $label + '": pressed=' + $pressed + ' question="' + $q + '" message="' + $st + '"'); Start-Sleep -Milliseconds 800 }
+  function Finish-Tool([string]$label, $pressed) { $q = Invoke-Pane '__lab.confirm(4000)'; $st = Invoke-Pane '__lab.idle(25000)' 40; $q2 = Invoke-Pane '__lab.confirm(700)'; if ($q2) { $q = $q + ' // ' + $q2; $st = Invoke-Pane '__lab.idle(25000)' 40 }; Log ('  used "' + $label + '": pressed=' + $pressed + ' question="' + $q + '" message="' + $st + '"'); Start-Sleep -Milliseconds 800 }
   function Use-Tool([string]$label) { Finish-Tool $label (Invoke-Pane ('__lab.tool(' + (Get-Js $label) + ',' + (Get-Js $L.run) + ')')) }
   function Use-Excel([string]$label) { Finish-Tool $label (Invoke-Pane ('__lab.open(' + (Get-Js $label) + ')')) }
   function Use-Form([string]$button) { Finish-Tool $button (Invoke-Pane ('__lab.press(' + (Get-Js $button) + ')')) }
@@ -601,6 +603,175 @@ function Run-Fn([string]$name, [string]$appKey) {
   $app = $null; $d = $null; $w = $null; $t = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
   Write-NewStarterLog $from; Stop-Office
   Log ('RESULT ' + $name + ': functions_ok=' + $script:fnOk + ' functions_failed=' + $script:fnBad)
+}
+# ---- every tool of the Office version, one after another, on a fresh copy of the same document ----
+function Get-DocProp($d, [string]$name) { try { $props = $d.BuiltInDocumentProperties; $b = [Reflection.BindingFlags]; $item = [System.__ComObject].InvokeMember('Item', $b::GetProperty, $null, $props, @($name)); return [string][System.__ComObject].InvokeMember('Value', $b::GetProperty, $null, $item, $null) } catch { return 'unreadable' } }
+# Files the toolbox (or Office) made since a moment, in the places where a person would look and in the toolbox's own folder.
+function Write-NewFiles([datetime]$since) {
+  foreach ($dir in @((Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('MyDocuments'), $AppDir, $OutDir)) {
+    if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { continue }
+    Get-ChildItem -LiteralPath $dir -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $since -and $_.Name -notmatch '^(~\$|sweep-work)' -and $_.Extension -notin '.log', '.jpg', '.txt', '.tmp' } | Select-Object -First 8 | ForEach-Object { Log ('      file: ' + $_.FullName + ' ' + $_.Length) }
+  }
+}
+function Get-WordState($d) {
+  $o = New-Object System.Collections.Generic.List[string]
+  $i = 0
+  foreach ($p in $d.Paragraphs) {
+    $i++; if ($i -gt 90) { break }
+    $r = $p.Range; $f = $p.Format; $t = ([string]$r.Text) -replace '[\r\n\a]', '' -replace '\f', '[page break]' -replace '\t', '[tab]' -replace '\v', '[line]' ; if ($t.Length -gt 90) { $t = $t.Substring(0, 90) + '..' }
+    $o.Add('P|' + $t + '|style ' + $p.Style.NameLocal + '|level ' + $p.OutlineLevel + '|align ' + $p.Alignment + '|size ' + $r.Font.Size + '|bold ' + $r.Font.Bold + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + '|line ' + $f.LineSpacingRule + '/' + [int]$f.LineSpacing + '|indent ' + [int]$f.FirstLineIndent + '/' + [int]$f.LeftIndent + '|flow ' + $f.PageBreakBefore + $f.KeepWithNext + $f.KeepTogether + $f.WordWrap + '|tabs ' + $f.TabStops.Count)
+  }
+  foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
+  foreach ($x in $d.InlineShapes) { $o.Add('PICTURE|' + [Math]::Round($x.Width, 1) + 'x' + [Math]::Round($x.Height, 1) + '|line ' + $x.Range.ParagraphFormat.LineSpacingRule) }
+  foreach ($x in $d.Shapes) { $o.Add('FLOATING|' + $x.Name + '|' + [int]$x.Width + 'x' + [int]$x.Height) }
+  foreach ($x in $d.Sections) { $g = $x.PageSetup; $o.Add('SECTION|landscape ' + $g.Orientation + '|margins ' + [Math]::Round($g.TopMargin / 28.35, 2) + ' ' + [Math]::Round($g.BottomMargin / 28.35, 2) + ' ' + [Math]::Round($g.LeftMargin / 28.35, 2) + ' ' + [Math]::Round($g.RightMargin / 28.35, 2) + '|header "' + ([string]$x.Headers.Item(1).Range.Text).Trim() + '" shapes ' + $x.Headers.Item(1).Shapes.Count) }
+  foreach ($x in $d.Comments) { $o.Add('COMMENT|' + $x.Scope.Text + '|' + ([string]$x.Range.Text)) }
+  $o.Add('COUNT|revisions ' + $d.Revisions.Count + '|tracking ' + $d.TrackRevisions + '|fields ' + $d.Fields.Count + '|pages ' + $d.ComputeStatistics(2) + '|author "' + (Get-DocProp $d 'Author') + '"')
+  return ,$o.ToArray()
+}
+function Get-ExcelState($wb) {
+  $o = New-Object System.Collections.Generic.List[string]
+  foreach ($w in $wb.Worksheets) {
+    $u = $w.UsedRange; $n = 0
+    $o.Add('SHEET|' + $w.Name + '|' + $u.Address($false, $false) + '|charts ' + $w.ChartObjects().Count + '|shapes ' + $w.Shapes.Count + '|filter ' + $w.AutoFilterMode + '|rules ' + $w.Cells.FormatConditions.Count)
+    try { $g = $w.PageSetup; $o.Add('PRINT|' + $w.Name + '|titles ' + $g.PrintTitleRows + '|area ' + $g.PrintArea + '|zoom ' + $g.Zoom + '|fit ' + $g.FitToPagesWide + '/' + $g.FitToPagesTall + '|footer ' + $g.LeftFooter + $g.CenterFooter + $g.RightFooter + '|grid ' + $g.PrintGridlines) } catch { $o.Add('PRINT|' + $w.Name + '|not readable: ' + $_.Exception.Message) }
+    if ($u.Rows.Count * $u.Columns.Count -gt 900) { $u = $w.Range('A1:X24') }
+    foreach ($c in $u.Cells) {
+      $n++; $x = [string]$c.Formula; $fill = $c.Interior.ColorIndex; if ($x -eq '' -and $fill -lt 0 -and -not $c.MergeCells) { continue }
+      $o.Add('C|' + $w.Name + '!' + $c.Address($false, $false) + '|' + $x + '|shows ' + $c.Text + '|' + $c.NumberFormat + '|fill ' + $(if ($fill -lt 0) { '-' } else { ([int]$c.Interior.Color).ToString('X6') }) + '|bold ' + $c.Font.Bold + '|align ' + $c.HorizontalAlignment + '|wrap ' + $c.WrapText + '|shrink ' + $c.ShrinkToFit + $(if ($c.MergeCells) { '|merged ' + $c.MergeArea.Address($false, $false) } else { '' }))
+    }
+    foreach ($k in 1..8) { $o.Add('WIDTH|' + $w.Name + '|col ' + $k + '|' + $w.Columns.Item($k).ColumnWidth) }
+    foreach ($x in $w.Shapes) { $o.Add('SHAPE|' + $w.Name + '|' + $x.Type + '|' + [int]$x.Left + ',' + [int]$x.Top + ' ' + [int]$x.Width + 'x' + [int]$x.Height + '|cell ' + $x.TopLeftCell.Address($false, $false)) }
+    foreach ($x in $w.Cells.FormatConditions) { try { $o.Add('RULE|' + $w.Name + '|' + $x.AppliesTo.Address($false, $false) + '|' + $x.Type + '|' + $x.Formula1) } catch { $o.Add('RULE|' + $w.Name + '|' + $x.AppliesTo.Address($false, $false) + '|' + $x.Type) } }
+    try { $v = $w.Cells.SpecialCells(-4174); $o.Add('VALIDATION|' + $w.Name + '|' + $v.Address($false, $false) + '|' + $v.Cells.Item(1).Validation.Type + '|' + $v.Cells.Item(1).Validation.Formula1) } catch {}
+  }
+  return ,$o.ToArray()
+}
+function Get-PptState($d) {
+  $o = New-Object System.Collections.Generic.List[string]
+  foreach ($s in $d.Slides) {
+    $n = ''; try { $n = ([string]$s.NotesPage.Shapes.Placeholders.Item(2).TextFrame.TextRange.Text) } catch {}
+    $o.Add('SLIDE|' + $s.SlideIndex + '|shapes ' + $s.Shapes.Count + '|animations ' + $s.TimeLine.MainSequence.Count + '|notes ' + $n)
+    foreach ($x in $s.Shapes) {
+      $t = ''; if ($x.HasTextFrame) { $r = $x.TextFrame.TextRange; $t = '|' + (([string]$r.Text) -replace '[\r\v]', '[line]') + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + ' ' + $r.Font.Size }
+      $o.Add('S|' + $s.SlideIndex + '|' + $x.Name + '|' + [int]$x.Left + ',' + [int]$x.Top + ' ' + [int]$x.Width + 'x' + [int]$x.Height + $t)
+    }
+  }
+  return ,$o.ToArray()
+}
+# What is different now: lines that are gone (-) and lines that are new (+).
+function Write-Diff([string[]]$before, [string[]]$after, [int]$max) {
+  $d = @(Compare-Object -ReferenceObject $before -DifferenceObject $after)
+  $gone = @($d | Where-Object { $_.SideIndicator -eq '<=' } | ForEach-Object { $_.InputObject }); $new = @($d | Where-Object { $_.SideIndicator -eq '=>' } | ForEach-Object { $_.InputObject })
+  foreach ($x in @($gone | Select-Object -First $max)) { Log ('      - ' + $x) }
+  foreach ($x in @($new | Select-Object -First $max)) { Log ('      + ' + $x) }
+  if ($gone.Count -gt $max -or $new.Count -gt $max) { Log ('      (' + $gone.Count + ' lines gone, ' + $new.Count + ' lines new)') }
+  return ($gone.Count + $new.Count)
+}
+function Select-Word($d, [string]$sel) {
+  $all = $d.Paragraphs
+  if ($sel -match '^p(\d+)(?:-(\d+))?$') { $a = [int]$Matches[1]; $b = $(if ($Matches[2]) { [int]$Matches[2] } else { $a }); $r = $d.Range($all.Item($a).Range.Start, $all.Item($b).Range.End); $r.Select() }
+  elseif ($sel -eq 'all') { $d.Content.Select() }
+  elseif ($sel -eq 'cell') { $r = $d.Tables.Item(1).Cell(2, 2).Range; $r.Collapse(1); $r.Select() }
+  elseif ($sel -eq 'last') { $r = $all.Item($all.Count).Range; $r.MoveEnd(1, -1) | Out-Null; $r.Collapse(0); $r.Select() }
+  else { $r = $d.Range(0, 0); $r.Select() }
+}
+function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
+  $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', every tool of the side pane) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $file = Join-Path $OutDir ('sweep-work.' + $a.ext); Copy-Item -LiteralPath (Join-Path $LabDir ('sweep.' + $a.ext)) -Destination $file -Force
+  $source = Join-Path $LabDir ('sweep.' + $a.ext); $t0 = Get-Date
+  Start-Process -FilePath (Get-OfficeExe $a.exe) -ArgumentList ('"' + $file + '"')
+  $main = $null; $tab = $false
+  while (-not $tab -and ((Get-Date) - $t0).TotalSeconds -lt 60) {
+    Start-Sleep -Seconds 1; Close-SignIn
+    $main = Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | Where-Object { $_.Cls -eq $a.cls -and $_.Title -like 'sweep-work*' } | Select-Object -First 1
+    if ($main) { $tab = [bool](@((Get-TabState $main.H).Names | Where-Object { $labels -contains $_ }).Count) }
+  }
+  if (-not $tab) { Save-Shot ($name + '-notab'); Stop-Office; Log ('RESULT ' + $name + ': no tab'); return }
+  Start-Sleep -Seconds 8; Close-SignIn
+  Log ('  ' + (Invoke-OpenButton $main.H $labels $buttonLabels))
+  if (-not (Write-PaneContent $main.H)) { Save-Shot ($name + '-nopane'); Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
+  $lang = [string](Invoke-Pane 'document.documentElement.lang'); $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  [void](Invoke-Pane ('__lab.press(' + (Get-Js $(if ($lang -like 'ja*') { $all.ja.skip } else { $all.zh.skip })) + ',4000)')); Start-Sleep -Seconds 2
+  $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
+  $plan = @((Get-Content -LiteralPath (Join-Path $LabDir 'sweep-plan.json') -Raw -Encoding UTF8 | ConvertFrom-Json).$appKey)
+  $ok = 0; $bad = 0; $k = 0; $dirty = $false
+  $master = @()
+  if ($appKey -eq 'excel') {
+    # The untouched sheets come from a second workbook that is open but not shown.
+    $wb = $app.ActiveWorkbook; $app.DisplayAlerts = $false; $store = $app.Workbooks.Open($source, 0, $true); $app.Windows.Item($store.Name).Visible = $false; $wb.Activate()
+    foreach ($w in @($store.Worksheets)) { $master += [string]$w.Name }
+  }
+  $orig = $null; if ($appKey -eq 'word') { $app.ActiveDocument.TrackRevisions = $false; $orig = Get-WordState $app.ActiveDocument }
+  $seen = @(Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }) | ForEach-Object { [string]$_.H })
+  foreach ($op in $plan) {
+    $k++; $id = $(if ($op.id) { [string]$op.id } else { 'quick:' + $op.quick })
+    if ($only -match '^(\d+)-(\d+)$') { if ($k -lt [int]$Matches[1] -or $k -gt [int]$Matches[2]) { continue } } elseif ($only -and $only.Split('+') -notcontains $id) { continue }
+    Log (''); Log ('TOOL ' + $k + ' ' + $id + $(if ($op.sel) { ' at ' + $op.sel }) + $(if ($op.at) { ' at ' + $op.at }) + $(if ($op.prep) { ' prepared: ' + $op.prep }) + $(if ($op.note) { ' (' + $op.note + ')' }))
+    try {
+      if ($appKey -eq 'word') {
+        $d = $app.ActiveDocument; $d.TrackRevisions = $false
+        if ($dirty) {
+          # Ctrl+Z was not enough: put the text back by hand.
+          while ($d.Comments.Count) { $d.Comments.Item(1).Delete() }; if ($d.Revisions.Count) { $d.Revisions.AcceptAll() }; $d.Content.Delete() | Out-Null
+          foreach ($h in 1..3) { $x = $d.Sections.Item(1).Headers.Item($h); $x.Range.Delete() | Out-Null; while ($x.Shapes.Count) { $x.Shapes.Item(1).Delete() } }
+          $d.Content.ParagraphFormat.Reset(); $d.Content.Font.Reset(); $d.Range(0, 0).InsertFile($source) | Out-Null; $g = $d.PageSetup; $g.Orientation = 0; $g.TopMargin = 72; $g.BottomMargin = 72; $g.LeftMargin = 90; $g.RightMargin = 90
+          $d.UndoClear(); $orig = Get-WordState $d; $dirty = $false
+        }
+        if ($op.prep -eq 'headings') { foreach ($h in 2, 6, 7) { $d.Paragraphs.Item($h).Style = -2 } }
+        if ($op.prep -eq 'odd') { $x = $d.Paragraphs.Item(7).Range.Font; $x.Name = 'Impact'; $x.NameFarEast = 'KaiTi'; $x.Size = 22 }
+        if ($op.prep -eq 'watermark') { $x = $d.Sections.Item(1).Headers.Item(1).Shapes.AddTextEffect(0, 'DRAFT', 'Arial', 60, 0, 0, 100, 100); $x.Name = 'PowerPlusWaterMarkObject1' }
+        if ($op.prep -eq 'spaces') { $r = $d.Paragraphs.Item(3).Range; $r.MoveEnd(1, -1) | Out-Null; $r.Text = ($r.Text -replace '([^\x00-\x7f])([A-Za-z0-9])', '$1 $2' -replace '([A-Za-z0-9])([^\x00-\x7f])', '$1 $2') }
+        if ($op.prep -eq 'review') { [void]$d.Comments.Add($d.Paragraphs.Item(3).Range, 'please check'); $d.TrackRevisions = $true; $d.Paragraphs.Item(1).Range.InsertBefore('X') }
+        $before = Get-WordState $d; Select-Word $d ([string]$op.sel)
+      } elseif ($appKey -eq 'excel') {
+        $wb.Activate()
+        if (-not $op.note) {
+          $old = @($wb.Worksheets); $names = $(if (@('mergeSheets', 'renameSheets', 'sheetIndex', 'exportSheets') -contains $id) { @($master[0], $master[-1]) } else { @(([string]$op.at).Split('!')[0]) }); $made = @()
+          foreach ($n in $names) { $store.Worksheets.Item($n).Copy([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count)); $made += $wb.Worksheets.Item($wb.Worksheets.Count) }
+          foreach ($x in $old) { $x.Visible = -1; [void]$x.Delete() }
+          for ($i = 0; $i -lt $names.Count; $i++) { $made[$i].Name = $names[$i] }
+        }
+        $w = $wb.Worksheets.Item(([string]$op.at).Split('!')[0]); $w.Activate(); $addr = ([string]$op.at).Split('!')[1]
+        if ($op.prep -eq 'title') { $w.Range('A10').Value2 = 'Title of the table' }
+        if ($op.prep -eq 'same') { $w.Range('B3').Value2 = $w.Range('B2').Value2 }
+        if ($op.prep -eq 'room') { $w.Range('D:D').Clear() | Out-Null; $w.Range('E:F').Clear() | Out-Null }
+        if ($op.prep -eq 'picture') { $x = $w.Shapes.AddShape(1, 700, 5, 200, 60); $w.Range('H1').Select() | Out-Null; $x.Left = $w.Range('H1').Left + 4; $x.Top = 3 }
+        $before = Get-ExcelState $wb; $w.Range($addr).Select() | Out-Null; if ($op.active) { $w.Range([string]$op.active).Activate() | Out-Null }
+      } else {
+        $d = $app.ActivePresentation
+        if ($k -gt 1) { while ($d.Slides.Count) { $d.Slides.Item(1).Delete() }; $d.Slides.InsertFromFile($source, 0) | Out-Null }
+        $before = Get-PptState $d; $app.ActiveWindow.View.GotoSlide([int]$op.slide)
+      }
+      Start-Sleep -Milliseconds 400; $since = Get-Date
+      $o = $(if ($op.opts) { ConvertTo-Json -InputObject $op.opts -Compress } else { '{}' })
+      if ($op.quick) { $q = @{}; foreach ($x in 'column', 'value', 'pick', 'options') { if ($op.$x) { $q[$x] = [string]$op.$x } }; $raw = Invoke-Pane ('__lab.quick(' + (Get-Js ([string]$op.quick)) + ',' + (ConvertTo-Json -InputObject $q -Compress) + ')') 80 }
+      else { $raw = Invoke-Pane ('__lab.go(' + (Get-Js $id) + ',' + $o + ')') 100 }
+      $r = $raw | ConvertFrom-Json
+      foreach ($x in @($r.asked)) { Log ('    asked: ' + ($x -replace '[\r\n]+', ' / ')) }
+      Log ('    ' + $(if ($r.busy) { 'STILL BUSY ' } else { '' }) + $(if ($r.error) { 'ERROR ' } else { 'said ' }) + (([string]$r.said) -replace '[\r\n]+', ' / '))
+      Start-Sleep -Milliseconds 500
+      $after = $(if ($appKey -eq 'word') { Get-WordState $app.ActiveDocument } elseif ($appKey -eq 'excel') { Get-ExcelState $wb } else { Get-PptState $app.ActivePresentation })
+      $n = @(Write-Diff $before $after 14)[-1]; if (-not $n) { Log '      document: no difference' }
+      if ($id -eq 'spotlight') { [void]$w.Range('E6').Select(); Start-Sleep -Seconds 2; Log '      then the person clicks E6:'; [void](Write-Diff $after (Get-ExcelState $wb) 6) }
+      if ($r.error) { $bad++ } else { $ok++ }
+      Write-NewFiles $since
+      foreach ($x in (Get-Wins @((Get-OfficeProcs) | ForEach-Object { $_.Id }))) { if ($seen -notcontains [string]$x.H -and $x.W -gt 200 -and $x.Ht -gt 100) { Log ('      new window: class=' + $x.Cls + ' "' + $x.Title + '" ' + $x.W + 'x' + $x.Ht); $seen += [string]$x.H } }
+      if (@('officialFormatCn', 'businessFormatJa', 'tableBeautify', 'quickChart', 'codesBatch', 'attendanceStats', 'payrollSlips', 'arrangeVisuals', 'formatSlide', 'spotlight', 'alignOptions', 'fitPictures') -contains $id) { Save-Shot ($name + '-' + $k + '-' + $id) }
+      if ($appKey -eq 'word') {
+        $d = $app.ActiveDocument; $d.TrackRevisions = $false; $z = 0; while ($z -lt 400 -and $d.Undo(1)) { $z++ }
+        $back = Get-WordState $d; $dirty = @(Compare-Object -ReferenceObject $orig -DifferenceObject $back).Count -gt 0
+        if ($dirty) { Log ('      Ctrl+Z (' + $z + ' steps) does not bring the document back:'); [void](Write-Diff $orig $back 5) }
+      }
+    } catch { $bad++; $dirty = $true; Log ('    TOOL FAILED ' + $_.Exception.Message + ' ' + (([string]$_.ScriptStackTrace) -replace '[\r\n]+', ' / ')); Save-Shot ($name + '-' + $k + '-failed'); if (-not (Get-OfficeProcs).Count) { Log '    Office is gone, stopping this case'; break } }
+  }
+  Save-Shot ($name + '-end')
+  try { if ($appKey -eq 'word') { $app.ActiveDocument.Saved = $true } elseif ($appKey -eq 'excel') { $wb.Saved = $true; $store.Close($false) } else { $app.ActivePresentation.Saved = -1 } } catch {}
+  try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app) } catch {}
+  $app = $null; $d = $null; $w = $null; $wb = $null; $store = $null; $old = $null; $made = $null; $x = $null; $r = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers()
+  Stop-Office
+  Log ('RESULT ' + $name + ': tools_ok=' + $ok + ' tools_with_error=' + $bad)
 }
 function Set-Service([string]$to) {
   if ($to -eq 'stop') {
@@ -746,6 +917,7 @@ try {
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
       elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
       elseif ($step -match '^([wxp])-fn(-.*)?$') { Run-Fn $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
+      elseif ($step -match '^([wxp])-all(?::(.+))?$') { Run-Sweep ($Matches[1] + '-all') (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) ([string]$Matches[2]) }
       elseif ($step -match '^service:(stop|start)$') { Set-Service $Matches[1] }
       elseif ($step -eq 'uninstall') { Run-Package 'Uninstall.ps1' ''; Write-AddinKeys '  still registered: '; Log ('  starter folder still there: ' + (Test-Path -LiteralPath $starterDir)); Write-State $id }
       elseif ($step -eq 'again') {

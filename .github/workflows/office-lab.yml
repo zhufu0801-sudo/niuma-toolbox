@@ -24,54 +24,60 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第五轮：用打包流程打出来的完整安装包，从头装一遍，像用户那样用，再更新、再卸载。每个程序一台机器，一个卡住不影响别的。
+          # 第六轮：侧栏里的每个工具都在真的 Office 里点一遍（sweep-plan.json），对照文件前后有什么变化；再看文件刚打开就关掉时程序会不会留在后台。
           - name: 中文 64 位 Word
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,state,click:1,second:1,w-starter-1,click:0,second:0,w-fn,w-none-2,w-quit,w-auto,again,w-starter-2,service:stop,w-starter-3,service:start,uninstall,w-plain-gone
-          - name: 中文 64 位 Excel
+            plan: env,w-all,w-quit-1,w-quit-2,uninstall,w-plain-gone
+          - name: 中文 64 位 Excel 前半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,click:1,second:1,x-starter-1,click:0,second:0,x-fn,x-none-2,x-quit,x-auto,x-starter-2,uninstall,x-plain-gone
+            plan: env,x-all:1-44,x-quit
+          - name: 中文 64 位 Excel 后半
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,x-all:45-99,x-fn
           - name: 中文 64 位 PowerPoint
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,click:1,second:1,p-starter-1,click:0,second:0,p-fn,p-none-2,p-quit,p-auto,p-show,p-starter-2,uninstall,p-plain-gone
+            plan: env,p-all,p-quit-1,p-quit-2,p-quit-3,p-none-2,p-fn
           - name: 日文 64 位 Word
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,click:1,w-starter-1,click:0,w-fn,w-none-2,uninstall,w-plain-gone
-          - name: 日文 64 位 Excel
+            plan: env,w-all,w-fn
+          - name: 日文 64 位 Excel 前半
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,click:1,x-starter-1,click:0,x-fn,x-none-2,uninstall,x-plain-gone
+            plan: env,x-all:1-44
+          - name: 日文 64 位 Excel 后半
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,x-all:45-99
           - name: 日文 64 位 PowerPoint
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,click:1,p-starter-1,click:0,p-fn,p-none-2,uninstall,p-plain-gone
-          - name: 中文 32 位 三个程序
-            office: zh-cn
-            edition: 32
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,click:1,w-starter-1,x-starter-1,p-starter-1,click:0,x-fn,uninstall,x-plain-gone
+            plan: env,p-all,p-quit-1,uninstall,p-plain-gone
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52195724823'
-      PACKAGE_RUN_JA: '52195733141'
+      PACKAGE_RUN_ZH: '52198540686'
+      PACKAGE_RUN_JA: '52198542661'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:
@@ -119,11 +125,16 @@ jobs:
 
       - name: 装办公工具箱（打包流程刚打好的完整安装包，装到 Office）
         shell: powershell
-        timeout-minutes: 12
+        timeout-minutes: 38
         run: |
           $ErrorActionPreference = 'Stop'
           $name = $env:PKG_NAME; $run = [Environment]::GetEnvironmentVariable('${{ matrix.run }}')
           New-Item -ItemType Directory -Force C:\lab\zip | Out-Null
+          # 打包流程可能还没跑完：等它（最多 25 分钟），没通过就不往下走。
+          $until = (Get-Date).AddMinutes(25)
+          do { $state = gh api "repos/$env:GITHUB_REPOSITORY/actions/runs/$run" --jq '.status + " " + (.conclusion // "")'; if ($state -like 'completed*') { break }; Start-Sleep -Seconds 20 } while ((Get-Date) -lt $until)
+          'package run ' + $run + ': ' + $state
+          if ($state -notlike 'completed success*') { throw 'The package was not built or did not pass its tests.' }
           gh run download $run --repo $env:GITHUB_REPOSITORY --name windows-package --dir C:\lab\zip
           if ($LASTEXITCODE -ne 0) { throw 'download failed' }
           Get-FileHash "C:\lab\zip\$name.zip" -Algorithm SHA256 | Format-List
