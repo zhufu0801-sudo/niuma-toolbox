@@ -46,7 +46,7 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **Chinese and Japanese**: the interface comes in Chinese and Japanese, with Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
 - **Optional AI**: bring your own API key for AI writing and translation. Everything else works without it.
 
-> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; the macOS version is still being tested. Back up important files first.
+> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; on macOS, installation, PDF tools, the Finder menu, text recognition, and uninstall were tested, but not the buttons inside WPS or Office. Back up important files first.
 
 ## What changed in 0.17.0
 
@@ -94,6 +94,8 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
 2. **Windows**: unzip and double-click `Start.cmd`, then choose WPS, Microsoft Office, or both.
    **macOS**: in Finder, right-click `install.command` and choose **Open**.
 3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱.
+
+**Mac and Windows differences**: the tools, PDF, workflows, and slide maker are the same. In Office for Mac the tab does not appear by itself, so open it each time from Home > Add-ins; the context menu is under Quick Actions; converting Office files to PDF inside WPS before merging is not available.
 
 **Requirements**
 - WPS Office, or the Word, Excel and PowerPoint apps from Microsoft 365 / Office 2021 or later.

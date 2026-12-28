@@ -47,7 +47,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 - **中文和日文**：界面可以切换中文或日文。中国公文、日本商务文书、日本年号、审批盖章栏、竖排都考虑到了。
 - **AI 可选**：想用 AI 写作、翻译时，接入你自己的 API；不接也不影响其他功能。
 
-> 现在是公开测试版（0.17.0）。Windows + WPS 测得最多；Microsoft Office 版在 Windows 的 Microsoft 365 里逐个工具测过，Mac 版还在测试中。用于重要文件前请先备份。
+> 现在是公开测试版（0.17.0）。Windows + WPS 测得最多；Microsoft Office 版在 Windows 的 Microsoft 365 里逐个工具测过。Mac 版测过安装、PDF、右键菜单、图片转文字和卸载，WPS、Office 里的按钮还没有在 Mac 上测过。用于重要文件前请先备份。
 
 ## 0.17.0 的变化
 
@@ -100,6 +100,8 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 2. **Windows**：解压后双击 `Start.cmd`，选择装到 WPS、Microsoft Office，或者两个都装。
    **macOS**：在“访达”里右键点 `install.command` → “打开”。
 3. 完全退出 WPS / Office 再重新打开，顶部会出现“办公工具箱”标签。Microsoft Office（Windows）里，打开文件后过几秒会自动出现；没有出现时，点“开始”→“加载项”→“办公工具箱”。
+
+**Mac 和 Windows 的差别**：工具、PDF、流程、做 PPT 都一样。Mac 的 Office 里那一栏不会自动出现，每次点“开始”→“加载项”→“办公工具箱”；右键菜单在“快速操作”里；不能在 WPS 里把 Office 文件转成 PDF 再合并。
 
 **系统要求**
 - WPS Office（个人版或企业版）。

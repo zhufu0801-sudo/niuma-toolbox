@@ -93,10 +93,12 @@ if (process.argv[2] === 'uninstall') {
   });
   const canvas = async () => { const { createRequire } = await import('node:module'); return createRequire(path.join(APP, 'package.json'))('@napi-rs/canvas').createCanvas; };
   const post = async (url, body) => { const r = await fetch(BASE + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Coach-Token': await token() }, body: JSON.stringify(body) }), d = await r.json(); assert.equal(r.status, 200, JSON.stringify(d)); return d; };
+  // 画字用的字体要真的写得出这些字：云端的 Mac 上画布找不到“苹方”，会把“议、时、间”画成方框。
+  const FONT = '"Hiragino Sans GB", "Heiti SC", "Songti SC", "Hiragino Sans"';
   await step('图片转文字（系统自带的识别）：中文、日文', async () => {
     const createCanvas = await canvas();
-    for (const [lang, text, want] of [['zh', '会议时间：星期三下午', /会议.*星期三/], ['ja', '会議は水曜日の午後です', /会議.*水曜日/]]) {
-      const c = createCanvas(1200, 200), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 200); g.fillStyle = '#000'; g.font = '64px "PingFang SC", "Hiragino Sans", sans-serif'; g.fillText(text, 40, 120);
+    for (const [lang, text, want] of [['zh', '会议时间：星期三下午', /会议时间.*星期三下午/], ['ja', '会議は水曜日の午後です', /会議は水曜日の午後です/]]) {
+      const c = createCanvas(1200, 200), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 200); g.fillStyle = '#000'; g.font = '64px ' + FONT; g.fillText(text, 40, 120);
       const d = await post('/api/tools/ocr', { image: c.toBuffer('image/png').toString('base64'), lang }); console.log('   ' + lang + ' → ' + d.text); assert.match(d.text.replace(/\s/g, ''), want);
     }
   });
@@ -107,14 +109,20 @@ if (process.argv[2] === 'uninstall') {
     const got = JSON.stringify(await post('/api/pastebar/clipboard', {})); assert.match(got, /第一段 テスト/);
     const seen = [], w = watchClipboard(t => seen.push(t), { interval: 300 }), keep = setInterval(() => {}, 1000); await sleep(1200); await copy('第二段'); await sleep(1500); w.stop(); clearInterval(keep); assert.deepEqual(seen, ['第二段']);
   });
-  await step('PDF：图片转 PDF、合并、加页码、加中日文水印、压缩，文件夹名带中文和空格', async () => {
+  await step('PDF：图片转 PDF、合并、加页码、加中日文页眉、压缩，文件夹名带中文和空格', async () => {
     const createCanvas = await canvas(), dir = path.join(HOME, 'Documents', 'PDF 测试 2026'); await fs.mkdir(dir, { recursive: true });
-    const paths = []; for (const n of [1, 2]) { const c = createCanvas(600, 800), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 800); g.fillStyle = '#c00'; g.fillRect(100, 100 * n, 200, 200); const f = path.join(dir, `发票 ${n}.png`); await fs.writeFile(f, c.toBuffer('image/png')); paths.push(f); }
+    // 第二张像手机拍的照片：又大又细，压缩才有东西可压。
+    const paths = []; for (const n of [1, 2]) { const w = n * 1300 - 700, h = n * 1700 - 900, c = createCanvas(w, h), g = c.getContext('2d'), im = g.createImageData(w, h); for (let i = 0; i < im.data.length; i++) im.data[i] = i % 4 === 3 || n === 1 ? 255 : 120 + Math.random() * 90; g.putImageData(im, 0, 0); g.fillStyle = '#c00'; g.fillRect(100, 100 * n, 200, 200); const f = path.join(dir, `发票 ${n}.jpg`); await fs.writeFile(f, c.toBuffer('image/jpeg', 95)); paths.push(f); }
     const pdf = body => post('/api/tools/pdf', body), pages = async p => (await pdf({ action: 'info', path: p })).pages;
     const one = await pdf({ action: 'images-to-pdf', paths }); assert.equal(await pages(one.path), 2);
     const two = await pdf({ action: 'merge', paths: [one.path, one.path] }); assert.equal(await pages(two.path), 4);
-    const names = [one, two]; for (const body of [{ action: 'pageNumbers' }, { action: 'watermark', text: '仅供内部 社外秘' }, { action: 'compress' }]) { const r = await pdf({ ...body, path: two.path }); assert.equal(await pages(r.path), 4); names.push(r); }
-    console.log('   ' + names.map(r => path.basename(r.path)).join(' / '));
+    const numbered = await pdf({ action: 'pageNumbers', path: two.path }), marked = await pdf({ action: 'watermark', text: '副本', path: numbered.path }), head = await pdf({ action: 'headerFooter', text: '内部资料 請求書', position: 'top-center', fontSize: 28, path: one.path }), small = await pdf({ action: 'compress', level: 'small', path: two.path });
+    for (const [r, n] of [[numbered, 4], [marked, 4], [head, 2], [small, 4]]) assert.equal(await pages(r.path), n);
+    console.log('   压缩：' + small.before + ' → ' + small.after); assert.ok(small.after < small.before * 0.8);
+    // 加上去的中文、日文真的看得见：把这一页变成图片，再用系统的文字识别读一遍。
+    const shot = await pdf({ action: 'to-images', path: head.path, pages: '1', dpi: 150 }); const png = await fs.readFile(path.isAbsolute(shot.files[0]) ? shot.files[0] : path.join(shot.folder, shot.files[0]));
+    if (process.platform === 'darwin') { const d = await post('/api/tools/ocr', { image: png.toString('base64'), lang: 'ja' }); console.log('   页眉读出来是：' + d.text.replace(/\s+/g, ' ')); assert.match(d.text.replace(/\s/g, ''), /請求書/); }
+    console.log('   ' + [one, two, numbered, marked, head, small].map(r => path.basename(r.path)).join(' / '));
   });
   await step('没装 WPS 时，生成的文件改用系统默认程序打开', async () => {
     const { openDocument } = await import(path.join(APP, 'lib', 'open-document.mjs')), file = path.join(HOME, 'Documents', '打开 测试.rtf'); await fs.writeFile(file, '{\\rtf1 test}');

@@ -26,6 +26,8 @@
     'PDF 工具可以从右键菜单、桌面图标或 WPS 的“PDF 与流程”打开。Windows 11 的右键菜单要先点“显示更多选项”。':'PDF 工具可以从“应用程序”文件夹里的“PDF 工具”、访达右键的“快速操作”，或 WPS 的“PDF 与流程”打开。',
     '可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。':'可在访达里的 PDF 文件上点右键 → 快速操作，打开“应用程序”文件夹里的 PDF 工具，或从 WPS 的 PDF 与流程组打开。'
   };
+  // 提示里举的文件位置，例如 C:\资料\合同.pdf，换成 /Users/…/文稿/合同.pdf。只换提示句里“例如 / 例：”后面的，用户自己的位置不动。
+  function macPath(s){return s.replace(/((?:例如 ?|例：|（))C:\\((?:[^\\\s（）。]+\\)*)([^\\\s（）。]+)/g,function(m,lead,dirs,name){return lead+'/Users/'+(lang==='ja'?'ユーザー名':'你的用户名')+'/Documents/'+name;});}
   function macSentence(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(MAC_TEXT,m[2])?m[1]+MAC_TEXT[m[2]]+m[3]:s;}
   // 复制、粘贴、撤销、保存这些在 Mac 上是 Command；Excel 的 Ctrl+E（快速填充）、Ctrl+G（定位）等在 Mac 上仍是 Control，不换。
   function macKeys(s){return s.replace(/Ctrl\+([CVXZSA])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
@@ -35,7 +37,8 @@
     if(text===null||text===undefined)return text;
     if(MAC)text=macSentence(String(text));
     // 词典里整句就有的（例如带示例路径的提示），直接用，不先把路径抽走。
-    if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+(MAC?macKeys(JA[tm[2]]):JA[tm[2]])+tm[3];}
+    if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+(MAC?macPath(macKeys(JA[tm[2]])):JA[tm[2]])+tm[3];}
+    if(MAC)text=macPath(String(text));
     // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
     var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,own){if(lang!=='ja'&&!MAC)return own;paths.push(own);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。

@@ -70,6 +70,10 @@ test('Mac 上显示 Mac 的按键和打开办法，Windows 上不变，用户自
   assert.match(mac.t('在右侧插入辅助列，按 Ctrl+E。'),/Ctrl\+E/);
   // 用户自己写的内容（卡片名字、文件名）原样显示。
   assert.equal(mac.t('已保存“'+mac.mark('Ctrl+C 小抄')+'”。'),'已保存“Ctrl+C 小抄”。');
+  // 提示里举的文件位置也用 Mac 的写法；日文提示不管是词典里的还是服务已经翻好的都一样。
+  assert.equal(mac.t('请选择已保存的文件（要完整位置，例如 C:\\资料\\合同.pdf）。'),'请选择已保存的文件（要完整位置，例如 /Users/你的用户名/Documents/合同.pdf）。');
+  assert.equal(mac.t('请输入完整路径，例如 C:\\Users\\你的用户名\\Documents\\备份。'),'请输入完整路径，例如 /Users/你的用户名/Documents/备份。');
+  for(const s of ['PDF 文件位置，例如 C:\\资料\\合同.pdf','保存済みのファイルを選択してください（例：C:\\資料\\契約書.pdf）。','请选择已保存的文件（要完整位置，例如 C:\\资料\\合同.pdf）。']){assert.match(macJa.t(s),/\/Users\/ユーザー名\/Documents\/契約書\.pdf/);assert.match(winJa.t(s),/C:\\資料\\契約書\.pdf/);}
   // 每一句 Mac 的说法都有日文。
   for(const zh of ['需要时可重新运行 Start.cmd 选择安装到 Office。','可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。','PDF 工具可以从右键菜单、桌面图标或 WPS 的“PDF 与流程”打开。Windows 11 的右键菜单要先点“显示更多选项”。','Office 版：打开 Word、Excel、PowerPoint 的文件后，顶部会自动出现“办公工具箱”。'])
     {assert.match(macJa.t(zh),/[ぁ-ん]/);assert.doesNotMatch(macJa.t(zh),/Start\.cmd|Windows 11|自動で表示/);assert.doesNotMatch(mac.t(zh),/Start\.cmd|Windows 11|自动出现/);}
