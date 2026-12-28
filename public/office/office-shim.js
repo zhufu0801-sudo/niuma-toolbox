@@ -39,7 +39,7 @@
   function lit(v){return E&&E.literal?E.literal(v):v;}
   async function apply(planned){var id=planned.id,s=planned.source,d=planned.data;
     return Excel().run(async function(context){var src=await recheck(context,s);
-      if(id==='uniqueCount'||id==='groupSummary'){var dst=context.workbook.worksheets.add();var rows=[[s.rows[0][d.key]||'分类','次数'].concat(id==='groupSummary'?['合计']:[])].concat(d.result.map(function(r){return id==='groupSummary'?r:r.slice(0,2);}));
+      if(id==='uniqueCount'||id==='groupSummary'){var dst=context.workbook.worksheets.add();var rows=[E.heads(s.rows[0][d.key],id==='groupSummary')].concat(d.result.map(function(r){return id==='groupSummary'?r:r.slice(0,2);}));
         var out=dst.getRangeByIndexes(0,0,rows.length,rows[0].length);out.values=rows.map(function(r){return r.map(lit);});dst.getRangeByIndexes(0,0,1,rows[0].length).format.font.bold=true;out.format.autofitColumns();dst.load('name');await context.sync();
         return '已生成 '+d.result.length+' 类汇总，工作表「'+dst.name+'」。原数据保留，汇总为静态结果。';}
       var copy=src.copy('End');copy.load('name');await context.sync();var r=copy.getRange(s.address);

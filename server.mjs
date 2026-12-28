@@ -33,6 +33,7 @@ import { planRename, applyRename, undoRename } from './lib/rename-files.mjs';
 import { convertParagraphs as jaStyleConvert } from './lib/ja-style.mjs';
 import { createMaskVault, exportRecordCsv, scanModules, maskModules, restoreModules } from './lib/masking.mjs';
 import { createPostalStore } from './lib/postal-jp.mjs';
+import {useResultLanguage,named} from './lib/result-names.mjs';
 import {validateSettings,createSettingsStore,outputDirectory,defaultSettings,isJapanese,BACKUP_FOLDER,backupName} from './lib/settings.mjs';
 import {systemPaths,launchWps,wpsEnvironment,proxySettings,officeEnvironment} from './lib/windows.mjs';
 import {saveModuleToDesktop} from './lib/module-export.mjs';
@@ -79,7 +80,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
     const lang=(await settings.get()).settings.ui.language;
     return lang==='auto'?(/^ja/i.test(Intl.DateTimeFormat().resolvedOptions().locale)?'ja':'zh'):lang;
   }});
-  const outputDir=async()=>outputDirectory((await settings.get()).settings,{home:outputHome});
+  const outputDir=async()=>{const s=(await settings.get()).settings;useResultLanguage(isJapanese(s));return outputDirectory(s,{home:outputHome});};
   // 卡片 / 粘贴栏“存入时自动脱敏”：开着时，新存进去的内容马上按当前词表和方式脱敏，原文进对照表。
   async function autoMask(kind,item){if(!item)return item;try{const p=await maskVault.prefs();if(!p.autoModules)return item;const lang=(await settings.get()).settings.ui.language==='ja'?'ja':'zh';
     const r=await maskModules({cards,pasteBar,vault:maskVault,items:[{kind,id:item.id}],mode:p.mode,lang,types:p.types,words:await maskVault.currentWords(),auto:true});if(!r.changed)return item;
@@ -157,8 +158,8 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         if(url.pathname==='/api/diagnostics'){
           let environment=null;try{environment=await environmentProvider();}catch(e){environment={error:e.message};}
           const state=await settings.get(),proxy=await proxyProvider().catch(()=>null),office=await officeProvider().catch(()=>null),data=await collectDiagnostics({settingsState:state,cardsCount:(await cards.list()).length,environment,proxy,office,hosts:hostInfo,recentFiles});
-          const dir=state.settings.backups.directory,stamp=new Date(),pad=n=>String(n).padStart(2,'0');
-          const file=path.join(dir,'诊断信息-'+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'-'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+'-'+randomBytes(3).toString('hex')+'.json');
+          useResultLanguage(isJapanese(state.settings));const dir=state.settings.backups.directory,stamp=new Date(),pad=n=>String(n).padStart(2,'0');
+          const file=path.join(dir,named('诊断信息-','診断情報-')+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'-'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+'-'+randomBytes(3).toString('hex')+'.json');
           try{await fs.mkdir(dir,{recursive:true});await fs.writeFile(file,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx'});}catch(e){return json(res,500,{error:'诊断信息没能保存：'+e.message});}
           return json(res,200,{path:file});
         }
@@ -235,7 +236,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           const {buffer,plan}=await exportStudio(input);
           if(url.pathname.endsWith('/open')){
             // 用演示标题做文件名，放在“生成文件的文件夹”里（以前放在安装目录 generated\studio、名字是一串数字，客户找不到）。
-            const filename=await saveNew(studioDir||await outputDir(),(String(plan.title||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').trim().slice(0,40)||'演示文稿')+'.pptx',buffer);
+            const filename=await saveNew(studioDir||await outputDir(),(String(plan.title||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').trim().slice(0,40)||named('演示文稿','プレゼンテーション'))+'.pptx',buffer);
             try{await openPresentation(filename);}catch(e){return json(res,502,{error:e.message+' 文件已保存在：'+filename,filePath:filename});}
             return json(res,200,{opened:true,filePath:filename,pages:plan.pages.length});
           }
@@ -261,7 +262,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if(url.pathname==='/api/workflows'&&req.method==='POST'){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败。'});
-        let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)return json(res,413,{error:'流程内容太大。'});chunks.push(chunk);}try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
+        let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)return json(res,413,{error:'流程内容太大。'});chunks.push(chunk);}useResultLanguage(isJapanese((await settings.get()).settings));try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
         if(input.action==='list')result={workflows:await workflows.list()};
         else if(input.action==='save')result={workflow:await workflows.save(input.workflow)};
         else if(input.action==='delete')result=await workflows.remove(input.id);
@@ -283,7 +284,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         const name=url.pathname.slice('/api/tools/'.length);if(!['ocr','pdf-to-word','extract-images','compress-images','history','reveal','auto-backup','exists','mail-merge','pdf','codes','stitch','rename','ja-style','mask','postal','file-dialog','export-prepare','export-cleanup','open-result'].includes(name))return json(res,404,{error:'没有这个功能。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>120*1024*1024)return json(res,413,{error:'文件太大了（上传最多约 80 MB）。'});chunks.push(chunk);}
         let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'提交内容格式不正确。'});}
-        const backupDir=(await settings.get()).settings.backups.directory;
+        const saved=(await settings.get()).settings,backupDir=saved.backups.directory;useResultLanguage(isJapanese(saved));
         try{
           if(name==='file-dialog')return json(res,200,await chooseFiles({folder:!!input.folder}));
           if(name==='export-prepare')return json(res,200,await exportJobs.prepare(input.paths,await outputDir()));
@@ -303,7 +304,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
             docBusy=true;try{const result=await runPdfAction({...input,outputDir:await outputDir()});if(input.open&&(result.path||result.folder))await docTools.reveal({path:result.path||result.folder}).catch(()=>{});return json(res,200,result);}finally{docBusy=false;}}          // 2026-11-24：批量二维码 / 条形码、PPT 拼长图、批量重命名。结果都放进“生成文件”文件夹，原文件不改（重命名除外，会留记录可改回）。
           if(name==='codes'){const result=await makeCodes({items:input.items,kind:input.kind==='barcode'?'barcode':'qr',outputDir:await outputDir()});if(input.base64){if(result.files.length>200)throw Error('Office 版一次最多 200 个。');result.data=await Promise.all(result.files.map(f=>f?fs.readFile(f).then(b=>b.toString('base64')):''));}return json(res,200,result);}
           if(name==='stitch'){const paths=[].concat(input.paths||[]).map(String),first=paths[0]||'';if(!path.isAbsolute(first))throw Error('图片位置无效。');const out=path.join(path.dirname(first),String(input.name||'长图').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,60)+'.png');const result=await stitchVertical({paths,output:out});if(input.open)await docTools.reveal({path:result.path}).catch(()=>{});return json(res,200,result);}
-          if(name==='rename'){const logDir=path.join(await outputDir(),'重命名记录'),act=String(input.action||'preview');
+          if(name==='rename'){const logDir=path.join(await outputDir(),named('重命名记录','名前変更の記録')),act=String(input.action||'preview');
             if(act==='undo')return json(res,200,await undoRename({logDir}));
             if(act==='apply')return json(res,200,await applyRename({paths:input.paths,rule:input.rule,logDir}));
             return json(res,200,await planRename({paths:input.paths,rule:input.rule}));}

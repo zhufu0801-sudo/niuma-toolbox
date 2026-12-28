@@ -10,7 +10,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
-using Accessibility;
+using System.Windows.Automation;
 using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle("OfficeToolboxStarter")]
@@ -52,8 +52,11 @@ namespace OfficeToolbox
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
-        [DllImport("oleacc.dll")] public static extern int AccessibleObjectFromWindow(IntPtr h, uint id, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out object acc);
-        [DllImport("oleacc.dll")] public static extern int AccessibleChildren(IAccessible parent, int start, int count, [Out, MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] object[] kids, out int got);
+        [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+        [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr l);
+        [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
+        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr h, ref POINT p);
         [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int attribute, ref int value, int size);
         [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint ms);
         [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint ms);
@@ -356,80 +359,132 @@ namespace OfficeToolbox
             if (host == "word") Call(helper, "Close", new object[] { 0 }, new[] { "SaveChanges" });
             else if (host == "excel") Call(helper, "Close", new object[] { false }, new[] { "SaveChanges" });
             else Call(helper, "Close", new object[0], new string[0]);
-            Release();
+            Release(); closedAt = Environment.TickCount;
             Log("closed helper, files left=" + Documents());
         }
         void Release() { if (helper == null) return; try { Marshal.ReleaseComObject(helper); } catch { } helper = null; }
         // 侧栏载入后，Office 会把辅助文件当成“改过”。用户这时退出，就会问要不要保存一份他没见过的 start 文件，所以一直记成没改过。
         void Calm() { if (helper != null) try { if (host == "powerpoint") Set(helper, "Saved", -1); else Set(helper, "Saved", true); } catch { } }
 
-        // 载入加载项时，Word 和 Excel 每次都会在“办公工具箱”下面弹一个彩色介绍、并切到那一栏；点过“了解”下次还会来。
-        // 替用户点掉它，再切回“开始”。notice=0 不管它；home=0 点掉以后停在“办公工具箱”。
-        Timer tend; int tends; int noticeStep; IntPtr notice; readonly Dictionary<IntPtr, int> looked = new Dictionary<IntPtr, int>();
-        void Tend() { if (helper == null) return; tends = 0; noticeStep = Flag("notice", true) ? 0 : 9; tend = new Timer(); tend.Interval = 100; tend.Tick += OnTend; tend.Start(); }
-        void StopTending() { try { if (tend != null) { tend.Stop(); tend.Dispose(); tend = null; } } catch { } }
+        // 载入加载项时，Office 会在“办公工具箱”下面弹一个彩色介绍、并切到那一栏；点过“了解”下次还会来。
+        // 后台线程盯着：看到介绍就替用户按它的按钮，功能区被切走了就回到“开始”。notice=0 不管介绍；home=0 停在“办公工具箱”。
+        // 找按钮、看停在哪一栏用的是系统的界面自动化，全在后台线程里做，慢了也不会卡住 Office。
+        Timer tend; int tends; volatile bool looking; volatile bool goHome; volatile int closedAt;
+        void Tend()
+        {
+            if (helper == null) return;
+            tends = 0; closedAt = 0; goHome = false;
+            if (Flag("notice", true) || Flag("home", true)) { looking = true; var t = new Thread(Look); t.IsBackground = true; t.SetApartmentState(ApartmentState.MTA); t.Start(); }
+            tend = new Timer(); tend.Interval = 100; tend.Tick += OnTend; tend.Start();
+        }
+        void StopTending() { looking = false; try { if (tend != null) { tend.Stop(); tend.Dispose(); tend = null; } } catch { } }
         void OnTend(object sender, EventArgs e)
         {
             try
             {
-                tends++;
-                if (tends % 5 == 1) Calm();
-                if (noticeStep == 0) { IntPtr h = FindNotice(); if (h != IntPtr.Zero) { notice = h; noticeStep = 1; Home(); } }
-                else if (noticeStep < 9 && (!Win.IsWindow(notice) || !Win.IsWindowVisible(notice))) { noticeStep = 9; Log("notice is gone"); }
-                else if (noticeStep == 5) { Win.PostMessage(notice, 0x0010, IntPtr.Zero, IntPtr.Zero); noticeStep++; }
-                else if (noticeStep == 8) { Log("notice did not close: hiding it, hr=0x" + Win.Cloak(notice, true).ToString("X")); noticeStep = 9; }
-                else if (noticeStep < 9) noticeStep++;
-                // 电脑慢的时候，介绍可能在辅助文件关掉以后才弹出来，再多等一会儿。
-                if (tends > 300 || noticeStep == 9 && helper == null) StopTending();
+                if (tends++ % 5 == 0) Calm();
+                if (goHome) { goHome = false; Home(); }
+                if (!looking && helper == null) StopTending();
             }
-            catch (Exception ex) { Log("notice " + Describe(ex)); StopTending(); }
+            catch (Exception ex) { Log("tend " + Describe(ex)); StopTending(); }
         }
         void Home()
         {
-            if (!Flag("home", true) || ribbon == null) { Log("ribbon " + (ribbon == null ? "not available" : "left on the toolbox")); return; }
+            if (ribbon == null) { Log("ribbon not available"); return; }
             try { Call(ribbon, "ActivateTabMso", new object[] { "TabHome" }, null); Log("back to the Home tab"); } catch (Exception ex) { Log("tab " + Describe(ex)); }
         }
-        // 找到就按它的按钮。只认标题是工具箱名字的那一个，别的提示（用户自己停在按钮上看的说明之类）不碰。
-        IntPtr FindNotice()
+
+        void Look()
         {
-            string[] names = Text("names", "办公工具箱|オフィスツールボックス").Split('|');
-            foreach (IntPtr h in Win.OfThread(uiThread))
+            try
             {
-                if (!Win.IsWindowVisible(h) || Win.Class(h) != "Net UI Tool Window") continue;
-                Win.RECT r; if (!Win.GetWindowRect(h, out r) || r.R - r.L < 150 || r.B - r.T < 70) continue;
-                int n; looked.TryGetValue(h, out n); if (n > 20) continue; looked[h] = n + 1;
-                Guid iid = new Guid("618736E0-3C3D-11CF-810C-00AA00389B71"); object o;
-                int hr = Win.AccessibleObjectFromWindow(h, 0xFFFFFFFC, ref iid, out o); var root = o as IAccessible;
-                if (hr != 0 || root == null) { if (n == 0) Log("notice window without accessibility hr=0x" + hr.ToString("X")); continue; }
-                var said = new List<string>(); IAccessible button = null; object id = 0; int left = 60;
-                Walk(root, 0, said, ref button, ref id, ref left);
-                bool ours = false; foreach (string name in names) if (said.Contains(name)) ours = true;
-                if (n == 0 || ours) Log("notice window " + (r.R - r.L) + "x" + (r.B - r.T) + " ours=" + ours + " button=" + (button != null) + " texts=" + said.Count);
-                if (!ours || button == null) continue;
-                try { button.accDoDefaultAction(id); Log("pressed the button of the notice"); } catch (Exception ex) { Log("press " + Describe(ex)); }
-                return h;
+                string[] titles = Text("names", "办公工具箱|オフィスツールボックス").Split('|'), tabs = Text("tabs", "办公工具箱|ツールボックス").Split('|');
+                bool notice = Flag("notice", true), home = Flag("home", true), wasOff = false; int homes = 0, clickedAt = -10000; string last = "";
+                var looks = new Dictionary<IntPtr, int>(); int start = Environment.TickCount;
+                while (looking && Environment.TickCount - start < 45000)
+                {
+                    Thread.Sleep(120);
+                    if (notice) foreach (IntPtr h in Win.OfThread(uiThread)) if (IsNotice(h)) { int n; looks.TryGetValue(h, out n); if (n < 12) { looks[h] = n + 1; if (Dismiss(h, titles)) looks[h] = 100; } }
+                    if ((Win.GetAsyncKeyState(1) & 0x8001) != 0) clickedAt = Environment.TickCount;
+                    if (home)
+                    {
+                        System.Windows.Rect place; bool? on = OnOurTab(UserWindow(), tabs, out place);
+                        string now = on == null ? "not there" : on.Value ? "selected" : "not selected"; if (now != last) { last = now; Log("toolbox tab: " + now); }
+                        if (on == false) wasOff = true;
+                        else if (on == true && homes < 8)
+                        {
+                            // 一出现就停在这一栏，或者没人点它却切了过来：是 Office 自己切的，切回去。用户自己点的不动。
+                            Win.POINT c; Win.GetCursorPos(out c);
+                            bool person = wasOff && (Environment.TickCount - clickedAt < 1000 || place.Contains(c.X, c.Y));
+                            if (person) { home = false; Log("the person opened the toolbox tab: leaving it"); }
+                            else { homes++; goHome = true; Thread.Sleep(350); }
+                        }
+                    }
+                    if (closedAt != 0 && Environment.TickCount - closedAt > 4000) break;
+                }
             }
+            catch (Exception ex) { Log("look " + Describe(ex)); }
+            finally { looking = false; }
+        }
+        // 用户正在看的那个窗口（不是辅助文件的）。
+        IntPtr UserWindow()
+        {
+            IntPtr f = Win.GetForegroundWindow(); if (Ours(f) && f != helperWindow && Win.Class(f) == frameClass) return f;
+            foreach (IntPtr h in Win.OfThread(uiThread)) if (h != helperWindow && !IsCloaked(h) && Win.IsWindowVisible(h) && Win.Class(h) == frameClass) return h;
             return IntPtr.Zero;
         }
-        static void Walk(IAccessible a, int depth, List<string> said, ref IAccessible button, ref object id, ref int left)
+        // 只在功能区那个子窗口里找，不去翻文档内容（大表格会很慢）。
+        static bool? OnOurTab(IntPtr frame, string[] tabs, out System.Windows.Rect place)
         {
-            if (depth > 7 || left-- <= 0) return;
-            Look(a, 0, said, ref button, ref id);
-            int count = 0; try { count = a.accChildCount; } catch { }
-            if (count <= 0) return;
-            var kids = new object[Math.Min(count, 30)]; int got;
-            if (Win.AccessibleChildren(a, 0, kids.Length, kids, out got) < 0) return;
-            for (int i = 0; i < got && i < kids.Length; i++)
+            place = System.Windows.Rect.Empty; if (frame == IntPtr.Zero) return null;
+            Win.RECT f; Win.GetWindowRect(frame, out f); var found = new List<IntPtr>();
+            Win.EnumChildWindows(frame, delegate(IntPtr h, IntPtr l)
             {
-                var child = kids[i] as IAccessible;
-                if (child != null) Walk(child, depth + 1, said, ref button, ref id, ref left);
-                else if (kids[i] is int) Look(a, (int)kids[i], said, ref button, ref id);
-            }
+                Win.RECT r; if (Win.IsWindowVisible(h) && Win.Class(h) == "NetUIHWND" && Win.GetWindowRect(h, out r) && r.R - r.L > (f.R - f.L) / 2 && r.T - f.T < 200) found.Add(h);
+                return true;
+            }, IntPtr.Zero);
+            foreach (IntPtr h in found)
+                foreach (string name in tabs)
+                {
+                    AutomationElement tab = AutomationElement.FromHandle(h).FindFirst(TreeScope.Descendants, new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TabItem), new PropertyCondition(AutomationElement.NameProperty, name)));
+                    if (tab == null) continue;
+                    object p; if (!tab.TryGetCurrentPattern(SelectionItemPattern.Pattern, out p)) continue;
+                    place = tab.Current.BoundingRectangle; return ((SelectionItemPattern)p).Current.IsSelected;
+                }
+            return null;
         }
-        static void Look(IAccessible a, int child, List<string> said, ref IAccessible button, ref object id)
+        static bool IsNotice(IntPtr h)
         {
-            try { string name = a.get_accName(child); if (!string.IsNullOrEmpty(name)) said.Add(name.Trim()); } catch { }
-            try { if (button == null && Convert.ToInt32(a.get_accRole(child)) == 43) { button = a; id = child; } } catch { }
+            Win.RECT r; return Win.IsWindowVisible(h) && Win.Class(h) == "Net UI Tool Window" && Win.GetWindowRect(h, out r) && r.R - r.L >= 150 && r.B - r.T >= 70;
+        }
+        static bool Gone(IntPtr h) { for (int i = 0; i < 8; i++) { Thread.Sleep(100); if (!Win.IsWindow(h) || !Win.IsWindowVisible(h)) return true; } return false; }
+        // 只认标题是工具箱名字的那一个，别的提示（用户自己停在按钮上看的说明之类）不碰。返回 true＝不用再看它了。
+        bool Dismiss(IntPtr h, string[] titles)
+        {
+            AutomationElement root = AutomationElement.FromHandle(h), button = null; bool ours = false; string label = "";
+            foreach (AutomationElement x in root.FindAll(TreeScope.Descendants, new OrCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text), new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button))))
+            {
+                string name = (x.Current.Name ?? "").Trim();
+                if (x.Current.ControlType == ControlType.Text) { foreach (string t in titles) if (name == t) ours = true; }
+                else if (name != "" && !x.Current.BoundingRectangle.IsEmpty) { button = x; label = name; }
+            }
+            if (!ours || button == null) return false;
+            System.Windows.Rect at = button.Current.BoundingRectangle; string how = "";
+            // 先不画出来，少闪一下；按掉以后再恢复，因为 Office 会拿同一个窗口显示别的提示。
+            Win.Cloak(h, true);
+            try
+            {
+                object p; if (button.TryGetCurrentPattern(InvokePattern.Pattern, out p)) try { ((InvokePattern)p).Invoke(); how = "invoke"; } catch (Exception ex) { how = "invoke failed " + Describe(ex); }
+                if (Gone(h)) { Log("pressed “" + label + "” on the notice (" + how + ")"); return true; }
+            }
+            finally { if (Win.IsWindow(h)) Win.Cloak(h, false); }
+            // 再试一次：像鼠标那样点在按钮上（只发给这个窗口，不动用户的鼠标）。
+            IntPtr target = h; double area = double.MaxValue; int x0 = (int)(at.Left + at.Width / 2), y0 = (int)(at.Top + at.Height / 2);
+            Win.EnumChildWindows(h, delegate(IntPtr c, IntPtr l) { Win.RECT r; if (Win.IsWindowVisible(c) && Win.GetWindowRect(c, out r) && x0 >= r.L && x0 < r.R && y0 >= r.T && y0 < r.B && (double)(r.R - r.L) * (r.B - r.T) <= area) { area = (double)(r.R - r.L) * (r.B - r.T); target = c; } return true; }, IntPtr.Zero);
+            var pt = new Win.POINT(); pt.X = x0; pt.Y = y0; Win.ScreenToClient(target, ref pt); IntPtr where = new IntPtr((pt.Y << 16) | (pt.X & 0xFFFF));
+            Win.PostMessage(target, 0x0200, IntPtr.Zero, where); Win.PostMessage(target, 0x0201, new IntPtr(1), where); Win.PostMessage(target, 0x0202, IntPtr.Zero, where);
+            bool gone = Gone(h); Log((gone ? "clicked “" : "could not press “") + label + "” on the notice (" + how + ", then a click at " + pt.X + "," + pt.Y + " of " + Win.Class(target) + ")");
+            return gone;
         }
     }
 }
