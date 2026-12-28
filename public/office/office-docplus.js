@@ -53,7 +53,9 @@
   function landscapePages(){return Promise.reject(Error('Word 版加载项不能自动改页面方向。请在所选内容前后各插入“布局 → 分隔符 → 下一页”，再把中间这一节设为“布局 → 纸张方向 → 横向”。'));}
 
   // ---------- 表格一键美化 ----------
-  function tableBeautify(api,o){return api.Word.run(async function(context){var t=context.document.getSelection().tables;t.load('items');await context.sync();var list=t.items;
+  function tableBeautify(api,o){return api.Word.run(async function(context){var sel=context.document.getSelection(),t=sel.tables,own=sel.parentTableOrNullObject;t.load('items');if(own)own.load('isNullObject');await context.sync();
+    // 真的 Word 里，光标或选区在单元格里时 tables 是空的（它只列出整张被选中的表），所在的表要另外问。
+    var list=t.items.length?t.items:own&&!own.isNullObject?[own]:[];
     if(!list.length){var all=context.document.body.tables;all.load('items');await context.sync();need(all.items.length,'没有表格。请把光标放进表格里再执行。');if(!o.confirmed)return {confirm:'光标不在表格里。要美化整篇文档的 '+all.items.length+' 张表格吗？'};list=all.items;}
     var bg=(root.WorkbenchSettings&&root.WorkbenchSettings.snapshot()&&root.WorkbenchSettings.snapshot().settings.table.headerBackground)||'#DDEBF7';
     list.forEach(function(tb){try{['Top','Bottom','Left','Right','InsideHorizontal','InsideVertical'].forEach(function(s){var b=tb.getBorder(s);b.type='Single';b.width=0.5;b.color='#000000';});}catch(e){}
@@ -89,7 +91,9 @@
     var pats=add?['[一-龥ぁ-ヿ][A-Za-z0-9]','[A-Za-z0-9%][一-龥ぁ-ヿ]']:['[一-龥ぁ-ヿ][ 　][A-Za-z0-9]','[A-Za-z0-9%][ 　][一-龥ぁ-ヿ]'];
     var rs=pats.map(function(p){var r=sel.search(p,{matchWildcards:true});r.load('items/text');return r;});await context.sync();var hits=[];rs.forEach(function(r){hits=hits.concat(r.items);});
     if(!hits.length)return add?'所选文字里中文和英文、数字之间已经有空格（或没有中英文相邻的地方）。':'所选文字里中文和英文、数字之间没有空格。';need(hits.length<=2000,'要改的地方超过 2000 处，请分段选择。');
-    hits.forEach(function(r){var t=r.text;r.insertText(add?t[0]+' '+t.slice(1):t[0]+t.slice(-1),'Replace');});await context.sync();
+    // 只在两个字中间插入或删掉空格，不重写文字：“其中3台”的“中3”和“3台”是两处重叠的结果，重写会把 3 写成两个；也不会丢掉原来的字体、加粗。
+    var spots=hits.map(function(r){var x=r.search(add?r.text[0]:r.text[1],{matchCase:true});x.load('items');return x;});await context.sync();
+    spots.forEach(function(x){if(!x.items[0])return;if(add)x.items[0].insertText(' ','End');else x.items[0].delete();});await context.sync();
     return add?'已在 '+hits.length+' 处中文和英文、数字之间加了空格。':'已去掉 '+hits.length+' 处中文和英文、数字之间的空格。';});};}
 
   // Word 转 PPT：按标题层级整理大纲，交给本机“PPT 版式工作室”生成并打开（装了 WPS 用 WPS 演示，否则用默认程序）。

@@ -23,13 +23,16 @@
   var spot={on:false,handler:null,sheetId:null,area:null};
   function spotFormula(r,c){return '=OR(ROW()='+(r+1)+',COLUMN()='+(c+1)+')';}
   async function drawSpot(ctx){var ws=ctx.workbook.worksheets.getActiveWorksheet(),cell=ctx.workbook.getActiveCell();cell.load('rowIndex,columnIndex');ws.load('id');await ctx.sync();await clearSpot(ctx);var area=ws.getRangeByIndexes(0,0,Math.max(cell.rowIndex+60,200),Math.max(cell.columnIndex+20,30)),cf=area.conditionalFormats.add('Custom');cf.custom.rule.formula=spotFormula(cell.rowIndex,cell.columnIndex);cf.custom.format.fill.color='#FFE699';spot.sheetId=ws.id;await ctx.sync();}
+  // 按住方向键时选区变得很快：上一次还没画完就只记下“还要再画一次”，画完再补，免得留下两处高亮。
+  var spotBusy=false,spotAgain=false;
+  async function followSpot(api){if(spotBusy){spotAgain=true;return;}spotBusy=true;try{do{spotAgain=false;await api.Excel.run(async function(c2){if(spot.on)await drawSpot(c2);});}while(spotAgain&&spot.on);}finally{spotBusy=false;}}
   async function clearSpot(ctx){var sheets=ctx.workbook.worksheets;sheets.load('items');await ctx.sync();var all=sheets.items.map(function(w){var c=w.getRange().conditionalFormats;c.load('items/type');return c;});await ctx.sync();var rules=[];all.forEach(function(c){c.items.forEach(function(f){if(f.type==='Custom'){var r=f.custom.rule;r.load('formula');rules.push({f:f,r:r});}});});await ctx.sync();var k=0;rules.forEach(function(x){if(SP().isSpot(x.r.formula)){x.f.delete();k++;}});await ctx.sync();return k;}
 
   var tools={
     spotlight:function(api){return run(api,async function(ctx){
-      if(spot.on){spot.on=false;try{if(spot.handler)await spot.handler.remove;}catch(ignore){}spot.handler=null;await clearSpot(ctx);return '聚光灯已关闭，高亮已清除。';}
+      if(spot.on){spot.on=false;var old=spot.handler;spot.handler=null;try{if(old)await api.Excel.run(old.context,async function(c2){old.remove();await c2.sync();});}catch(ignore){}await clearSpot(ctx);return '聚光灯已关闭，高亮已清除。';}
       await drawSpot(ctx);spot.on=true;
-      try{spot.handler=ctx.workbook.worksheets.onSelectionChanged.add(function(){return api.Excel.run(function(c2){return spot.on?drawSpot(c2):null;});});await ctx.sync();return '聚光灯已打开：当前行和列会跟着选中的单元格移动（需要保持侧栏打开）。再点一次关闭并清除高亮。';}
+      try{spot.handler=ctx.workbook.worksheets.onSelectionChanged.add(function(){return followSpot(api);});await ctx.sync();return '聚光灯已打开：当前行和列会跟着选中的单元格移动（需要保持侧栏打开）。再点一次关闭并清除高亮。';}
       catch(e){return '已高亮当前行和列。这个 Excel 版本不能跟着选区自动移动：换位置后再点两次“聚光灯”。';}});},
     bandRows:function(api){return run(api,async function(ctx){var r=await selected(ctx),cfs=r.conditionalFormats;cfs.load('items/type');await ctx.sync();var rules=[];cfs.items.forEach(function(f){if(f.type==='Custom'){f.custom.rule.load('formula');rules.push(f);}});await ctx.sync();var removed=0;rules.forEach(function(f){if(SP().isBand(f.custom.rule.formula)){f.delete();removed++;}});if(removed){await ctx.sync();return '已取消选区里的隔行填色。';}
       need(r.rowCount>=3,'请选中整张表（至少 3 行，可连同表头）。');var body=r.worksheet.getRangeByIndexes(r.rowIndex+1,r.columnIndex,r.rowCount-1,r.columnCount),cf=body.conditionalFormats.add('Custom');cf.custom.rule.formula='=MOD(ROW()-'+(r.rowIndex+2)+',2)=1';cf.custom.format.fill.color='#DDEBF7';await ctx.sync();return '已给选区隔行填色（第一行当作表头不填）。排序、筛选后仍是隔行。再点一次取消。';});},

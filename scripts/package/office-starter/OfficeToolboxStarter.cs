@@ -40,6 +40,7 @@ namespace OfficeToolbox
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
         [DllImport("user32.dll")] public static extern bool EnumThreadWindows(uint thread, EnumProc cb, IntPtr l);
@@ -63,7 +64,7 @@ namespace OfficeToolbox
     [ComVisible(true), Guid("3C0E6B5E-6C1B-4B1E-9C55-0FF1CE7001B1"), ProgId("OfficeToolbox.Starter"), ClassInterface(ClassInterfaceType.None)]
     public class Starter : IDTExtensibility2
     {
-        object app; string host = ""; string frameClass = ""; object helper; Timer timer; int step; int tries; bool done; bool waitLogged;
+        object app; string host = ""; string frameClass = ""; object helper; Timer timer; int step; int tries; int leaves; bool done; bool waitLogged;
         uint uiThread; volatile IntPtr helperWindow = IntPtr.Zero; volatile bool opening; volatile bool watching;
         readonly HashSet<IntPtr> before = new HashSet<IntPtr>();
         readonly List<IntPtr> cloaked = new List<IntPtr>();
@@ -177,12 +178,31 @@ namespace OfficeToolbox
                     // 用户已经把自己的窗口都关了：平时关掉最后一个窗口，程序就退出；现在只剩看不见的辅助文件，替它退出，不留在后台。
                     bool alone = OnlyHelperLeft();
                     Close();
-                    if (alone) { Log("the user closed everything else: quitting"); try { Call(app, "Quit", new object[0], new string[0]); return; } catch (Exception ex) { Log("quit failed " + Describe(ex)); } }
+                    if (alone) { step = 3; Leave(true); return; }
                     timer.Interval = 400; timer.Start();
                 }
+                else if (step == 3) Leave(false);
                 else { Uncloak(); Stop(); }
             }
             catch (Exception ex) { Log("error " + Describe(ex)); Finish(); }
+        }
+
+        // 用户已经不用这个程序了，替它退出。PowerPoint 收到 Quit 有时不退（关完文件还留着一个空窗口），
+        // 所以隔一会儿再看：还在就像用户点右上角的叉那样，把剩下的空窗口关掉。这中间用户又打开了文件，就不再退出。
+        void Leave(bool first)
+        {
+            if (first)
+            {
+                Log("the user closed everything else: quitting");
+                timer.Interval = 1500; timer.Start(); // 先排好下一次检查：Quit 成功的话，Office 会先通知我们停下
+                try { Call(app, "Quit", new object[0], new string[0]); } catch (Exception ex) { Log("quit failed " + Describe(ex)); }
+                return;
+            }
+            if (Documents() > 0) { Log("a file was opened again: staying"); Uncloak(); Stop(); return; }
+            if (++leaves > 5) { Log("could not quit: showing the window again"); Uncloak(); Stop(); return; }
+            foreach (IntPtr h in Win.OfThread(uiThread))
+                if (Win.Class(h) == frameClass && Win.IsWindowVisible(h)) { Log("still running: closing the empty window"); Win.PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero); }
+            timer.Interval = 1500; timer.Start();
         }
 
         static object Get(object o, string name) { return o.GetType().InvokeMember(name, BindingFlags.GetProperty, null, o, null); }
