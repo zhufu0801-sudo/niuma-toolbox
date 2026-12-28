@@ -22,18 +22,13 @@ public static class MediumLauncher {
   [DllImport("user32.dll", SetLastError = true)] static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint change);
   // The desktop of this machine runs with administrator rights. While it is in front, Windows takes no mouse clicks from the lab, and an Office
   // that starts may not come to the front by itself. On a person's computer a double-clicked file does come to the front: allow that here.
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string title);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
-  // Presses the "x" of the machine's own message about the paging file whenever it shows up, as long as this launcher runs.
+  // Ends the machine's own message about the paging file (closing it only opens the settings window behind it) whenever it shows up, as long as this launcher runs.
   public static void CloseMachineNotes() {
     var t = new System.Threading.Thread(delegate() {
       while (true) {
-        IntPtr h = FindWindow("#32770", "System Properties");
-        if (h != IntPtr.Zero) {
-          uint pid; GetWindowThreadProcessId(h, out pid); string who = pid.ToString();
-          try { using (var p = System.Diagnostics.Process.GetProcessById((int)pid)) who = p.ProcessName; } catch (Exception) { }
-          Notes += DateTime.Now.ToString("HH:mm:ss") + " closed the paging file message of " + who + "; "; PostMessage(h, 0x0010, IntPtr.Zero, IntPtr.Zero);
+        foreach (var p in System.Diagnostics.Process.GetProcessesByName("SystemPropertiesPerformance")) {
+          try { p.Kill(); Notes += DateTime.Now.ToString("HH:mm:ss") + " ended the paging file message; "; } catch (Exception ex) { Notes += "paging file message: " + ex.Message + "; "; }
+          p.Dispose();
         }
         System.Threading.Thread.Sleep(400);
       }

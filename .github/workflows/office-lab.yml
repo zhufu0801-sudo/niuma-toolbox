@@ -24,19 +24,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十轮：第九轮 Excel 后半已过。云端的桌面是管理员权限，它在前面时测试的点击进不去；run-medium.ps1 让打开的 Office 能自己到前面来，和真人双击文件时一样。
-          - name: 中文 Word
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout,w-none-2
+          # 第十一轮：第十轮里没弹那个提示的两台（中文 Word、日文 Excel 前半）全过；弹了的四台重跑，直接结束那个提示的程序。
           - name: 日文 Word
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout
+            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout,w-none-2
           - name: 中文 PowerPoint
             office: zh-cn
             edition: 64
@@ -54,12 +48,6 @@ jobs:
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-all:1-44,x-callout
-          - name: 日文 Excel 前半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
             plan: env,x-all:1-44,x-callout
     env:
       GH_TOKEN: ${{ github.token }}
