@@ -1,6 +1,6 @@
 // 办公工具箱 · Microsoft Word 版“文档整理”（Office.js）。和 WPS 版同名同规则。
 // Office.js 读不到页码、浮动图片和制表位，相关部分改用段落 OOXML 处理，或在结果里说明需要手动完成的步骤。
-// 需要确认的工具先返回 {confirm:'提示'}，用户确认后带 options.confirmed=true 再执行。尚未在真实 Microsoft Word 中验证。
+// 需要确认的工具先返回 {confirm:'提示'}，用户确认后带 options.confirmed=true 再执行。2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){
   'use strict';
   var CJK='\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff',MM=2.83465;

@@ -1,6 +1,6 @@
 // 办公工具箱 · Microsoft Excel 版“表格整理”和“表格体检”（Office.js）。和 WPS 版同名同规则。
 // 需要确认的工具先返回 {confirm:'提示'}，确认后带 options.confirmed=true 再执行。Excel 的撤销同样不能还原加载项写入的内容。
-// 尚未在真实 Microsoft Excel 中验证。
+// 2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){
   'use strict';
   var NOUNDO='Excel 的撤销不能还原加载项写入的内容，重要文件请先“备份当前文件”。';

@@ -1,5 +1,5 @@
 // 办公工具箱 · Microsoft Office 版的第二批新功能（2026-11-24）。规则和 WPS 版一样；Office.js 做不到的给出操作步骤。
-// 挂在 OfficeAddinTools 上：list 里多出这些工具，run 先找这里的实现。尚未在真实 Microsoft Office 中验证。
+// 挂在 OfficeAddinTools 上：list 里多出这些工具，run 先找这里的实现。2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){'use strict';
 var base=root.OfficeAddinTools;if(!base)return;
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}

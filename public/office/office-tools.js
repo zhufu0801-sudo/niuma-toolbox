@@ -1,6 +1,6 @@
 // 办公工具箱 · Microsoft Office 版工具（Office.js）。和 WPS 版同名同规则，只是改成 Office.js 的“先排队、再 sync”写法。
 // 每个工具：run(api, options) → 结果文字；需要确认的工具先返回 {confirm:'提示'}，用户点确认后带 options.confirmed=true 再执行。
-// api = {Excel, Word}（测试时传入模拟对象）。尚未在真实 Microsoft Office 中验证。
+// api = {Excel, Word}（测试时传入模拟对象）。2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){
   'use strict';
   var CM=28.3465;
@@ -237,5 +237,15 @@
         return '已在右侧写入 '+rows.length+' 个读音公式。只有用日文输入法输入的文字才有读音信息。';}
       return '已在选区右侧写入 '+rows.length+' 项结果'+(skip?'，'+skip+' 个无法识别的单元格已跳过':'')+(bad?'，'+bad+' 项有问题已标出':'')+'。原数据未改动。';});}
   function run(host,id,api,options){if(host==='excel'&&LOCALE[id])return localeExcel(api,id,options||{});if(id==='saveCard')return saveCard(host,api,options||{});if(id==='backupFile')return backupFile(host,api,options||{});if(id==='exportPdf')return exportPdf(host,api,options||{});if(id==='insertCard')return insertCard(host,api,options||{});var set=host==='excel'?excel:host==='word'?word:host==='powerpoint'?ppt:{};var p=plus(host),fn=set[id]||(p&&p.tools[id]);if(!fn)return Promise.reject(Error('工具无法识别。'));return Promise.resolve().then(function(){return fn(api,options||{});});}
-  root.OfficeAddinTools={list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
+  // 按下按钮后侧栏先问的那句“将执行…是否继续”，这些工具不用问：同一件事不问两遍。
+  // asks：动手前自己会说清楚要改几处再问（有的只在没选中内容、要改整篇时问，选中了就直接改，Word 里可以 Ctrl+Z）。still：只看、只另存或只给步骤，不改文件。
+  var QUIET={asks:{
+    excel:['removeDuplicates','fillBlanks','zenHan','postalFormat','compareRanges','textToNumber','deleteBlankRows','addPrefixSuffix','wrapIferror','mergedNumbering','swapColumns','renameSheets','splitByColumn','mergeSheets','printSheetSetup'],
+    word:['deleteBlankPages','officialFormatCn','businessFormatJa','fixPageJump','landscapePages','tableBeautify','pictureFix','boldInlineHeads','alignOptions','noBreakLatin','wordToPpt'],
+    powerpoint:['unifyDeckFont','arrangeVisuals','unifyTitles']},still:{
+    excel:['saveCard','backupFile','exportPdf','printPreflight','exportSheets','rangeToImage','picturesByName','unitSum','colorSumCount'],
+    word:['saveCard','backupFile','exportPdf','printPreflight','printKeepRows'],
+    powerpoint:['saveCard','backupFile','exportPdf','printPreflight','removeAnimations','slideNumbers','bodySpacing','applyDesign','removeNotes']}};
+  function noGeneralQuestion(host,id){return ['asks','still'].some(function(k){return (QUIET[k][host]||[]).indexOf(id)>=0;});}
+  root.OfficeAddinTools={quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
 })(typeof window!=='undefined'?window:globalThis);
