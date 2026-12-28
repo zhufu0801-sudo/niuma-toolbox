@@ -4,4 +4,4 @@ var last=null;function render(){if(!last)return;var d=last;note.textContent=d.st
  // 默认不联网查版本；没填地址时给一个下载页链接，想看有没有新版自己点。
  if(d.status==='unset'){var b=document.createElement('a');b.href='https://github.com/zhufu0801-sudo/niuma-toolbox/releases/latest';b.target='_blank';b.rel='noopener';b.textContent=t('到下载页看最新版');note.append(document.createTextNode(' '),b);}}
 if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(function(){setTimeout(render,0);});
-button.onclick=function(){check(false);};check(true);})();
+button.onclick=async function(){await check(false);var link=note.querySelector('a');if(last&&last.status==='unset'&&link)link.click();};check(true);})();

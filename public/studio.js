@@ -54,7 +54,7 @@ async function preview(){
     if(current!==sequence||sourceRevision!==revision)return;
     try{render(result);}catch(ignore){throw Error('预览显示出错，请重新点击“生成预览”。');}
     plan=result;readyRevision=sourceRevision;
-    status('预览已更新，共 '+result.pages.length+' 页。确认内容后可下载或在 WPS 演示中打开。');
+    status('预览已更新，共 '+result.pages.length+' 页。确认内容后可以下载，或直接打开。');
   }catch(e){if(current===sequence&&!e.cancelled){readyRevision=-1;stale(true);status(e.message,true);}}
   finally{clearTimeout(slow);if(current===sequence){pending=null;$('previewButton').disabled=false;}ready();}
 }
@@ -67,11 +67,11 @@ $('example').onclick=()=>{const jp=window.OfficeI18n&&window.OfficeI18n.lang&&wi
 async function deliver(action){
   if(exporting||readyRevision!==revision)return;
   clearTimeout(timer);if(pending){pending.abort();pending=null;}sequence++;
-  exporting=true;ready();lock(true);status(action==='open'?'正在生成并启动 WPS 演示…':'正在生成可编辑 PPTX…',false,true);
+  exporting=true;ready();lock(true);status(action==='open'?'正在生成并打开…':'正在生成可编辑 PPTX…',false,true);
   try{
     const data=input(),result=await api(action,data);
-    if(action==='export'){const url=URL.createObjectURL(result),link=document.createElement('a');link.href=url;link.download=(data.title.replace(/[\\/:*?"<>|]/g,'_')||'演示文稿')+'.pptx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('PPTX 已生成并发起下载。如果没有看到下载提示，可改用“在 WPS 演示中打开”。');}
-    else status('已启动 WPS 演示打开新文件，共 '+result.pages+' 页。\n文件保存在：'+result.filePath);
+    if(action==='export'){const url=URL.createObjectURL(result),link=document.createElement('a');link.href=url;link.download=(data.title.replace(/[\\/:*?"<>|]/g,'_')||'演示文稿')+'.pptx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('PPTX 已生成并发起下载。如果没有看到下载提示，可以点“打开做好的 PPT”。');}
+    else status('已打开新做的 PPT，共 '+result.pages+' 页。\n文件保存在：'+result.filePath);
   }catch(e){status(e.message,true);}
   finally{exporting=false;lock(false);ready();}
 }

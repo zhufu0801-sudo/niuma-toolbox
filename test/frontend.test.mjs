@@ -179,7 +179,7 @@ test('studio: double clicking "open in WPS" sends one request, locks inputs mean
   assert.ok(s.el('status').classList.contains('error'));assert.match(s.el('status').textContent,/处理失败，请重试/);
   assert.equal(unlocked(s),true);assert.equal(s.el('openWps').disabled,false,'same revision, so preview is still exportable');
   s.el('openWps').click();await flush();s.net.studio('open')[1].respond(200,{opened:true,pages:2,filePath:'C:/x/new.pptx'});await flush();
-  assert.match(s.el('status').textContent,/已启动 WPS 演示.*2 页/);assert.equal(unlocked(s),true);
+  assert.match(s.el('status').textContent,/已打开新做的 PPT.*2 页/);assert.equal(unlocked(s),true);
 });
 test('studio: waiting for WPS too long stops with advice not to blindly retry, and unlocks',async()=>{
   const s=await readyStudio();s.el('openWps').click();await flush();
