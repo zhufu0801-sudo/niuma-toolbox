@@ -80,14 +80,19 @@
     return '已把所选内容放进单独的一节并改为横向（插入了 '+n+' 个分节符）。页眉页脚沿用前一节；需要不同的页眉时，在页眉里取消“同前节”。';});}
 
   // ---------- 表格一键美化 ----------
-  function tableBeautify(api,o){return api.Word.run(async function(context){var sel=context.document.getSelection(),t=sel.tables,own=sel.parentTableOrNullObject;t.load('items');if(own)own.load('isNullObject');await context.sync();
+  function tableBeautify(api,o){return api.Word.run(async function(context){var sel=context.document.getSelection(),t=sel.tables,own=sel.parentTableOrNullObject;t.load('items');if(own)own.load('isNullObject,rowCount,values');await context.sync();
     // 真的 Word 里，光标或选区在单元格里时 tables 是空的（它只列出整张被选中的表），所在的表要另外问。
     var list=t.items.length?t.items:own&&!own.isNullObject?[own]:[];
     if(!list.length){var all=context.document.body.tables;all.load('items');await context.sync();need(all.items.length,'没有表格。请把光标放进表格里再执行。');if(!o.confirmed)return {confirm:'光标不在表格里。要美化整篇文档的 '+all.items.length+' 张表格吗？'};list=all.items;}
     var W=root.WorkbenchSettings,saved=W&&W.snapshot(),conf=saved&&saved.settings&&saved.settings.table||{},bg=/^#[0-9a-f]{6}$/i.test(conf.headerBackground||'')?conf.headerBackground:'#DDEBF7'; // 侧栏自己的设置里没有表格配色，不能直接读下一层
-    list.forEach(function(tb){try{['Top','Bottom','Left','Right','InsideHorizontal','InsideVertical'].forEach(function(s){var b=tb.getBorder(s);b.type='Single';b.width=0.5;b.color='#000000';});}catch(e){}
-      tb.headerRowCount=1;var head=tb.rows.getFirst();head.shadingColor=bg;head.font.bold=true;try{tb.verticalAlignment='Center';}catch(e){}try{tb.autoFitWindow();}catch(e){}});
-    await context.sync();return '已美化 '+list.length+' 张表格：全框线、表头加粗加底色并在每页重复、内容上下居中、宽度适应页面。之后插图不撑宽请在“表格属性 → 选项”里取消“自动重调尺寸以适应内容”。';});}
+    // 真的 Word 里，原来没有线的边框要先写粗细、再写线型；先写线型就报 InvalidArgument，后面的步骤也都不做了。
+    var SIDES=['Top','Bottom','Left','Right','InsideHorizontal','InsideVertical'],partly=0;
+    async function lines(tb,sides){var bs=sides.map(function(s){return tb.getBorder(s);});bs.forEach(function(b){b.width=0.5;});await context.sync();bs.forEach(function(b){b.type='Single';b.color='#000000';});await context.sync();}
+    for(var i=0;i<list.length;i++){var tb=list[i],rows=tb.values||[],sides=SIDES.filter(function(s){return !(s==='InsideHorizontal'&&tb.rowCount===1)&&!(s==='InsideVertical'&&rows.length&&rows.every(function(r){return r.length===1;}));}),left=0; // 只有一行或一列的表没有中间的线
+      try{await lines(tb,sides);}catch(e){for(var k=0;k<sides.length;k++){try{await lines(tb,[sides[k]]);}catch(e2){left++;}}} // 一起画不上就一条一条来
+      if(left)partly++;}
+    list.forEach(function(tb){tb.headerRowCount=1;var head=tb.rows.getFirst();head.shadingColor=bg;head.font.bold=true;try{tb.verticalAlignment='Center';}catch(e){}try{tb.autoFitWindow();}catch(e){}});
+    await context.sync();return '已美化 '+list.length+' 张表格：全框线、表头加粗加底色并在每页重复、内容上下居中、宽度适应页面。'+(partly?'其中 '+partly+' 张有些框线没画上，请选中表格再点“边框 → 所有框线”。':'')+'之后插图不撑宽请在“表格属性 → 选项”里取消“自动重调尺寸以适应内容”。';});}
 
   // ---------- 加粗行内标题 ----------
   var HEAD=/^(\s*(?:\d{1,2}[、．.]|[一二三四五六七八九十]{1,3}[、．.]|[（(][一二三四五六七八九十\d]{1,3}[）)]|[①-⑳]|第[一二三四五六七八九十\d]{1,3}[条章节点项][、\s]?)\s*[^：:。\r\n]{1,30}?[：:])/;

@@ -28,7 +28,7 @@
     var target=mode==='replace'?r:r.Offset(0,src.cols);
     if(mode!=='replace'&&!arguments[3]){var used=0;src.items.forEach(function(it){var v=target.Cells.Item(it.row,it.col).Value2;if(v!==undefined&&v!==null&&v!=='')used++;});if(used)return {confirm:'右侧区域有 '+used+' 个单元格已有内容，写入会覆盖。是否继续？'};}
     src.items.forEach(function(it,k){var cell=target.Cells.Item(it.row,it.col),v=result[k];cell.Value2=asText(v);});
-    return mode==='replace'?'已替换 '+src.items.length+' 个单元格（可按 Ctrl+Z 撤销）。':'已把结果写到右侧一列（'+src.items.length+' 个单元格），原文保留。';}
+    return mode==='replace'?'已替换 '+src.items.length+' 个单元格。WPS 表格的撤销不能还原这一步。':'已把结果写到右侧一列（'+src.items.length+' 个单元格），原文保留。';}
    var out=String(result);
    if(h==='wpp'){if(mode==='replace')src.target.Text=out;else src.target.InsertAfter('\r'+out);return mode==='replace'?'已替换选中的文字（可按 Ctrl+Z 撤销）。':'已把结果插在原文后面。';}
    if(mode==='replace')src.target.Text=out.replace(/\n/g,'\r');else src.target.InsertAfter('\r'+out.replace(/\n/g,'\r'));
@@ -99,7 +99,7 @@
    if(r&&r.confirm){if(!(await T.lib.ask(r.confirm)))return;r=await H().write(src,value,mode,true);}
    status(r);result=null;src=null;$('Source').textContent='';sync();}catch(e){status(e.message,true);}}
  $('Insert').onclick=function(){write('insert');};
- $('Replace').onclick=async function(){if(cells()&&!(await T.lib.ask('将用结果覆盖选中的 '+src.items.length+' 个单元格（可按 Ctrl+Z 撤销）。是否继续？')))return;write('replace');};
+ $('Replace').onclick=async function(){if(cells()&&!(await T.lib.ask('将用结果覆盖选中的 '+src.items.length+' 个单元格'+(H().undoable&&H().undoable()?'（可按 Ctrl+Z 撤销）。是否继续？':'。'+(root.AiTextHost?'Excel ':'WPS 表格')+'的撤销不能还原这一步。是否继续？'))))return;write('replace');};
  function select(action){var ok=ACTIONS.concat(WRITE).some(function(x){return x[0]===action;});if(!ok)return false;$('Action').value=action;result=null;try{localStorage.setItem('officeToolbox.aiText.action',action);}catch(e){}sync();var dt=section.querySelector('details');if(dt)dt.open=true;return true;}
  root.AiTextPanel={wpsHost:wpsHost,host:H,api:api,select:select,cancel:cancel,waiting:waiting};
  sync();
