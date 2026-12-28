@@ -12,7 +12,10 @@
  };
  var dirty=false,baseline='',reloaded=false;
  if(root.document){document.addEventListener('input',function(e){if(e.isTrusted)dirty=true;});document.addEventListener('submit',function(){dirty=false;});}
+ // Windows 的“复制文件地址”会带一对引号（"C:\\资料\\报价.pdf"），直接粘贴会被当成找不到的文件：粘到单行格子和标了 data-paths 的格子时去掉引号。
+ function cleanPaths(text){var lines=String(text||'').split(/\r?\n/),changed=false;lines=lines.map(function(line){var m=/^\s*"((?:[A-Za-z]:[\\/]|\\\\|\/)[^"]*)"\s*$/.exec(line);if(!m)return line;changed=true;return m[1];});return changed?lines.join('\n'):null;}
+ if(root.document)document.addEventListener('paste',function(e){var el=e.target;if(!el||e.defaultPrevented||!e.clipboardData||!(el.tagName==='INPUT'&&/^(text|search|)$/.test(el.type||'')||el.dataset&&el.dataset.paths!==undefined))return;var clean=cleanPaths(e.clipboardData.getData('text/plain'));if(clean===null)return;e.preventDefault();if(!document.execCommand('insertText',false,clean)){el.setRangeText(clean,el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input',{bubbles:true}));}});
  async function check(){if(active||dirty||reloaded||!root.document||document.visibilityState==='hidden')return;try{var r=await original.call(root,'/version.json',{cache:'no-store'});if(!r.ok)return;var v=(await r.json()).version;if(!baseline){baseline=v;return;}if(v&&v!==baseline){reloaded=true;root.location.reload();}}catch(e){}}
- root.ServiceClient={session:session,check:check,idle:function(){return !active;},saved:function(){dirty=false;}};
+ root.ServiceClient={cleanPaths:cleanPaths,session:session,check:check,idle:function(){return !active;},saved:function(){dirty=false;}};
  if(typeof setInterval==='function'&&root.document){check();setInterval(check,10000);}
 })(window);
