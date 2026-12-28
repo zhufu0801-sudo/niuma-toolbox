@@ -34,9 +34,9 @@
 (function(){
  if(!document.querySelector('main'))return;
  var box=document.createElement('section'),text=document.createElement('p'),note=document.createElement('p'),button=document.createElement('button');
- box.className='card';text.textContent='PDF 工具可以从桌面图标、右键菜单（Windows 11 要先点“显示更多选项”）或 WPS 的“PDF 与流程”打开。Office 按钮是灰色时，请先点文档上方的“启用编辑”。';
+ box.className='card';var mac=/mac/i.test(navigator.platform);text.textContent=mac?'PDF 工具可以从“应用程序”文件夹里的“PDF 工具”、访达右键的“快速操作”，或 WPS 的“PDF 与流程”打开。Office 按钮是灰色时，请先点文档上方的“启用编辑”。':'PDF 工具可以从桌面图标、右键菜单（Windows 11 要先点“显示更多选项”）或 WPS 的“PDF 与流程”打开。Office 按钮是灰色时，请先点文档上方的“启用编辑”。';
  note.hidden=true;button.hidden=true;button.type='button';button.className='chip';button.textContent='重新信任证书';
- button.onclick=async function(){try{var token=(await fetch('/api/session').then(function(r){return r.json();})).token;var r=await fetch('/api/office/trust',{method:'POST',headers:{'X-Coach-Token':token,'Content-Type':'application/json'},body:'{}'});var data=await r.json();if(!r.ok)throw Error(data.error);note.textContent='请在 Windows 弹出的证书确认窗口里核对并确认。';}catch(e){note.textContent=e.message;}note.hidden=false;};
+ button.onclick=async function(){try{var token=(await fetch('/api/session').then(function(r){return r.json();})).token;var r=await fetch('/api/office/trust',{method:'POST',headers:{'X-Coach-Token':token,'Content-Type':'application/json'},body:'{}'});var data=await r.json();if(!r.ok)throw Error(data.error);note.textContent=mac?'请在 macOS 弹出的窗口里输入这台 Mac 的登录密码，确认后重新打开 Word / Excel / PowerPoint。':'请在 Windows 弹出的证书确认窗口里核对并确认。';}catch(e){note.textContent=e.message;}note.hidden=false;};
  box.append(text,note,button);document.querySelector('main').append(box);
  window.checkOfficeLink=function(office){if(!office||!office.installed||!office.supported){note.hidden=true;button.hidden=true;return;}
   fetch('https://localhost:39128/office/taskpane.html',{mode:'no-cors',signal:AbortSignal.timeout(5000)}).then(function(){note.hidden=true;button.hidden=true;},function(){note.textContent='现在连不上 Office 版的本机服务。装过 Office 版的话，请点下面的按钮重新信任证书；侧栏是空白时也这样处理。';note.hidden=false;button.hidden=false;});};

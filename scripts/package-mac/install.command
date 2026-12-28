@@ -72,9 +72,8 @@ rm -f "$HOME/Desktop/办公工具箱.command" "$HOME/Desktop/オフィスツー�
 if [ "$JA" = 1 ]; then LAUNCH="$HOME/Desktop/オフィスツールボックス.command"; else LAUNCH="$HOME/Desktop/办公工具箱.command"; fi
 cat > "$LAUNCH" <<LAUNCHER
 #!/bin/bash
-launchctl kickstart "gui/\$(id -u)/com.officetoolbox.server" >/dev/null 2>&1 || true
-sleep 1
-open "http://127.0.0.1:39127/settings.html"
+# 服务没在运行时先启动（关掉了“登录时自动启动”也能用），再打开设置页。
+"$NODE" "$APP/lib/mac-open.mjs" --root "$APP" --page settings
 LAUNCHER
 chmod +x "$LAUNCH"
 sleep 2
