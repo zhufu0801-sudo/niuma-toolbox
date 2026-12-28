@@ -1,73 +1,97 @@
--- 用法：osascript ax.applescript "Microsoft Word" tabs|tree|addins
+-- 用法：osascript ax.applescript "Microsoft Word" tree [层数]          列出所有窗口里的控件
+--       osascript ax.applescript "Microsoft Word" press "Skip|Not now"   按名字里带这些字的按钮（只按第一个）
+property out : ""
+property hit : false
 on run argv
 	set appName to item 1 of argv
 	set mode to item 2 of argv
+	set maxDepth to 14
+	set words_ to {}
+	if mode is "press" then
+		set AppleScript's text item delimiters to "|"
+		set words_ to text items of (item 3 of argv)
+		set AppleScript's text item delimiters to ""
+	else if (count of argv) > 2 then
+		set maxDepth to (item 3 of argv) as integer
+	end if
 	set out to ""
+	set hit to false
 	tell application "System Events"
 		if not (exists process appName) then return "no process " & appName
-		tell process appName
-			set frontmost to true
-			set out to out & "windows: " & (count of windows) & linefeed
-			repeat with w in windows
-				set out to out & "  window: " & (my txt(name of w)) & linefeed
-			end repeat
-			if (count of windows) is 0 then return out
-			if mode is "tabs" then
-				repeat with w in windows
-					try
-						repeat with g in tab groups of w
-							repeat with r in radio buttons of g
-								set out to out & "    tab: " & (my txt(name of r)) & " | " & (my txt(description of r)) & " | " & (my txt(value of r)) & linefeed
-							end repeat
-						end repeat
-					on error m
-						set out to out & "    err " & m & linefeed
-					end try
-				end repeat
-				return out
-			end if
-			if mode is "addins" then
-				try
-					set hits to {}
-					repeat with e in (entire contents of window 1)
-						try
-							set d to (my txt(name of e)) & " " & (my txt(description of e))
-							if d contains "Add-ins" or d contains "加载项" or d contains "アドイン" then
-								set out to out & "    hit: " & (role of e as text) & " | " & d & linefeed
-								if (role of e as text) is in {"AXButton", "AXMenuButton", "AXPopUpButton", "AXCheckBox"} then
-									click e
-									return out & "    clicked"
-								end if
-							end if
-						end try
-					end repeat
-				on error m
-					set out to out & "    err " & m & linefeed
-				end try
-				return out
-			end if
-			repeat with w in windows
-				set out to out & "-- " & (my txt(name of w)) & linefeed
-				try
-					repeat with e in (entire contents of w)
-						try
-							set d to (my txt(name of e)) & " | " & (my txt(description of e)) & " | " & (my txt(value of e))
-							if d is not " |  | " then set out to out & "    " & (role of e as text) & " | " & d & linefeed
-						end try
-					end repeat
-				on error m
-					set out to out & "    err " & m & linefeed
-				end try
-			end repeat
-		end tell
+		set p to process appName
+		set out to "windows: " & (count of windows of p) & linefeed
+		repeat with w in windows of p
+			my walk(w, 0, maxDepth, words_)
+			if hit then return out
+		end repeat
 	end tell
 	return out
 end run
 on txt(v)
 	try
 		if v is missing value then return ""
-		return v as text
+		set s to v as text
+		if (length of s) > 90 then set s to (text 1 thru 90 of s) & "..."
+		return s
 	on error
 		return "?"
 	end try
 end txt
+on walk(e, d, maxDepth, words_)
+	if hit then return
+	set r to ""
+	set n to ""
+	set ds to ""
+	set v to ""
+	tell application "System Events"
+		try
+			set r to role of e as text
+		end try
+		try
+			set n to my txt(name of e)
+		end try
+		try
+			set ds to my txt(description of e)
+		end try
+		try
+			set v to my txt(value of e)
+		end try
+	end tell
+	set pad to ""
+	repeat d times
+		set pad to pad & " "
+	end repeat
+	set lineText to pad & r & " | " & n & " | " & ds & " | " & v
+	if words_ is {} then
+		set out to out & lineText & linefeed
+	else if r is in {"AXButton", "AXLink", "AXRadioButton", "AXMenuButton", "AXCheckBox", "AXMenuItem", "AXPopUpButton", "AXCell", "AXStaticText"} then
+		repeat with k in words_
+			ignoring case
+				if (n contains (k as text)) or (ds contains (k as text)) then
+					set out to out & "press " & lineText & linefeed
+					tell application "System Events"
+						try
+							perform action "AXPress" of e
+						on error
+							click e
+						end try
+					end tell
+					set hit to true
+					return
+				end if
+			end ignoring
+		end repeat
+	end if
+	if d < maxDepth then
+		set kids to {}
+		tell application "System Events"
+			try
+				set kids to UI elements of e
+			end try
+		end tell
+		repeat with k in kids
+			my walk(k, d + 1, maxDepth, words_)
+			if hit then return
+		end repeat
+	end if
+end walk
