@@ -1,6 +1,6 @@
-**牛马之友 · 办公工具箱 / オフィスツールボックス / Niuma Toolbox**
+**Niuma Toolbox (牛马之友 · 办公工具箱)**
 
-Free open-source toolbox for WPS / Microsoft Office: 公文格式、删除空白页、表格体检、数据脱敏、です・ます変換、郵便番号、和暦 (document formatting, blank-page removal, spreadsheet checks, data masking and Japanese office tools).
+Free open-source toolbox for WPS / Microsoft Office: document formatting, blank-page removal, spreadsheet checks, data masking, PDF tools and Japanese office tools.
 
 <p align="center">
   <img src="docs/images/banner-en.png" alt="Niuma Toolbox" width="100%">
@@ -29,10 +29,9 @@ Free open-source toolbox for WPS / Microsoft Office: 公文格式、删除空白
 
 [Chinese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4) · [Japanese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4)
 
-[English PDF](docs/manual-en.pdf) · [中文 PDF](docs/manual-zh.pdf) · [日本語 PDF](docs/manual-ja.pdf) · [Promo copy](docs/promo/宣传视频文案-20261126.md)
+[English reference manual PDF](docs/manual-en.pdf)
 
-2026-11-26: Claude changed the completion-dialog border, WPS Writer ribbon deduplication and layout menu, and page recount after blank-page deletion. These changes have **not been validated in a real WPS host**. Mac / Microsoft Office hosts, trusted VBA-project access and Word DOCX TOC updates are **untested**.
-
+The videos were recorded with 0.16.0; the buttons are in roughly the same places today.
 
 ---
 
@@ -47,7 +46,17 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **Chinese and Japanese**: the interface comes in Chinese and Japanese, with Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
 - **Optional AI**: bring your own API key for AI writing and translation. Everything else works without it.
 
-> Public beta (0.16.0). Windows + WPS is the most tested setup. The Microsoft Office and macOS versions are still being tested, so back up important files first.
+> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; the macOS version is still being tested. Back up important files first.
+
+## What changed in 0.17.0
+
+- **Ready when Word, Excel or PowerPoint opens**: the toolbox tab appears by itself, with no trip to Add-ins each time. "Open toolbox" shows the side pane on the right.
+- **PDF tools**: merge, split, organize pages, compress, watermark, page numbers, stamps, signatures, text and image extraction, blank-page removal. No document needs to be open.
+- **Workflows**: save several steps as one button and run it on the current document or on many files. Only copies are changed, and files that fail are listed separately.
+- **Find a feature**: type what you want to do. The toolbox gets ready at Windows sign-in, and PDF tools also open from the desktop and the right-click menu.
+- **Easier upgrades**: extract the new version into a new folder and double-click `Start.cmd`. It stops the older copy and brings over its settings, cards and workflows.
+
+What was tested and what was not is listed in the [acceptance record](docs/验收记录-0.17.0.md) (Chinese).
 
 ## Features
 
@@ -73,8 +82,8 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 
 ## Detailed manuals and support
 
-For steps, options, limits and recovery, read the [English manual](docs/manual/en.md), [中文](docs/manual/zh.md), or [日本語](docs/manual/ja.md).
-Printable PDF and editable DOCX editions are provided with the [0.16.0 beta release](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.16.0). Windows and Mac packages include the corresponding Chinese or Japanese PDF.
+For steps, options, limits and recovery, read the [English manual](docs/manual/en.md) ([PDF](docs/manual-en.pdf), [Word](docs/manual-en.docx)).
+The packages include a short guide and the full reference in Chinese or Japanese.
 Report problems and suggestions through [GitHub Issues](https://github.com/zhufu0801-sudo/niuma-toolbox/issues). Include the host version, steps and exact message using the issue template, and remove sensitive information from documents and logs first.
 
 ## Install
@@ -84,7 +93,7 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
    - macOS (beta): `OfficeToolbox-<version>-macOS.zip`
 2. **Windows**: unzip and double-click `Start.cmd`, then choose WPS, Microsoft Office, or both.
    **macOS**: in Finder, right-click `install.command` and choose **Open**.
-3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top.
+3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱.
 
 **Requirements**
 - WPS Office, or the Word, Excel and PowerPoint apps from Microsoft 365 / Office 2021 or later.
@@ -138,12 +147,3 @@ This software is provided "as is", without warranty of any kind.
 
 - Business templates, amount-in-words conversion and ID validation are aids only. Check the results yourself before using them officially.
 - Electronic seals are images only and are not legal electronic signatures.
-
-
-### New in 0.17.0
-
-- Standalone PDF workbench: merge/split, organize, compress, watermark, page numbers, signature images, stamps, extraction and blank-page removal.
-- Current-document and batch workflows on copies, bad-file isolation, JSON import/export and run logs.
-- Feature search, flat ribbon menus, Office PDF access, Windows login startup and desktop/context-menu entry points.
-
-See the [acceptance record](docs/验收记录-0.17.0.md) for real-machine limitations and unverified items. Full real-machine acceptance is not claimed.

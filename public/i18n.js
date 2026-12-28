@@ -21,10 +21,12 @@
     if(text===null||text===undefined)return text;
     // 词典里整句就有的（例如带示例路径的提示），直接用，不先把路径抽走。
     if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+JA[tm[2]]+tm[3];}
-    var paths=[],s=String(text).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
+    // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
+    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,own){if(lang!=='ja')return own;paths.push(own);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。
     return translateCore(s).replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});
   }
+  var FILE_NAME=/^[^\r\n：，。；！？“”「」]{1,120}\.(?:pdf|docx?|docm|wps|xlsx?|xlsm|et|csv|pptx?|dps|txt|md|png|jpe?g|gif|webp|zip|json)$/i,SENTENCE=/^(?:已|正在|请|没|找不到|未|无法|不|打开|保存|生成|导出|导入|选择|例|如|把|将|从|用)/;
   function translateCore(text){
     if(text===null||text===undefined)return text;var s=String(text);
     if(lang!=='ja')return s.split(MARK).join('');
@@ -33,6 +35,8 @@
     if(has.call(JA,plain))return lead+JA[plain]+tail;
     for(var i=0;i<RULES.length;i++){var r=RULES[i];if(r[0].test(plain)){r[0].lastIndex=0;return lead+plain.replace(r[0],r[1])+tail;}}
     if(!/[一-鿿]/.test(plain))return lead+plain+tail;
+    // 整段就是一个文件名时原样显示：用户的“会议纪要.pdf”不能变成“議事録（中国語）.pdf”。
+    if(FILE_NAME.test(plain)&&!SENTENCE.test(plain))return lead+plain+tail;
     var parts=body.split(MARK);for(var k=0;k<parts.length;k+=2)parts[k]=piece(parts[k]);
     return lead+parts.join('')+tail;
   }

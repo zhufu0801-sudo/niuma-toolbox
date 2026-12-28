@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
-const ALLOW = [/壹仟贰佰/, /通义千问/, /智谱/, /办公工具箱备份/, /公文发出前|报表整理|交给 AI 前|合同归档|扫描件归档/, /请从 WPS 顶部/];
+const ALLOW = [/壹仟贰佰/, /通义千问/, /智谱/, /公文发出前|报表整理|交给 AI 前|合同归档|扫描件归档/, /请从 WPS 顶部/];
 const pages = [['tools.html', 380], ['start.html', 1280], ['settings.html', 1280], ['studio.html', 1280], ['workspace.html', 1280], ['workflow.html', 1280], ['pdf.html', 1280], ['ai-guide.html', 1280]];
 (async () => {
   const b = await chromium.launch(); let bad = 0;

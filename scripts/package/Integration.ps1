@@ -17,7 +17,16 @@ else {
   Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch
 }
 if ($Action -eq 'Startup') { return }
-$ja=(Get-Culture).Name -like 'ja*'
+# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
+function Test-JapaneseUi([string]$app) {
+  try {
+    $saved = (Get-Content -LiteralPath (Join-Path $app 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
+    if ($saved -eq 'ja' -or $saved -eq 'zh') { return ($saved -eq 'ja') }
+  } catch {}
+  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return $true } } catch {}
+  return ((Get-Culture).Name -like 'ja*')
+}
+$ja=Test-JapaneseUi $AppDirectory
 $entries=@(
  @('.pdf','OfficeToolbox.Open','用 PDF 工具打开','PDF ツールで開く','merge'),
  @('.pdf','OfficeToolbox.Merge','合并这些 PDF','選択した PDF を結合','merge'),

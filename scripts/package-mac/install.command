@@ -4,7 +4,11 @@
 set -e
 cd "$(dirname "$0")"
 HERE="$(pwd)"
-case "${LANG:-}${TOOLBOX_LANG:-}" in ja*) JA=1;; *) JA=0;; esac
+# 用哪种语言：指定了 TOOLBOX_LANG 就用它；日文版安装包用日文；其余看系统语言。
+if [ -n "${TOOLBOX_LANG:-}" ]; then case "$TOOLBOX_LANG" in ja*) JA=1;; *) JA=0;; esac
+elif grep -q "language:'ja'" "$HERE/app/lib/settings.mjs" 2>/dev/null; then JA=1
+else case "${LANG:-}" in ja*) JA=1;; *) JA=0;; esac; fi
+if [ "$JA" = 1 ]; then export TOOLBOX_LANG=ja; else export TOOLBOX_LANG=zh; fi
 say(){ if [ "$JA" = 1 ]; then echo "$2"; else echo "$1"; fi; }
 DEST="$HOME/Library/Application Support/OfficeToolbox"
 APP="$DEST/app"
@@ -63,8 +67,9 @@ if [ -z "$TARGETS" ]; then
 fi
 "$NODE" "$APP/lib/mac-install.mjs" install --app "$APP" --targets "$TARGETS" --node "$NODE"
 
-# 桌面上放一个“办公工具箱.command”：确认服务在运行并打开设置页。
-LAUNCH="$HOME/Desktop/办公工具箱.command"
+# 桌面上放一个启动文件：确认服务在运行并打开设置页。换过语言重装时，不留下另一个名字的。
+rm -f "$HOME/Desktop/办公工具箱.command" "$HOME/Desktop/オフィスツールボックス.command"
+if [ "$JA" = 1 ]; then LAUNCH="$HOME/Desktop/オフィスツールボックス.command"; else LAUNCH="$HOME/Desktop/办公工具箱.command"; fi
 cat > "$LAUNCH" <<LAUNCHER
 #!/bin/bash
 launchctl kickstart "gui/\$(id -u)/com.officetoolbox.server" >/dev/null 2>&1 || true
@@ -76,6 +81,6 @@ sleep 2
 if curl -fsS --max-time 5 http://127.0.0.1:39127/api/health >/dev/null 2>&1; then
   say "完成。本机服务已启动。请完全退出并重新打开 WPS 或 Word / Excel / PowerPoint。" "完了しました。ローカルサービスが起動しています。WPS または Word / Excel / PowerPoint を完全に終了して開き直してください。"
 else
-  say "已安装，但本机服务还没响应，请稍等几秒后双击桌面上的“办公工具箱.command”。日志：$APP/generated/server.log" "インストールしましたが、ローカルサービスがまだ応答しません。数秒後にデスクトップの「办公工具箱.command」をダブルクリックしてください。ログ：$APP/generated/server.log"
+  say "已安装，但本机服务还没响应，请稍等几秒后双击桌面上的“办公工具箱.command”。日志：$APP/generated/server.log" "インストールしましたが、ローカルサービスがまだ応答しません。数秒後にデスクトップの「オフィスツールボックス.command」をダブルクリックしてください。ログ：$APP/generated/server.log"
 fi
 say "（WPS Mac 版对加载项的支持随版本不同；顶部没有出现“办公工具箱”时，请把 WPS 更新到最新版。）" "（WPS の Mac 版はバージョンによってアドイン対応が異なります。上部に表示されないときは WPS を最新版に更新してください。）"

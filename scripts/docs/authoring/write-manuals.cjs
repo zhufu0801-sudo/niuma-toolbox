@@ -17,7 +17,7 @@ for(const l of Object.keys(docs)){
    docs[l][ch].push(tab);
   }
  }
- const intro=`# ${names[l]}\n\n${T('适用源码日期：2026-11-25。A4、正文 11 磅。中文 / [日本語](ja.md) / [English](en.md)。','対象ソース日付：2026-11-25。A4、本文 11 ポイント。[中文](zh.md) / 日本語 / [English](en.md)。','Source date: 2026-11-25. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.')[l]}\n\n## ${T('目录','目次','Contents')[l]}\n\n`;
+ const intro=`# ${names[l]}\n\n${T('更新日期：2026-12-28。A4、正文 11 磅。中文 / [日本語](ja.md) / [English](en.md)。','更新日：2026-12-28。A4、本文 11 ポイント。[中文](zh.md) / 日本語 / [English](en.md)。','Updated: 2026-12-28. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.')[l]}\n\n## ${T('目录','目次','Contents')[l]}\n\n`;
  const toc=chapters.map(([id,t],i)=>`${i+1}. [${t[l]}](#${id})`).join('\n');
  const body=chapters.map(([id,t],i)=>`<a id="${id}"></a>\n## ${i+1} ${t[l]}\n\n`+docs[l][id].sort((a,b)=>Number(a.startsWith('<a'))-Number(b.startsWith('<a'))).join('\n\n')).join('\n\n');
  const text=intro+toc+'\n\n'+body+'\n';const dir=path.resolve(__dirname,'../../../docs/manual');fs.mkdirSync(dir,{recursive:true});if(l!=='en')validateManual(text,l);fs.writeFileSync(path.join(dir,l+'.md'),text);

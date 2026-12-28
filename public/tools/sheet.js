@@ -68,11 +68,11 @@
     var range=cells(c.a);if(range.Rows.Count*range.Columns.Count>2000)throw Error('一次最多处理 2000 个单元格，请缩小选区。');
     if(merged(range))throw Error('选区里有合并单元格。请先用“拆开合并并补齐”或取消合并。');
     var target=position(c.a,'et',active(c.a,'et')),fills=[],edge=0;
-    for(var k=1;k<=range.Columns.Count;k++){var last;for(var r=1;r<=range.Rows.Count;r++){var cell=range.Cells.Item(r,k);if(blank(cell)){if(last===undefined){edge++;continue;}fills.push({cell:cell,value:last});}else last=cell.Value2;}last=undefined;}
+    for(var k=1;k<=range.Columns.Count;k++){var last,from;for(var r=1;r<=range.Rows.Count;r++){var cell=range.Cells.Item(r,k);if(blank(cell)){if(last===undefined){edge++;continue;}fills.push({cell:cell,value:last,from:from});}else{last=cell.Value2;from=cell;}}last=undefined;}
     if(!fills.length)return '选区里没有需要填充的真正空白单元格。只含空格的单元格和公式不算空白。';
     if(!L.ask('将把 '+fills.length+' 个空白单元格填成同列上方最近的内容'+(edge?'（每列顶端的 '+edge+' 个空白没有上一格，会跳过）':'')+'。\n请先确认空白确实表示“同上”，而不是缺失或 0。是否执行？'))return '已取消。';
     if(position(c.a,'et',active(c.a,'et'))!==target)throw Error('当前文档、工作表或选区已切换，请重新执行。');
-    var done=[];try{fills.forEach(function(f){if(!blank(f.cell))throw Error('单元格内容已变化，请重新执行。');f.cell.Value2=f.value;done.push(f);});}
+    var done=[];try{fills.forEach(function(f){if(!blank(f.cell))throw Error('单元格内容已变化，请重新执行。');if(f.from&&String(f.cell.NumberFormat)==='General'&&f.from.NumberFormat&&f.from.NumberFormat!=='General')f.cell.NumberFormat=f.from.NumberFormat;f.cell.Value2=literal(f.value);done.push(f);});}
     catch(e){var failed=false;done.reverse().forEach(function(f){try{f.cell.Value2='';}catch(ignore){failed=true;}});throw Error('填充失败：'+e.message+(failed?'。部分单元格未恢复，请检查。':'。已恢复本次填入的单元格。'));}
     return '已填充 '+fills.length+' 个空白单元格（填入的是值，不是公式）。WPS 撤销不能恢复这一步，重要文件请先备份。';}}});
   T.register({id:'fitPicturesToCells',label:'图片适应单元格',desc:'选区内图片缩放居中、随单元格移动',icon:'columns',group:'table',hosts:{et:function(c){

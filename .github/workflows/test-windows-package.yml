@@ -1,5 +1,5 @@
 # 在真的 Windows 上测已发布的 Windows 安装包：下载、解压到带空格和括号的文件夹、安装（装到 WPS）、启动、检查、用浏览器看日文界面、卸载；
-# 再关掉开机启动装一次、卸载一次。全程看着一条“别的程序”的开机启动项有没有被动到。
+# 再关掉开机启动装一次、卸载一次；最后试一遍从另一个文件夹里的旧版升级。全程看着一条“别的程序”的开机启动项有没有被动到。
 # 手动运行：Actions → 测 Windows 安装包 → Run workflow，填标签和语言。机器上没有 WPS 和 Office，功能区按钮和侧栏里的操作测不到。
 name: 测 Windows 安装包
 
@@ -34,11 +34,13 @@ jobs:
   install:
     name: Windows 安装、启动、日文界面、卸载
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     env:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
       PKG_LANG: ${{ inputs.lang }}
+      # 中文路径写在这里，不写进脚本：Actions 存的脚本没有 BOM，Windows PowerShell 5.1 会把里面的中文读坏。
+      OLD_DIR: 'C:\以前的 工具箱 (1)'
     steps:
       - uses: actions/checkout@v4
       - name: 取刚打好的安装包
@@ -109,15 +111,33 @@ jobs:
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
       # 第二轮：用户在设置里关掉了“开机启动”之后再安装、再卸载。这时注册表里没有工具箱那一条，安装和卸载都不应该出错。
-      - name: 再装一次，这次关掉开机启动（不打开工具箱）
+      # 这一轮同时装到 Microsoft Office。机器上没有 Office，只检查登记和启动助手的文件；在真的 Office 里的样子由“Office 试验”测。
+      # 安装时会请用户确认信任本机证书，这里没有人点：先做好同样的证书，安装程序看到已经有了就不再问。
+      - name: 先准备好本机证书（代替用户点“是”）
+        shell: powershell
+        run: |
+          $gen = "$env:PKG_DIR\app\generated"; New-Item -ItemType Directory -Force $gen | Out-Null
+          $cert = New-SelfSignedCertificate -DnsName 'localhost', '127.0.0.1' -CertStoreLocation 'Cert:\CurrentUser\My' -FriendlyName 'OfficeToolbox localhost' -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 2048
+          $secret = [Guid]::NewGuid().ToString('N')
+          Export-PfxCertificate -Cert $cert -FilePath "$gen\office-cert.pfx" -Password (ConvertTo-SecureString $secret -AsPlainText -Force) | Out-Null
+          Set-Content -LiteralPath "$gen\office-cert.key" -Value $secret -Encoding ASCII
+          Set-Content -LiteralPath "$gen\office-cert.thumb" -Value $cert.Thumbprint -Encoding ASCII
+          # 放进整台电脑的受信任列表不会弹确认框；安装程序看到已经信任，就不再问。
+          Export-Certificate -Cert $cert -FilePath "$env:RUNNER_TEMP\toolbox.cer" | Out-Null
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\toolbox.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Copy-Item "$gen\office-cert.*" $env:RUNNER_TEMP
+      - name: 再装一次，这次关掉开机启动，也装到 Office（不打开工具箱）
         shell: cmd
         timeout-minutes: 4
         run: |
           chcp 65001 >nul
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps -NoAutoStart -NoLaunch
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%PKG_DIR%\Initialize.ps1" -Targets wps,office -NoAutoStart -NoLaunch
       - name: 检查关掉开机启动的安装结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG no-autostart
+      - name: 检查装到 Office 的结果（启动助手）
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG office
       - name: 再卸载一次（没有开机启动那一条时也要能卸载）
         shell: cmd
         timeout-minutes: 4
@@ -127,7 +147,50 @@ jobs:
       - name: 检查第二次卸载结果
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
-      - name: 删掉安装前放的那条开机启动项
+      - name: 检查卸载后 Office 的登记
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG office-gone
+      # 第三轮：以前装在别的文件夹、正在运行，用户把新版解压到另一个文件夹再双击 Start.cmd。新版要接手：停掉旧的，搬来设置和卡片。
+      - name: 先装“以前的那一份”（另一个文件夹，名字里有中文和空格）
+        shell: powershell
+        timeout-minutes: 6
+        run: |
+          $old = $env:OLD_DIR
+          Remove-Item -LiteralPath "$env:PKG_DIR\app\generated" -Recurse -Force
+          Copy-Item -LiteralPath $env:PKG_DIR -Destination $old -Recurse
+          New-Item -ItemType Directory -Force "$old\app\generated" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\office-cert.*" "$old\app\generated"
+          # 上一轮卸载会把证书一起删掉，这里重新放进去。
+          Import-Certificate -FilePath "$env:RUNNER_TEMP\toolbox.cer" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$old\Initialize.ps1" -Targets wps,office
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: 在以前的那一份里存一张卡片、改一个设置
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG older-seed
+      - name: 装新版
+        shell: pwsh
+        timeout-minutes: 6
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\Initialize.ps1" -Targets wps,office
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: 检查新版接手的结果
+        shell: pwsh
+        run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG older-moved
+      - name: 直接删掉以前的文件夹，新版还能重新启动
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          Remove-Item -LiteralPath $env:OLD_DIR -Recurse -Force
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\app\Launch.ps1" -NoOpen -RestartOwned
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          (Invoke-RestMethod http://127.0.0.1:39127/api/health).version
+      - name: 最后卸载新版
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:PKG_DIR\Uninstall.ps1"
+          node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG uninstall
+      - name: 删掉安装前放的那条开机启动项和加载项登记
         if: always()
         shell: pwsh
         run: node scripts/ci/windows-check.mjs "$env:PKG_DIR" $env:PKG_LANG cleanup

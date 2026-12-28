@@ -36,7 +36,7 @@ test('Windows installer keeps registry keys it shares with other programs',async
  assert.match(await source('scripts/package/Initialize.ps1'),/if \(-not \(Test-Path -LiteralPath \$key\)\) \{ New-Item -Path \$key -Force/);
  const check=await source('scripts/ci/windows-check.mjs');assert.match(check,/otherStartupKept/);assert.match(check,/CurrentVersion\\\\Run/);
  const workflow=await source('.github/workflows/test-windows-package.yml').catch(()=>'');
- if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps -NoAutoStart -NoLaunch/);}
+ if(workflow){for(const mode of ['seed','no-autostart','uninstall','cleanup'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);assert.match(workflow,/Initialize\.ps1" -Targets wps,office -NoAutoStart -NoLaunch/);}
  // 安装包只从 main 发布：别的分支运行打包流程时只打包和测试。
  const release=await source('.github/workflows/release-windows.yml').catch(()=>'');
  if(release)assert.match(release,/publish:\r?\n    needs: test\r?\n(?:    #.*\r?\n)*    if: github\.ref == 'refs\/heads\/main'/);
@@ -49,4 +49,15 @@ test('Office has all hosts, search/PDF controls, versioned URLs and protected-vi
 });
 test('Mac standalone PDF app is generated and only its own bundle is removed',async t=>{
  const home=await fs.mkdtemp(path.join(os.tmpdir(),'pdf-mac-'));t.after(()=>fs.rm(home,{recursive:true,force:true}));const root=path.join(home,'app'),bundle=await installPdfApp(root,'/usr/bin/node',home);assert.match(await fs.readFile(path.join(bundle,'Contents','MacOS','pdf-toolbox'),'utf8'),/pdf\.html/);await removePdfApp('other',home);await fs.access(bundle);await removePdfApp(root,home);await assert.rejects(fs.access(bundle));
+});
+test('installing into another folder takes over from the older copy instead of leaving it running',async()=>{
+ const older=await source('scripts/package/OlderCopy.ps1'),init=await source('scripts/package/Initialize.ps1'),build=await source('scripts/package/build-release.mjs');
+ // 两份共用端口：旧的服务不停，新装的就用不上。只认 package.json 名字对得上的文件夹，不碰别的 node 程序。
+ assert.match(older,/-eq 'wps-ai-coach'/);assert.match(older,/Stop-Process -Id/);assert.doesNotMatch(older,/Remove-Item(?!Property)/);
+ // 只在新的那份还没有设置时搬数据；清单和启动助手由新版自己生成。
+ assert.match(older,/-not \(Test-Path -LiteralPath \(Join-Path \$generated 'settings\.json'\)\)/);assert.match(older,/'office-manifest\.xml', 'office-starter', 'targets\.json', 'pdf-queue'/);
+ assert.ok(init.indexOf('OlderCopy.ps1')>0&&init.indexOf('OlderCopy.ps1')<init.lastIndexOf('Copy-Preset')&&init.indexOf('OlderCopy.ps1')<init.lastIndexOf('Register-Wps'));
+ assert.match(build,/OlderCopy\.ps1/);
+ const workflow=await source('.github/workflows/test-windows-package.yml').catch(()=>'');
+ if(workflow)for(const mode of ['older-seed','older-moved'])assert.match(workflow,new RegExp('windows-check\\.mjs .* '+mode+'\\s'),mode);
 });

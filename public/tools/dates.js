@@ -12,7 +12,7 @@ function looksDateFormat(nf){nf=String(nf||'');return /[yY]|年|e|g/.test(nf)&&/
 
 // ---- 插入今天日期 ----
 function wordInsert(a,text){var r=a.Selection.Range;if(n(r.Start)!==n(r.End)){r=a.Selection.Range.Duplicate;r.Collapse(0);}r.Text=text;try{r.Select();a.Selection.Collapse(0);}catch(ignore){}}
-T.register({id:'insertToday',label:'插入今天日期',desc:'中文、日文、和暦、带星期等格式，放在光标处',icon:'calendar',group:'date',undo:false,ownConfirm:['wps','et','wpp'],keywords:'日期 今天 今日 日付 和暦 令和 年月日 星期 曜日',fields:[FORMAT_FIELD],hosts:{
+T.register({id:'insertToday',label:'插入今天日期',desc:'中文、日文、日本年号、带星期等格式，放在光标处',icon:'calendar',group:'date',undo:false,ownConfirm:['wps','et','wpp'],keywords:'日期 今天 今日 日付 和暦 令和 年月日 星期 曜日',fields:[FORMAT_FIELD],hosts:{
   wps:function(c){var f=fmtOf(c.options),text=D.format(today(),f.id);wordInsert(c.a,text);return '已插入“'+text+'”。';},
   et:function(c){var f=fmtOf(c.options),cell=cells(c.a).Cells.Item(1,1),d=today();if(String(cell.Value2==null?'':cell.Value2)!==''&&!L.ask('选中的格子里已经有内容，要换成今天的日期吗？'))return '已取消。';writeDate(cell,d,f);return '已在格子里写入今天：'+D.format(d,f.id)+'。';},
   wpp:function(c){var f=fmtOf(c.options),text=D.format(today(),f.id),sel=c.a.ActiveWindow.Selection;if(n(sel.Type)!==3)throw Error('请先把光标放在幻灯片的文本框里。');sel.TextRange.InsertAfter?sel.TextRange.InsertAfter(text):(sel.TextRange.Text=String(sel.TextRange.Text||'')+text);return '已插入“'+text+'”。';}}});

@@ -1,6 +1,6 @@
 /* 启动页：和侧栏同一套“桌面与白纸”。左边是名称与开始按钮，右边是一张运行检查单。 */
 :root{
-  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#7d8794;
+  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#636c78;
   --paper:#fff;--desk:#eef1ec;--rule:#d9ded6;--rule-soft:#e8ebe5;--hover:#f5f7f3;
   --seal:#b8361f;--mark:#f3e58a;--ok:#2e7457;--ok-bg:#e6f2eb;--warn:#9a5a12;--warn-bg:#fbf1df;--err:#a8442a;
   font:14px/1.65 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;

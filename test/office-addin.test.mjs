@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import https from 'node:https';
+import {fileURLToPath} from 'node:url';
 import {classifyOffice} from '../lib/windows.mjs';
 import {createOfficeServer,officeFileAllowed} from '../lib/office-server.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
@@ -51,7 +52,7 @@ test('Office 清单模板：结构完整，所有地址都走本机 https，图�
 test('Office https 服务：只认本机地址，只给侧栏文件',async t=>{
  assert.ok(officeFileAllowed('/office/taskpane.html'));assert.ok(officeFileAllowed('/office/shortcuts.json'));assert.ok(!officeFileAllowed('/office/secrets.json'));assert.ok(officeFileAllowed('/i18n.js'));assert.ok(!officeFileAllowed('/api/settings'));assert.ok(!officeFileAllowed('/office/../server.mjs'));
  const pfx=fs.readFileSync(new URL('./fixtures/test-only-localhost.pfx',import.meta.url));
- const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:new URL('../public',import.meta.url).pathname,port:0});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+ const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:fileURLToPath(new URL('../public',import.meta.url)),port:0});await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
  const port=server.address().port;const get=(path,host)=>new Promise((resolve,reject)=>{https.get({host:'127.0.0.1',port,path,rejectUnauthorized:false,headers:{Host:host}},r=>{r.resume();resolve(r.statusCode);}).on('error',reject);});
  // 测试用 port:0，服务按 0 比对 Host；这里只确认拒绝外部主机名
  assert.equal(await get('/office/taskpane.html','evil.example'),403);
@@ -72,8 +73,15 @@ test('Office 版补齐的工具：查找替换、清理空段落、文字转表�
  assert.match(await T.run('word','cleanEmptyParagraphs',wapi),/2 个/);assert.deepEqual(deleted,[1,2]);
  assert.match(await T.run('word','replaceText',wapi,{find:'甲',replace:'乙'}),/1 处/);assert.deepEqual(hits.done,['乙','Replace']);
  assert.match(await T.run('word','textToTable',wapi),/2 行 × 2 列/);assert.equal(table.where,'After');assert.equal(JSON.stringify(table.v[1]),JSON.stringify(['甲','销售']));
- const slides=[];const pctx={presentation:{slides:{items:slides,load(){},add(){const shapes=[];slides.push({shapes:{addTextBox(t){const tb={text:t,textFrame:{textRange:{font:{}}}};shapes.push(tb);return tb;},list:shapes}});}}},sync:async()=>{}};
- assert.match(await T.run('powerpoint','makeSlides',{PowerPoint:{run:fn=>fn(pctx)}},{text:'概览\n目标\n计划\n\n下一步\n分工'}),/2 页/);assert.equal(slides.length,2);assert.equal(slides[1].shapes.list[0].text,'下一步');assert.equal(slides[0].shapes.list[1].text,'• 目标\n• 计划');
+ // 真的 PowerPoint 新加一页时会带着版式里的空框（标题、正文…），宽度跟着幻灯片大小走
+ const deck=(names)=>{const slides=[],box=(type,text,o)=>{const x={type,...o,textFrame:{textRange:{text,font:{}}},delete(){x.gone=true;}};return x;};
+  const add=o=>{const at=names.find(n=>o&&n.id===o.layoutId)||{holes:2},items=[];for(let i=0;i<at.holes;i++)items.push(box('Placeholder','',{left:36,top:i?126:22,width:648,height:i?356:90}));slides.push({layout:at.name,shapes:{items,load(){},addTextBox(t,p){const x=box('TextBox',t,p);items.push(x);return x;}}});};
+  const presentation={slides:{items:slides,load(){},add}};if(names.length)presentation.slideMasters={getItemAt:()=>({layouts:{items:names,load(){}}})};
+  return {api:{PowerPoint:{run:fn=>fn({presentation,sync:async()=>{}})}},read:()=>slides.map(x=>x.shapes.items.filter(y=>!y.gone).map(y=>y.textFrame.textRange.text)),slides};};
+ const text='概览\n目标\n计划\n\n下一步',good=deck([{id:'1',name:'标题幻灯片',holes:2},{id:'2',name:'标题和内容',holes:2}]);
+ assert.match(await T.run('powerpoint','makeSlides',good.api,{text}),/2 页/);assert.deepEqual(good.slides.map(x=>x.layout),['标题和内容','标题和内容']);assert.deepEqual(good.read(),[['概览','目标\n计划'],['下一步']]);
+ const old=deck([]);await T.run('powerpoint','makeSlides',old.api,{text});assert.deepEqual(old.read(),[['概览','• 目标\n• 计划'],['下一步']]);
+ for(const x of old.slides.flatMap(s=>s.shapes.items))assert.ok(x.left+x.width<=720,'4:3 的幻灯片宽 720，不能出界');
  const f=excel([['h'],[1]]);let applied=false;f.ctx.workbook.worksheets.getActiveWorksheet=()=>({autoFilter:{enabled:false,load(){},apply(){applied=true;},remove(){}}});assert.match(await T.run('excel','filterCells',f.api),/打开/);assert.ok(applied);
 });
 test('Office 版 PowerPoint：统一本页字体保留标题大小，复制当前页插到原页之后',async()=>{
@@ -108,8 +116,10 @@ test('Office https 服务：内容卡片只转发读取和带口令的保存，�
  await new Promise(r=>api.listen(0,'127.0.0.1',r));t.after(()=>api.close());
  const free=await new Promise(r=>{const s=net.createServer().listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(()=>r(p));});});
  const pfx=fs.readFileSync(new URL('./fixtures/test-only-localhost.pfx',import.meta.url));
- const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:new URL('../public',import.meta.url).pathname,port:free,apiPort:api.address().port});await new Promise(r=>server.listen(free,'127.0.0.1',r));t.after(()=>server.close());
- const call=(method,path,headers={},body)=>new Promise((resolve,reject)=>{const q=https.request({host:'127.0.0.1',port:free,method,path,rejectUnauthorized:false,headers:{Host:'localhost:'+free,...headers}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>resolve({code:r.statusCode,d,cors:r.headers['access-control-allow-origin']}));});q.on('error',reject);q.end(body);});
+ const server=createOfficeServer({pfx,passphrase:'test-only',publicDir:fileURLToPath(new URL('../public',import.meta.url)),port:free,apiPort:api.address().port});await new Promise(r=>server.listen(free,'127.0.0.1',r));t.after(()=>server.close());
+ const call=(method,path,headers={},body)=>new Promise((resolve,reject)=>{const q=https.request({host:'127.0.0.1',port:free,method,path,rejectUnauthorized:false,headers:{Host:'localhost:'+free,...headers}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>resolve({code:r.statusCode,d,cors:r.headers['access-control-allow-origin'],cache:r.headers['cache-control']}));});q.on('error',reject);q.end(body);});
+ // 顶上那一栏的图标带着 Cache-Control 时，Office 会换成通用的蓝色图标；页面和脚本仍然每次取新的
+ for(const f of ['icon-16','icon-32','icon-80']){const r=await call('GET','/office/'+f+'.png');assert.equal(r.code,200);assert.equal(r.cache,undefined,f);}assert.equal((await call('GET','/office/taskpane.html')).cache,'no-store');
  const s=await call('GET','/api/session');assert.equal(s.code,200);assert.equal(JSON.parse(s.d).token,'abc');assert.equal(s.cors,undefined);
  assert.equal((await call('GET','/api/cards',{'X-Coach-Token':'abc'})).code,200);
  assert.equal((await call('POST','/api/cards',{'Content-Type':'application/json','X-Coach-Token':'abc'},'{"block":{"type":"text","text":"x"},"sourceHost":"wps"}')).code,200);
@@ -190,4 +200,17 @@ test('Office 侧栏：taskpane.html 引用的每个文件都能从 https 服务�
   const shared=['ai-text-panel.js','ai-chat-panel.js','file-tools-panel.js','quick-panel.js','formula-panel.js','ai-formula.js'].map(f=>fsm.readFileSync(new URL('../public/'+f,import.meta.url),'utf8')).concat(fsm.readdirSync(new URL('../public/office/',import.meta.url)).filter(f=>f.endsWith('.js')).map(f=>fsm.readFileSync(new URL('../public/office/'+f,import.meta.url),'utf8'))).join('\n');
   const used=[...new Set([...shared.matchAll(/['"](\/api\/[a-z/-]+)['"]/g)].map(m=>m[1]))].filter(p=>!/^\/api\/(ai\/models|ai\/test|health)$/.test(p));
   const src=fsm.readFileSync(new URL('../lib/office-server.mjs',import.meta.url),'utf8');for(const p of used)assert.ok(src.includes("'"+p+"'"),'Office 侧栏的接口没有转发：'+p);
+});
+test('Office 版 PowerPoint：统一标题以第一个内容页为准，图片按原比例排整齐；旧版本给手动步骤',async()=>{
+ const T=tools(),Office={context:{requirements:{isSetSupported:()=>true}}};
+ const box=(type,o,ph,text='')=>({type,...o,load(){},placeholderFormat:{type:ph,load(){}},textFrame:{hasText:!!text,load(){},textRange:{text,font:{name:'SimHei',size:44,bold:true,color:'#112233',load(){},...(o.font||{})},paragraphFormat:{horizontalAlignment:'Center',load(){}}}}});
+ const title=(t,font,ph='Title')=>box('Placeholder',{left:font?80:36,top:font?60:22,width:font?300:648,height:90,font},ph,t);
+ const pages=[[title('封面',{size:60},'CenterTitle')],[title('生产情况')],[title('停机原因',{name:'KaiTi',size:32,color:'#ff0000'}),box('Placeholder',{left:36,top:126,width:648,height:356},'Body','主轴过热 5 次'),box('Image',{left:85,top:255,width:227,height:151}),box('Image',{left:369,top:283,width:142,height:142})]];
+ const slides=pages.map((items,i)=>({id:'s'+i,shapes:{items,load(){}}})),deck={slides:{items:slides,load(){}},getSelectedSlides:()=>({items:[slides[2]],load(){}}),pageSetup:{slideWidth:720,slideHeight:540,load(){}}},api={Office,PowerPoint:{run:fn=>fn({presentation:deck,sync:async()=>{}})}};
+ assert.match((await T.run('powerpoint','unifyTitles',api,{})).confirm,/第 2 页的标题为准（SimHei、44 磅），统一其余 1 页/);
+ assert.match(await T.run('powerpoint','unifyTitles',api,{confirmed:true}),/已统一 2 页/);const t=pages[2][0];assert.deepEqual([t.left,t.top,t.width,t.textFrame.textRange.font.name,t.textFrame.textRange.font.size,t.textFrame.textRange.font.color],[36,22,648,'SimHei',44,'#112233']);assert.equal(pages[0][0].textFrame.textRange.font.size,60);
+ assert.match((await T.run('powerpoint','arrangeVisuals',api,{})).confirm,/第 3 页的 2 张/);
+ assert.match(await T.run('powerpoint','arrangeVisuals',api,{confirmed:true}),/2 张图片 \/ 图表（左边文字、右边图片，2 行 × 1 列）/);const [body,a,b]=pages[2].slice(1);
+ for(const [x,r] of [[a,227/151],[b,1]]){assert.ok(Math.abs(x.width/x.height-r)<.01);assert.ok(x.left>=body.left+body.width&&x.left+x.width<=720&&x.top>=112&&x.top+x.height<=540);}assert.ok(a.top+a.height<=b.top);
+ api.Office={context:{requirements:{isSetSupported:()=>false}}};await assert.rejects(T.run('powerpoint','arrangeVisuals',api,{}),/手动做法/);await assert.rejects(T.run('powerpoint','unifyTitles',api,{}),/幻灯片母版/);
 });

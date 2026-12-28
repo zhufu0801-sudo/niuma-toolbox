@@ -27,7 +27,7 @@ async function insert(t,isZipText){var T=wps();if(T){var a=T.app(),h=T.host();
  throw Error(M('PowerPoint 版请复制后自己粘贴。','PowerPoint 版ではコピーして貼り付けてください。'));}
 function fmtText(x){var f=$('pcFmt').value,addr=x.address;if(f==='zip')return '〒'+x.zip;if(f==='zipaddr')return '〒'+x.zip+' '+addr;return addr;}
 // ---- 查询 ----
-async function query(q){q=String(q||'').trim();if(!q)throw Error(M('请输入邮编或住所。','郵便番号か住所を入力してください。'));var zip=isZip(q),d=await post({action:zip?'zip':'address',items:[q]}),r=d.results[0];last=r.candidates||[];
+async function query(q){q=String(q||'').trim();if(!q)throw Error(M('请输入邮编或地址。','郵便番号か住所を入力してください。'));var zip=isZip(q),d=await post({action:zip?'zip':'address',items:[q]}),r=d.results[0];last=r.candidates||[];
  var list=$('pcList');list.textContent='';
  if(!r.ok){say(r.reason==='format'?M('邮编要 7 位数字。','郵便番号は 7 桁の数字です。'):r.reason==='city'?M('认不出市区町村。请从都道府县或市区町村开始写。','市区町村が分かりません。都道府県か市区町村から入力してください。'):M('没有找到。','見つかりませんでした。'),true);return;}
  last.forEach(function(x){var row=el('div','pc-row'),t=el('div','pc-text');t.append(el('b','','〒'+x.zip+' '),document.createTextNode(x.address));if(x.note)t.append(el('span','pc-note','（'+x.note+'）'));if(x.level==='city')t.append(el('span','pc-note',M(' · 只认到市区町村',' · 市区町村まで')));
@@ -37,11 +37,11 @@ async function status(){var s=await post({action:'status'}),line=$('pcData');if(
 function pickZip(){var T=wps();if(!T)return '';try{var dlg=T.app().FileDialog(3);dlg.Title=M('选择 utf_ken_all.zip','utf_ken_all.zip を選択');dlg.AllowMultiSelect=false;try{dlg.Filters.Clear();dlg.Filters.Add('zip / csv','*.zip;*.csv');}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1));}catch(e){return '';}}
 function build(){var host=document.querySelector('section[data-panel="files"]'),office=!host;if(office)host=$('toolSection');if(!host)return;var old=$('postalSection');if(old)old.remove();
  box=el('section','tool-card mask pc');box.id='postalSection';box.setAttribute('translate','no');if(!office){box.dataset.panel='files';box.hidden=host.hidden;}
- var head=el('div','card-heading'),icon=el('span','section-icon teal'),img=el('img');img.src=(office?'../':'')+'icons/postal.svg';img.alt='';icon.append(img);var h=el('div');h.append(el('h2','',M('郵便番号 ↔ 住所','郵便番号 ↔ 住所')),el('p','',M('日本的邮编和住所互查，结果可以直接插入；一整列请用表格里的「邮编 ↔ 住所」','日本の郵便番号と住所を相互に検索して挿入。列ごとの一括入力は表計算の「郵便番号 ↔ 住所」で')));head.append(icon,h);
+ var head=el('div','card-heading'),icon=el('span','section-icon teal'),img=el('img');img.src=(office?'../':'')+'icons/postal.svg';img.alt='';icon.append(img);var h=el('div');h.append(el('h2','',M('日本邮编查询','郵便番号 ↔ 住所')),el('p','',M('日本的邮编和地址互查，结果可以直接插入；一整列请用表格里的“日本邮编 ↔ 地址”','日本の郵便番号と住所を相互に検索して挿入。列ごとの一括入力は表計算の「郵便番号 ↔ 住所」で')));head.append(icon,h);
  var row=el('div','pc-input'),inp=el('input');inp.id='pcQuery';inp.type='text';inp.placeholder=M('例如 100-0001 或 東京都千代田区千代田','例：100-0001 または 東京都千代田区千代田');inp.onkeydown=function(e){if(e.key==='Enter')task(function(){return query(inp.value);});};
  var go=el('button','primary',M('查询','検索'));go.type='button';go.onclick=function(){task(function(){return query(inp.value);});};row.append(inp,go);
  var bar=el('div','pc-bar'),useSel=el('button','',M('用选中的文字查','選択中の文字で検索'));useSel.type='button';useSel.onclick=function(){task(async function(){var s=(await selection()).trim();if(!s)throw Error(M('没有选中文字。','文字が選択されていません。'));inp.value=s;await query(s);});};
- var fmt=el('select');fmt.id='pcFmt';[['addr',M('插入住所','住所を挿入')],['zipaddr',M('插入 〒邮编 + 住所','〒番号 + 住所を挿入')],['zip',M('只插入邮编','郵便番号だけ挿入')]].forEach(function(x){var o=el('option','',x[1]);o.value=x[0];fmt.append(o);});bar.append(useSel,fmt);
+ var fmt=el('select');fmt.id='pcFmt';[['addr',M('插入地址','住所を挿入')],['zipaddr',M('插入 〒邮编 + 地址','〒番号 + 住所を挿入')],['zip',M('只插入邮编','郵便番号だけ挿入')]].forEach(function(x){var o=el('option','',x[1]);o.value=x[0];fmt.append(o);});bar.append(useSel,fmt);
  var list=el('div','pc-list');list.id='pcList';var st=el('p','mk-status');st.id='pcStatus';st.setAttribute('role','status');
  var data=el('p','mk-meta');data.id='pcData';var up=el('div','pc-bar'),upd=el('button','',M('更新数据','データを更新')),imp=el('button','',M('导入 zip…','zip を取り込む…'));upd.type=imp.type='button';
  upd.onclick=function(){task(async function(){say(M('正在从日本邮政网站下载（约 2MB）…','日本郵便のサイトからダウンロードしています（約 2MB）…'));var d=await post({action:'update'});await status();say(M('已更新：','更新しました：')+d.info.rows+M(' 条，数据日期 ',' 件、データの日付 ')+d.info.date+'。');});};

@@ -5,16 +5,16 @@ var P={
  deepseek:{url:'https://platform.deepseek.com/api_keys',name:'DeepSeek',model:'deepseek-flash',
   zh:['打开右边的官网链接，用手机号或邮箱注册并登录。','在左侧菜单进入「API keys」，点击「创建 API key」，起个名字（例如“办公工具箱”）。','复制生成的 Key（以 sk- 开头，只显示一次，请立即复制）。','在「充值」页面充值少量金额即可开始使用，按用量计费。'],
   ja:['右のリンクから公式サイトを開き、電話番号またはメールで登録・ログインします。','左メニューの「API keys」で「Create API key」をクリックし、名前（例：Office Toolbox）を付けます。','表示された Key（sk- で始まる）をコピーします。一度しか表示されないので、すぐにコピーしてください。','「Top up」でチャージすると使えます（従量課金）。']},
- qwen:{url:'https://bailian.console.aliyun.com/model/settings/api-key',name:'通义千问 / Qwen',model:'qwen-plus',
+ qwen:{url:'https://bailian.console.aliyun.com/model/settings/api-key',name:'通义千问（Qwen）',nameJa:'Qwen（Alibaba Cloud）',model:'qwen-plus',
   zh:['打开阿里云百炼的 API Key 页面，用阿里云账号登录（首次使用需要实名认证并开通百炼服务，新用户通常有免费额度）。','点击「创建 API-KEY」，选择默认业务空间。','复制生成的 Key。','注意：Key 区分地域。工具箱默认用“北京”地域的地址，请在北京地域创建 Key。'],
   ja:['Alibaba Cloud Model Studio（百錬）の API Key ページを開き、Alibaba Cloud アカウントでログインします（初回は本人確認とサービスの有効化が必要です）。','「API-KEY を作成」をクリックし、既定のワークスペースを選びます。','作成された Key をコピーします。','Key はリージョンごとに分かれています。ツールボックスの既定は「北京」リージョンの接続先です。']},
- zhipu:{url:'https://bigmodel.cn/usercenter/proj-mgmt/apikeys',name:'智谱 GLM',model:'glm-5.3',
+ zhipu:{url:'https://bigmodel.cn/usercenter/proj-mgmt/apikeys',name:'智谱 GLM',nameJa:'Zhipu GLM',model:'glm-5.3',
   zh:['打开智谱开放平台，注册并登录。','进入「API Keys」页面，点击「添加新的 API Key」。','复制生成的 Key。','新用户一般有体验额度；用完后在「财务」里充值。'],
   ja:['Zhipu のオープンプラットフォームを開き、登録してログインします。','「API Keys」ページで新しい API Key を追加します。','作成された Key をコピーします。','無料枠を使い切ったら、料金ページでチャージしてください。']},
  kimi:{url:'https://platform.kimi.com/',name:'Kimi',model:'',
   zh:['打开 Kimi 开放平台，注册并登录。','进入控制台的「API Key 管理」，新建一个 Key。','复制生成的 Key，按需充值。','模型名会更新：保存 Key 后，在工具箱里点“获取模型列表”选择。'],
   ja:['Kimi のプラットフォームを開き、登録してログインします。','コンソールの API Key 管理で新しい Key を作成します。','Key をコピーし、必要に応じてチャージします。','モデル名は更新されます。Key を保存したら「モデル一覧を取得」から選んでください。']},
- doubao:{url:'https://console.volcengine.com/ark',name:'豆包 / Doubao',model:'',
+ doubao:{url:'https://console.volcengine.com/ark',name:'豆包（Doubao）',nameJa:'Doubao（Volcengine）',model:'',
   zh:['打开火山引擎控制台的「火山方舟」，注册并实名认证。','在「API Key 管理」中创建 Key 并复制。','在「开通管理」中开通你要用的豆包模型。','保存 Key 后，在工具箱里点“获取模型列表”选择模型。'],
   ja:['Volcengine コンソールの「火山方舟（Ark）」を開き、登録して本人確認をします。','API Key 管理で Key を作成し、コピーします。','使いたい Doubao モデルを有効化します。','Key を保存したら「モデル一覧を取得」からモデルを選びます。']},
  openai:{url:'https://platform.openai.com/api-keys',name:'OpenAI',model:'',
@@ -50,12 +50,12 @@ var ORDER={zh:['deepseek','qwen','zhipu','kimi','doubao','claude','openai','gemi
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function lang(){var i=window.OfficeI18n;return i&&i.lang&&i.lang()==='ja'?'ja':'zh';}
 function render(){var l=lang(),t=T[l],g=document.getElementById('guide');g.textContent='';document.documentElement.lang=l==='ja'?'ja':'zh-CN';document.title=l==='ja'?'API Key の取得手順 · Office Toolbox':'申请 AI API Key 教程 · 办公工具箱';
- document.getElementById('back').textContent=t.back;
+ document.getElementById('back').textContent=t.back;var box=document.querySelector('.lang');if(box)box.setAttribute('aria-label',l==='ja'?'表示言語':'显示语言');
  document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});
  g.append(el('h1','',t.title),el('p','lead',t.lead),el('h2','',t.pickH));var pk=el('div','pick');t.pick.forEach(function(x){var d=el('div');d.append(el('b','',x[0]),el('span','',x[1]));pk.append(d);});g.append(pk);
  g.append(el('h2','',t.allH));var ol=el('ol','steps');t.all.forEach(function(x){ol.append(el('li','',x));});g.append(ol,el('p','note',t.note));
  g.append(el('h2','',t.provH));
- ORDER[l].forEach(function(id){var p=P[id],box=el('section','provider');box.id=id;var top=el('div','top'),a=el('a','go',t.go);a.href=p.url;a.target='_blank';a.rel='noopener';top.append(el('h3','',p.name),a);
+ ORDER[l].forEach(function(id){var p=P[id],box=el('section','provider');box.id=id;var top=el('div','top'),a=el('a','go',t.go);a.href=p.url;a.target='_blank';a.rel='noopener';top.append(el('h3','',l==='ja'&&p.nameJa||p.name),a);
   var o=el('ol');p[l].forEach(function(x){o.append(el('li','',x));});var meta=el('p','meta',t.model);var c=el('code','',p.model||t.modelNone);meta.append(c);var u=el('p','meta',p.url);box.append(top,o,meta,u);g.append(box);});
  g.append(el('h2','',t.faqH));var dl=el('dl','faq');t.faq.forEach(function(x){dl.append(el('dt','',x[0]),el('dd','',x[1]));});g.append(dl);
  if(location.hash){var target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView();}}

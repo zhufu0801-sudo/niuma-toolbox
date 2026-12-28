@@ -16,7 +16,7 @@ const prints=[
 ['fax-cover','传真封面','FAX 送付状','Fax cover sheet','填写收发件人、传真号、主题、页数和正文。','宛先・差出人・FAX 番号・件名・枚数・本文を入力します。','Enter recipient, sender, fax number, subject, page count, and message.'],
 ['address-labels','地址标签','宛名ラベル','Address labels','每行一条地址，按邮编、地址、姓名填写；可从表格读取。','1 行に郵便番号・住所・氏名を入力します。表からも読み取れます。','Enter one postal code, address, and name per line, or read them from a sheet.'],
 ['envelope','信封与明信片','封筒とはがき','Envelopes and postcards','选择纸张，填寄件人和收件地址，按需要勾选邮编格。','用紙を選び、差出人と宛先を入力し、必要なら郵便番号枠を選びます。','Choose paper, sender and recipient details, and optional postal-code boxes.'],
-['vertical','日文竖排通知与挨拶状','縦書き通知と挨拶状','Japanese vertical notices','选择例文或输入标题、正文，一行一段。','例文を選ぶか、タイトルと本文を 1 行 1 段落で入力します。','Choose a sample or enter title and body, one paragraph per line.'],
+['vertical','日文竖排通知与问候信','縦書き通知と挨拶状','Japanese vertical notices','选择例文或输入标题、正文，一行一段。','例文を選ぶか、タイトルと本文を 1 行 1 段落で入力します。','Choose a sample or enter title and body, one paragraph per line.'],
 ['shipping','寄件信息单','発送情報シート','Shipping information sheet','选 A4 或标签纸，填寄件人、物品备注、收件姓名电话地址。','A4 またはラベル用紙を選び、差出人・品物・宛先・電話を入力します。','Choose A4 or label paper and enter sender, item notes, recipient, phone, and address.']
 ];
 for(const x of prints)f('print',x[0],T(x[1],x[2],x[3]),T('生成可核对后打印的文书副本。','確認して印刷できる書類のコピーを作ります。','Create a document copy for review before printing.'),steps('打开“传真、信封、寄件单与模板” → '+x[4]+' → 生成并打开副本，确认纸张与内容后自行打印','書類テンプレートの画面を開きます → '+x[5]+' → コピーを開き、用紙と内容を確認して自分で印刷します','Open the fax/envelope/shipping/template panel → '+x[6]+' → Generate and inspect the copy before printing yourself'),T('文件类型、可见的纸张及文字字段按所选种类变化。','種類に応じて用紙と入力欄が切り替わります。','Paper choices and text fields change with the document type.'),T('不发送传真、不购买运单、不自动出纸；寄件信息单不是物流公司正式面单。地址和页数由你核对。','FAX の送信、送り状の購入、自動印刷はしません。発送情報シートは運送会社の正式な送り状ではありません。住所と枚数を確認してください。','No fax transmission, postage purchase, or automatic printing. The shipping information sheet is not an official carrier label. Verify addresses and page counts.'));
@@ -54,7 +54,9 @@ Office 版使用 Office.js 侧栏，连接本机 HTTPS 服务；Office 证书和
 | 宏读取 原生打印或某些版式操作 | 不能使用 WPS 专用接口；可能只提供操作指引 |
 | 脱敏复制与粘贴 | 用 Office API 读选区和写文字；权限及宿主限制仍适用 |
 
-首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；不能把网页代码测试当作桌面兼容性验收。本轮未安装 Microsoft Office，也没有 Office 真机测试。`,
+首次使用时用小样本检查当前 Word、Excel 或 PowerPoint 的结果；0.17.0 的侧栏工具在 Windows 版 Microsoft 365（Word、Excel、PowerPoint，中文和日文界面，未激活的测试安装）里逐个点过，结果见 docs/验收记录-0.17.0.md。Office 2019 / 2021 和 Mac 版 Office 没有实测。
+
+“办公工具箱”标签由安装时一起装好的启动助手在 Office 打开后几秒内载入：它会在后台打开一份空白的辅助文件，随后自己关掉，不会改动你的文件。点“打开工具箱”打开侧栏后，Office 会把当前文档记成“已修改”，关闭时可能问要不要保存，这是 Office 对侧栏的正常处理。`,
 `### 入口と実行方法
 
 Office 版は Office.js サイドバーとローカル HTTPS を使うため、証明書とアドイン登録が必要です。サイドバーを閉じると、そのページ経由の MCP アクセスも止まります。WPS のネイティブ API とは異なり、WPS の機能数から Office の全機能対応を推定できません。
@@ -67,7 +69,9 @@ Office 版は Office.js サイドバーとローカル HTTPS を使うため、�
 | マクロ読み取り 印刷 一部の配置 | WPS 専用 API は使えず、手順だけを示す場合があります |
 | マスキングコピーと貼り付け | Office API で選択範囲を読み、文字を書きます。権限とホスト制限は残ります |
 
-最初は小さなサンプルで現在の Word・Excel・PowerPoint の動作を確認してください。Web コードのテストはデスクトップ互換性の実機検証ではありません。今回 Microsoft Office はなく、実機検証していません。`,
+最初は小さなサンプルで現在の Word・Excel・PowerPoint の動作を確認してください。0.17.0 のサイドバーの機能は、Windows 版 Microsoft 365（Word・Excel・PowerPoint、中国語と日本語の画面、ライセンス認証なしのテスト環境）で一つずつ実行して確認しました。結果は docs/验收记录-0.17.0.md（中国語）にあります。Office 2019 / 2021 と Mac 版 Office では確認していません。
+
+「ツールボックス」タブは、インストール時に入る起動ヘルパーが Office の起動後数秒で読み込みます。裏で空の補助ファイルを開き、自動で閉じます。お使いのファイルは変更しません。「ツールボックスを開く」を押してサイドバーを開くと、Office は文書を「変更あり」と扱うため、閉じるときに保存を確認されることがあります。Office の通常の動作です。`,
 `### Entry points and runtime
 
 Office uses an Office.js sidebar and local HTTPS, requiring certificate trust and add-in registration. Closing the sidebar stops MCP access through that page. WPS native APIs differ from Office.js; a WPS feature count is not an Office compatibility guarantee.
@@ -80,7 +84,9 @@ Office uses an Office.js sidebar and local HTTPS, requiring certificate trust an
 | Macro reading native printing some layouts | WPS-only APIs are unavailable; guidance may replace automation |
 | Masked copy and paste | Office APIs read selections and write text, subject to permissions and host limits |
 
-Test a small sample in your installed Word, Excel, or PowerPoint first. Web-code tests do not establish desktop compatibility. Microsoft Office was unavailable in this round and was not tested on a desktop.`));
+Test a small sample in your installed Word, Excel, or PowerPoint first. The 0.17.0 sidebar tools were run one by one in Microsoft 365 for Windows (Word, Excel, and PowerPoint, Chinese and Japanese interfaces, unactivated test installations); see docs/验收记录-0.17.0.md (Chinese). Office 2019 / 2021 and Office for Mac were not tested.
+
+The toolbox tab is loaded a few seconds after Office starts by a small starter that setup installs: it opens an empty helper file in the background and closes it again, without touching your files. Opening the sidebar makes Office treat the document as changed, so Office may ask whether to save when you close it. This is how Office handles sidebars.`));
 add('faq',T(`### 现象 原因和处理
 
 | 现象 | 常见原因 | 处理 |
@@ -180,7 +186,7 @@ add('appendix',T(`### 快捷键
 
 第三方许可见安装目录 THIRD-PARTY-NOTICES.txt 与 WPS-SDK-LICENSE.txt；使用素材还要遵守素材自己的许可。本手册生成使用项目已有 docx 与 pdfkit，不额外安装 npm 依赖。
 
-0.16.0 包含校对、数据工具、邮编、文体、宏检查等；本次续做加入 MCP 自动脱敏、脱敏复制/还原粘贴、三语手册和日文公式界面补全。发布版本号以安装程序显示和仓库发布记录为准。本手册原稿为 docs/manual/zh.md、ja.md、en.md；构建命令为 node scripts/docs/build-manual.mjs，输出 release/docs。`,
+每个版本改了什么，见 GitHub 的发布页面。本手册原稿为 docs/manual/zh.md、ja.md、en.md；构建命令为 node scripts/docs/build-manual.mjs，输出 release/docs。`,
 `### キーボード
 
 | キー | 動作と条件 |
@@ -199,7 +205,7 @@ add('appendix',T(`### 快捷键
 
 第三者ライセンスは THIRD-PARTY-NOTICES.txt と WPS-SDK-LICENSE.txt を確認します。素材自体の条件も守ってください。この手冊は既存の docx と pdfkit で生成し、新しい npm 依存関係は追加しません。
 
-0.16.0 には校正・データ・郵便番号・文体・マクロチェックなどがあります。今回 MCP 自動マスキング、コピーと復元貼り付け、三言語説明書、数式画面の日本語補完を追加しました。リリース番号はインストーラーとリポジトリを確認してください。原稿は docs/manual/zh.md、ja.md、en.md、ビルドは node scripts/docs/build-manual.mjs、出力は release/docs です。`,
+各バージョンの変更点は GitHub のリリースページをご覧ください。原稿は docs/manual/zh.md、ja.md、en.md、ビルドは node scripts/docs/build-manual.mjs、出力は release/docs です。`,
 `### Keyboard reference
 
 | Key | Action and condition |
@@ -218,5 +224,5 @@ Installation paths vary. A common local example is %LOCALAPPDATA%/Programs/WpsCo
 
 Read THIRD-PARTY-NOTICES.txt and WPS-SDK-LICENSE.txt in the installation, and respect separate asset licences. This manual uses the project’s existing docx and pdfkit packages without new npm dependencies.
 
-0.16.0 includes proofing, data, postal, prose-style, and macro-checking tools. This continuation adds MCP masking, masked copy/restored paste, trilingual manuals, and Japanese formula-dialog completion. Check the installer and repository releases for the published version number. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.`));
+See the GitHub releases page for what changed in each version. Sources are docs/manual/zh.md, ja.md, and en.md. Build with node scripts/docs/build-manual.mjs; output goes to release/docs.`));
 module.exports=C;

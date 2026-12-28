@@ -8,5 +8,7 @@
  function chord(raw){var parts=String(raw||'').replace(/\s/g,'').split('+'),key=(parts.pop()||'').toUpperCase(),set=new Set(parts.map(function(x){return x.toLowerCase();}));if(!key)return '';if(!/^[A-Z0-9]$/.test(key)||parts.length!==set.size||[...set].some(function(x){return ['ctrl','alt','shift'].indexOf(x)<0;})||!set.has('ctrl')||!set.has('alt'))throw Error('使用 Ctrl+Alt+字母/数字，可再加 Shift，例如 Ctrl+Alt+Q。');return 'Ctrl+Alt+'+(set.has('shift')?'Shift+':'')+key;}
  function fromEvent(e){if(e.isComposing||e.repeat||e.metaKey||!e.ctrlKey||!e.altKey||!e.key||!/^[a-z0-9]$/i.test(e.key))return '';return 'Ctrl+Alt+'+(e.shiftKey?'Shift+':'')+e.key.toUpperCase();}
  function literal(v){return typeof v==='string'?"'"+v:(v==null?'':v);}
- root.QuickEngine={clean:clean,unique:unique,choices:choices,stats:stats,summary:summary,chord:chord,fromEvent:fromEvent,literal:literal};
+ // 汇总表第一行：分类列用表里原来的列名，次数和合计跟界面语言走。
+ function heads(name,withTotal){var ja=false;try{ja=!!root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){}return [name||(ja?'分類':'分类'),ja?'件数':'次数'].concat(withTotal?[ja?'合計':'合计']:[]);}
+ root.QuickEngine={heads:heads,clean:clean,unique:unique,choices:choices,stats:stats,summary:summary,chord:chord,fromEvent:fromEvent,literal:literal};
 })(window);

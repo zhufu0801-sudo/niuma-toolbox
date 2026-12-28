@@ -3,7 +3,7 @@
    当前标签像荧光笔划过。工具是“清单行”而不是一格格卡片，窄侧栏（150px 左右）也能读完整。
    颜色只用于表达信息：来源应用（文字蓝、表格绿、演示橙）、成功与错误。 */
 :root{--field:#858f9c;
-  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#7d8794;
+  --ink:#1f2a44;--ink-soft:#3a4660;--muted:#5d6878;--faint:#636c78;
   --paper:#fff;--desk:#eef1ec;--rule:#d9ded6;--rule-soft:#e8ebe5;--hover:#f5f7f3;
   --seal:#b8361f;--mark:#f3e58a;
   --ok:#2e7457;--ok-bg:#e6f2eb;--err:#a8442a;--err-bg:#fbebe4;
@@ -332,4 +332,7 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 .pc #pcPath{width:100%;margin-top:4px}
 
 /* Search remains visible on every tab; narrow panes scroll horizontally. */
-.global-search{position:sticky;top:0;z-index:20;background:var(--card,#f5f7fc);padding:8px 12px}.global-search input{width:100%;box-sizing:border-box}.view-tabs{flex-wrap:nowrap;overflow-x:auto}.view-tabs button{white-space:nowrap;flex-shrink:0}.qh-location{font-size:11px;opacity:.7}.recent-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.global-search{position:sticky;top:0;z-index:20;background:var(--card,#f5f7fc);padding:8px 12px}.global-search input{width:100%;box-sizing:border-box}.view-tabs{flex-wrap:nowrap;overflow-x:auto}.view-tabs button{white-space:nowrap;flex-shrink:0}.qh-location{font-size:11px}.recent-tools{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+/* 新功能卡片里的按钮（2026-12-28：以前是浏览器默认的灰按钮） */
+.nf-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nf-row button{padding:5px 10px;font-size:12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink)}.nf-row button:last-child{border-color:transparent;background:none;color:var(--muted)}.nf-row button:hover{background:var(--desk)}
+#newFeatures017 h2{margin:0;font-size:14px}#newFeatures017 p{margin:4px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}

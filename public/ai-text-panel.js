@@ -9,6 +9,9 @@
  var WRITE=[['summary','总结要点'],['continue','续写'],['expand','扩写'],['shorten','精简改短'],['bullets','整理成条目'],['formal','改成正式书面语']];
  function isWrite(a){return WRITE.some(function(x){return x[0]===a;});}
  function t(x){return x;}
+ // 写进格子：处理过的文字照样是文字（001、12-3 不变样）；对话里插进来的一行一格，普通数字能求和。
+ function asText(v){var S=root.OfficeSheetLogic;return S?S.keep(v):/^[=+\-@]/.test(v)?"'"+v:v;}
+ function typed(v){var S=root.OfficeSheetLogic;return S?S.paste(v):/^[=+\-@]/.test(v)?"'"+v:v;}
  // ---------- 读取与写回（WPS 默认实现；Office 版由 OfficeShim 提供 root.AiTextHost 覆盖） ----------
  var wpsHost={
   read:function(){var a=T.app(),h=T.host();
@@ -24,8 +27,8 @@
    if(src.kind==='cells'){var r=a.Selection;if(r.Address(false,false)!==src.address)throw Error('选区已改变，请重新读取。');
     var target=mode==='replace'?r:r.Offset(0,src.cols);
     if(mode!=='replace'&&!arguments[3]){var used=0;src.items.forEach(function(it){var v=target.Cells.Item(it.row,it.col).Value2;if(v!==undefined&&v!==null&&v!=='')used++;});if(used)return {confirm:'右侧区域有 '+used+' 个单元格已有内容，写入会覆盖。是否继续？'};}
-    src.items.forEach(function(it,k){var cell=target.Cells.Item(it.row,it.col),v=result[k];cell.Value2=/^[=+\-@]/.test(v)?"'"+v:v;});
-    return mode==='replace'?'已替换 '+src.items.length+' 个单元格（可按 Ctrl+Z 撤销）。':'已把结果写到右侧一列（'+src.items.length+' 个单元格），原文保留。';}
+    src.items.forEach(function(it,k){var cell=target.Cells.Item(it.row,it.col),v=result[k];cell.Value2=asText(v);});
+    return mode==='replace'?'已替换 '+src.items.length+' 个单元格。WPS 表格的撤销不能还原这一步。':'已把结果写到右侧一列（'+src.items.length+' 个单元格），原文保留。';}
    var out=String(result);
    if(h==='wpp'){if(mode==='replace')src.target.Text=out;else src.target.InsertAfter('\r'+out);return mode==='replace'?'已替换选中的文字（可按 Ctrl+Z 撤销）。':'已把结果插在原文后面。';}
    if(mode==='replace')src.target.Text=out.replace(/\n/g,'\r');else src.target.InsertAfter('\r'+out.replace(/\n/g,'\r'));
@@ -35,7 +38,7 @@
    if(h==='et'){var cell=a.ActiveCell;if(!cell)throw Error('请先点一个单元格。');var lines=out.split('\n');if(lines.length>500)throw Error('内容超过 500 行，请复制后手动粘贴。');var formula=lines.length===1&&/^=/.test(lines[0].trim()),at=cell.Address(false,false),target=cell.Resize(lines.length,1);
     if(!confirmed){var used=0;for(var i=1;i<=lines.length;i++){var v=target.Cells.Item(i,1).Value2;if(v!==undefined&&v!==null&&v!=='')used++;}return {confirm:(formula?'将把公式写入 '+at:'将从 '+at+' 开始向下写入 '+lines.length+' 行')+(used?'，其中 '+used+' 个单元格已有内容，会被覆盖':'')+'。\nWPS 表格的撤销不能还原这一步。是否继续？'};}
     if(formula){cell.Formula=lines[0].trim();return '已把公式写入 '+at+'。';}
-    lines.forEach(function(l,k){target.Cells.Item(k+1,1).Value2=/^[=+\-@]/.test(l)?"'"+l:l;});return '已从 '+at+' 开始写入 '+lines.length+' 行。';}
+    lines.forEach(function(l,k){target.Cells.Item(k+1,1).Value2=typed(l);});return '已从 '+at+' 开始写入 '+lines.length+' 行。';}
    if(h==='wpp'){var s=a.ActiveWindow&&a.ActiveWindow.Selection,tr=null;try{tr=s.TextRange;if(tr&&typeof tr.Text!=='string')tr=null;}catch(e){tr=null;}
     if(tr){tr.InsertAfter('\r'+out.replace(/\n/g,'\r'));return '已插在选中的文字后面。';}
     var slide=a.ActiveWindow.View.Slide;if(!slide)throw Error('请先点一下要插入的那一页。');var box=slide.Shapes.AddTextbox(1,60,60,600,300);box.TextFrame.TextRange.Text=out.replace(/\n/g,'\r');return '已在当前页加了一个文本框（可以拖动位置）。';}
@@ -96,7 +99,7 @@
    if(r&&r.confirm){if(!(await T.lib.ask(r.confirm)))return;r=await H().write(src,value,mode,true);}
    status(r);result=null;src=null;$('Source').textContent='';sync();}catch(e){status(e.message,true);}}
  $('Insert').onclick=function(){write('insert');};
- $('Replace').onclick=async function(){if(cells()&&!(await T.lib.ask('将用结果覆盖选中的 '+src.items.length+' 个单元格（可按 Ctrl+Z 撤销）。是否继续？')))return;write('replace');};
+ $('Replace').onclick=async function(){if(cells()&&!(await T.lib.ask('将用结果覆盖选中的 '+src.items.length+' 个单元格'+(H().undoable&&H().undoable()?'（可按 Ctrl+Z 撤销）。是否继续？':'。'+(root.AiTextHost?'Excel ':'WPS 表格')+'的撤销不能还原这一步。是否继续？'))))return;write('replace');};
  function select(action){var ok=ACTIONS.concat(WRITE).some(function(x){return x[0]===action;});if(!ok)return false;$('Action').value=action;result=null;try{localStorage.setItem('officeToolbox.aiText.action',action);}catch(e){}sync();var dt=section.querySelector('details');if(dt)dt.open=true;return true;}
  root.AiTextPanel={wpsHost:wpsHost,host:H,api:api,select:select,cancel:cancel,waiting:waiting};
  sync();

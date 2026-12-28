@@ -57,3 +57,8 @@ test('导出：图片、原生图表、演讲备注都写进 PPTX',async()=>{
   const names=Object.keys(zip.files);assert.ok(names.some(n=>/^ppt\/charts\/chart\d+\.xml$/.test(n)),'应有原生图表');assert.ok(names.filter(n=>/^ppt\/media\//.test(n)).length>=2,'应有 Logo 和图片');
   const notes=await Promise.all(names.filter(n=>/^ppt\/notesSlides\/notesSlide\d+\.xml$/.test(n)).map(n=>zip.file(n).async('string')));assert.ok(notes.some(x=>x.includes('强调汇总时间从一周缩短到一天')));
 });
+test('月份前后有空格也排成时间线；结束页的字留有余量，换字体时不会多折一行压到副标题',()=>{
+  assert.equal(chooseLayout({points:['1 月：整理主要 5 家的单价','2 月：定下下单流程','3 月：两个部门试用']}),'timeline');
+  const p=planStudio({title:'購買計画',outline:'現状\n課題 A\n課題 B',lang:'ja',theme:'midnight'}),end=p.pages.at(-1).elements.find(e=>e.type==='text');
+  assert.equal(end.text,'ご清聴ありがとうございました');assert.equal(end.lines.length,1);assert.ok(Array.from(end.text).length*end.fontSize<end.w*.97);
+});

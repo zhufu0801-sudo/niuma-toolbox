@@ -1,6 +1,11 @@
 // 简化的 WPS 表格对象模型，只实现“表格整理”工具用到的部分。单元格按 (行,列) 存在 Map 里。
 export function colName(n){let s='';while(n>0){n--;s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26);}return s;}
 function parseA1(a){const m=String(a).replace(/\$/g,'').match(/^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$/);const c=x=>[...x].reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0);return {r1:+m[2],c1:c(m[1]),r2:+(m[4]||m[2]),c2:c(m[3]||m[1])};}
+// 和真的表格一样：直接写进去的文字，像数字、日期就自动改掉；前面有 ' 或格式是文本时才原样留着。
+function typed(v,x){if(typeof v!=='string')return v;if(v.startsWith("'"))return v.slice(1);if(x.NumberFormat==='@')return v;const t=v.normalize('NFKC').trim();
+  if(/^[+-]?\d[\d,]*(\.\d+)?$/.test(t))return Number(Number(t.replace(/,/g,'')).toPrecision(15));
+  const d=t.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/)||(t.match(/^(\d{1,2})[\/-](\d{1,2})$/)&&['','2026',...t.split(/[\/-]/)]);if(d){if(x.NumberFormat==='General')x.NumberFormat='yyyy/m/d';return Math.round(Date.UTC(+d[1],d[2]-1,+d[3])/86400000)+25569;}
+  return v;}
 export function makeBook(sheets){
   const book={Name:'test.xlsx',Path:'C:\\tmp',FullName:'C:\\tmp\\test.xlsx',ReadOnly:false,Saved:true,list:[]};
   function sheet(name,rows){
@@ -13,7 +18,7 @@ export function makeBook(sheets){
     function range(r1,c1,r2,c2){
       const R={Row:r1,Column:c1,Rows:null,Columns:null,Worksheet:ws};
       R.Rows={Count:r2-r1+1,Item:i=>range(r1+i-1,c1,r1+i-1,c2)};R.Columns={Count:c2-c1+1,Item:j=>range(r1,c1+j-1,r2,c1+j-1)};
-      R.Cells={Item:(i,j)=>{const x=cell(r1+i-1,c1+j-1),rr=r1+i-1,cc=c1+j-1;const o={get Value2(){return x.Value2;},set Value2(v){x.Value2=typeof v==='string'&&v.startsWith("'")?v.slice(1):v;x.HasFormula=false;x.Formula='';x.Text=x.Value2==null?'':String(x.Value2);},get HasFormula(){return x.HasFormula;},get Formula(){return x.Formula||x.Value2;},set Formula(f){x.Formula=f;x.HasFormula=true;x.Value2=0;},get NumberFormat(){return x.NumberFormat;},set NumberFormat(v){x.NumberFormat=v;},Interior:x.Interior,Font:x.Font,get Text(){return x.Text;},Row:rr,Column:cc,
+      R.Cells={Item:(i,j)=>{const x=cell(r1+i-1,c1+j-1),rr=r1+i-1,cc=c1+j-1;const o={get Value2(){return x.Value2;},set Value2(v){x.Value2=typed(v,x);x.HasFormula=false;x.Formula='';x.Text=x.Value2==null?'':String(x.Value2);},get HasFormula(){return x.HasFormula;},get Formula(){return x.Formula||x.Value2;},set Formula(f){x.Formula=f;x.HasFormula=true;x.Value2=0;},get NumberFormat(){return x.NumberFormat;},set NumberFormat(v){x.NumberFormat=v;},Interior:x.Interior,Font:x.Font,get Text(){return x.Text;},Row:rr,Column:cc,
         get MergeArea(){const m=mergeAt(rr,cc);return m?range(m.r1,m.c1,m.r2,m.c2):range(rr,cc,rr,cc);},Address:(a,b)=>(a===false?'':'$')+colName(cc)+(a===false?'':'$')+rr,Copy:target=>{for(let k=1;k<=target.Rows.Count;k++){const t=cell(target.Row+k-1,target.Column);t.Formula=x.Formula.replace(/([A-Z]+)(\d+)(?![\d:])/g,(m0,cn,rn,off,str)=>str[off-1]==='$'?m0:cn+(+rn+k-1));t.HasFormula=true;}}};return o;}};
       Object.defineProperty(R,'Value2',{get(){if(r1===r2&&c1===c2)return cell(r1,c1).Value2;const out=[];for(let r=r1;r<=r2;r++){const line=[];for(let c=c1;c<=c2;c++)line.push(cell(r,c).Value2);out.push(line);}return out;},set(v){if(!Array.isArray(v)){R.Cells.Item(1,1).Value2=v;return;}v.forEach((row,i)=>row.forEach((x,j)=>{R.Cells.Item(i+1,j+1).Value2=x;}));}});
       Object.defineProperty(R,'NumberFormat',{get(){return cell(r1,c1).NumberFormat;},set(v){for(let r=r1;r<=r2;r++)for(let c=c1;c<=c2;c++)cell(r,c).NumberFormat=v;}});

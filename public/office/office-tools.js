@@ -1,12 +1,15 @@
 // 办公工具箱 · Microsoft Office 版工具（Office.js）。和 WPS 版同名同规则，只是改成 Office.js 的“先排队、再 sync”写法。
 // 每个工具：run(api, options) → 结果文字；需要确认的工具先返回 {confirm:'提示'}，用户点确认后带 options.confirmed=true 再执行。
-// api = {Excel, Word}（测试时传入模拟对象）。尚未在真实 Microsoft Office 中验证。
+// api = {Excel, Word}（测试时传入模拟对象）。2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){
   'use strict';
   var CM=28.3465;
   function blank(v,f){return (v===undefined||v===null||v==='')&&!(typeof f==='string'&&f.charAt(0)==='=');}
   function isFormula(f){return typeof f==='string'&&f.charAt(0)==='=';}
   function need(cond,msg){if(!cond)throw Error(msg);}
+  // 写回文字时不让表格自己改（编号 001 变成 1）；写进格子里的提示不会被自动翻译，这里按界面语言给出。
+  function keep(v){var S=root.OfficeSheetLogic;return S?S.keep(v):v;}
+  function tx(s){var i=root.OfficeI18n;return i&&i.t?i.t(s):s;}
   // ---- Excel ----
   function selected(context,props){var r=context.workbook.getSelectedRange();r.load(props||'rowCount,columnCount,address');return r;}
   function limit(r,max){need(r.rowCount*r.columnCount<=(max||2000),'一次最多处理 '+(max||2000)+' 个单元格，请缩小选区。');}
@@ -15,7 +18,7 @@
     fitColumns:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.autofitColumns();await context.sync();return '已按选区内容调整列宽。';});},
     wrapCells:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.wrapText=true;r.format.autofitRows();await context.sync();return '已开启自动换行并调整行高。';});},
     trimCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
-      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j]))continue;var t=v.replace(/^[\s　]+|[\s　]+$/g,'');if(t!==v){r.getCell(i,j).values=[[t]];n++;}}
+      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j]))continue;var t=v.replace(/^[\s　]+|[\s　]+$/g,'');if(t!==v){r.getCell(i,j).values=[[keep(t)]];n++;}}
       await context.sync();return n?'已清理 '+n+' 个单元格的首尾空格，公式和数值不变。':'没有需要清理的文本单元格。';});},
     centerAcross:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();
       need(r.columnCount>=2,'请横向选择标题所在的一行及右侧要跨过的空白单元格，例如 A1:F1。');limit(r);
@@ -23,17 +26,18 @@
       r.format.horizontalAlignment='CenterAcrossSelection';await context.sync();return '已设置跨列居中：标题看起来居中，单元格仍各自独立，可单独选取、排序和筛选。';});},
     shrinkToFit:function(api){return api.Excel.run(async function(context){var r=selected(context);r.format.load('wrapText');await context.sync();var wrapped=r.format.wrapText===true;if(wrapped)r.format.wrapText=false;r.format.shrinkToFit=true;await context.sync();
       return '已开启缩小字体填充，单元格的值不变。'+(wrapped?'原来的自动换行已关闭（两者不能同时生效）。':'')+'文字很长时字会很小，请检查可读性或改用自动换行。';});},
-    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var fills=[],edge=0;
-      for(var j=0;j<r.columnCount;j++){var last;for(var i=0;i<r.rowCount;i++){if(blank(r.values[i][j],r.formulas[i][j])){if(last===undefined)edge++;else fills.push([i,j,last]);}else last=r.values[i][j];}last=undefined;}
+    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas,numberFormat');await context.sync();limit(r);var fills=[],edge=0;
+      for(var j=0;j<r.columnCount;j++){var last;for(var i=0;i<r.rowCount;i++){if(blank(r.values[i][j],r.formulas[i][j])){if(last===undefined)edge++;else fills.push([i,j,r.values[last][j],last]);}else last=i;}last=undefined;}
       if(!fills.length)return '选区里没有需要填充的真正空白单元格。只含空格的单元格和公式不算空白。';
       if(!(o&&o.confirmed))return {confirm:'将把 '+fills.length+' 个空白单元格填成同列上方最近的内容'+(edge?'（每列顶端的 '+edge+' 个空白没有上一格，会跳过）':'')+'。\n请先确认空白确实表示“同上”，而不是缺失或 0。是否执行？'};
-      fills.forEach(function(f){r.getCell(f[0],f[1]).values=[[f[2]]];});await context.sync();return '已填充 '+fills.length+' 个空白单元格（填入的是值，不是公式）。';});},
+      // 上一格是日期时连格式一起带下来
+      fills.forEach(function(f){var c=r.getCell(f[0],f[1]),nf=r.numberFormat||[],own=(nf[f[0]]||[])[f[1]],up=(nf[f[3]]||[])[f[1]];if(up&&up!==own&&(!own||own==='General'))c.numberFormat=[[up]];c.values=[[keep(f[2])]];});await context.sync();return '已填充 '+fills.length+' 个空白单元格（填入的是值，不是公式）。';});},
     removeDuplicates:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount');await context.sync();need(r.rowCount>=2,'请连同表头选择至少两行数据。');limit(r,100000);
       if(!(o&&o.confirmed))return {confirm:'将按整行内容删除选区中的重复行（第一行视为表头，保留第一次出现的行）。重要文件请先另存一份。是否执行？'};
       var cols=[];for(var j=0;j<r.columnCount;j++)cols.push(j);var res=r.removeDuplicates(cols,true);res.load('removed,uniqueRemaining');await context.sync();return '已删除 '+res.removed+' 行重复数据，保留 '+res.uniqueRemaining+' 行。';});},
     filterCells:function(api){return api.Excel.run(async function(context){var r=selected(context);var ws=context.workbook.worksheets.getActiveWorksheet();var af=ws.autoFilter;af.load('enabled');await context.sync();if(af.enabled){af.remove();await context.sync();return '已关闭筛选按钮。';}af.apply(r);await context.sync();return '已打开筛选按钮。';});},
     replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
-      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j])||v.indexOf(find)<0)continue;var t=v.split(find).join(rep);r.getCell(i,j).values=[[t.charAt(0)==='='?"'"+t:t]];n++;}
+      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j])||v.indexOf(find)<0)continue;var t=v.split(find).join(rep);r.getCell(i,j).values=[[keep(t)]];n++;}
       await context.sync();return n?'已替换 '+n+' 个单元格中的文字，公式和数值不变。':'选区里没有找到要替换的文字。';});},
     fitPicturesToCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount');var sheet=context.workbook.worksheets.getActiveWorksheet();var shapes=sheet.shapes;shapes.load('items/type,items/left,items/top,items/width,items/height');await context.sync();limit(r);
       var pics=shapes.items.filter(function(s){return s.type==='Image';});need(pics.length,'当前工作表没有浮动图片。');
@@ -52,8 +56,10 @@
     heading1:styleTool('Heading1','一级标题'),heading2:styleTool('Heading2','二级标题'),bodyText:styleTool('Normal','正文'),
     cleanEmptyParagraphs:function(api){return api.Word.run(async function(context){var ps=context.document.getSelection().paragraphs;ps.load('items/text');await context.sync();need(ps.items.length,'请先在正文里选中要处理的文字。');
       var empty=ps.items.filter(function(p){return !String(p.text||'').replace(/[\s　 ]/g,'');});if(empty.length===ps.items.length)empty=empty.slice(1);empty.forEach(function(p){p.delete();});await context.sync();return empty.length?'已删除 '+empty.length+' 个空段落。':'选区里没有空段落。';});},
-    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));need(find.length<=255,'查找文字最多 255 个字符。');return api.Word.run(async function(context){var hits=context.document.getSelection().search(find,{matchCase:true});hits.load('items');await context.sync();
-      hits.items.forEach(function(h){h.insertText(rep,'Replace');});await context.sync();return hits.items.length?'已替换 '+hits.items.length+' 处。':'选区里没有找到要替换的文字。';});},
+    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));need(find.length<=255,'查找文字最多 255 个字符。');return api.Word.run(async function(context){var hits=context.document.getSelection().search(find,{matchCase:true});hits.load('items/text');await context.sync();
+      // Word 的搜索不分全角半角：填的是“,”就不要把“，”也换掉（带 ^p 这类代码时照 Word 的结果）。
+      var same=find.indexOf('^')>=0?hits.items:hits.items.filter(function(h){return h.text===undefined||h.text===find;});
+      same.forEach(function(h){h.insertText(rep,'Replace');});await context.sync();return same.length?'已替换 '+same.length+' 处。':'选区里没有找到要替换的文字。';});},
     textToTable:function(api){return api.Word.run(async function(context){var sel=context.document.getSelection();sel.load('text');await context.sync();var lines=String(sel.text||'').split(/\r\n?|\n/).map(function(l){return l.replace(/\s+$/,'');}).filter(Boolean);
       need(lines.length,'请先选中要转换的文字，每行一条，用 Tab 或逗号分隔。');var sep=lines.some(function(l){return l.indexOf('\t')>=0;})?'\t':/[,，]/;var rows=lines.map(function(l){return l.split(sep).map(function(x){return x.trim();});});var cols=Math.max.apply(null,rows.map(function(r){return r.length;}));
       need(rows.length<=200&&cols<=20,'一次最多转换 200 行、20 列。');rows=rows.map(function(r){while(r.length<cols)r.push('');return r;});sel.insertTable(rows.length,cols,'After',rows);await context.sync();return '已在选区后插入 '+rows.length+' 行 × '+cols+' 列表格，原文字保留。';});},
@@ -75,17 +81,27 @@
       var font=ref.font;font.load('name,size,color');sel.load('text');await context.sync();
       ps.items.forEach(function(p){try{p.style=ref.style;}catch(e){}p.lineSpacing=ref.lineSpacing;p.spaceAfter=ref.spaceAfter;p.spaceBefore=ref.spaceBefore;p.firstLineIndent=ref.firstLineIndent;});
       if(font.name)sel.font.name=font.name;if(font.size)sel.font.size=font.size;if(font.color)sel.font.color=font.color;await context.sync();
-      return '已按周围正文设置'+(font.name?'字体“'+font.name+'”':'')+(font.size?'、'+font.size+' 号':'')+'。';});},
+      return '已按周围正文设置'+(font.name?'字体“'+font.name+'”'+(font.size?'、'+font.size+' 号':''):font.size?' '+font.size+' 号字':'段落格式')+'。';});},
     idCardSize:function(api){return api.Word.run(async function(context){var list=wordPictures(context);await context.sync();var pics=list.items;need(pics.length,'选区里没有嵌入型图片。');need(pics.length<=2,'一次最多处理 2 张（正面和反面）。请只选中证件图片。');
       var bad=pics.filter(function(p){var r=p.width/p.height;return Math.abs(r-8.56/5.4)/(8.56/5.4)>0.06;});need(!bad.length,'有 '+bad.length+' 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。');
       pics.forEach(function(p){try{p.lockAspectRatio=false;}catch(e){}p.width=8.56*CM;p.height=5.4*CM;});await context.sync();return '已把 '+pics.length+' 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，印出来后用尺子量一下。';});}
   };
+  function supports(api,v){try{return !!api.Office.context.requirements.isSetSupported('PowerPointApi',v);}catch(e){return false;}}
   var ppt={
     makeSlides:function(api,o){var text=String(o&&o.text||'').trim();if(!text)return Promise.reject(Error('请先在下面的框里输入大纲：每页第一行是标题，空一行开始下一页。'));
       var pages=text.split(/\n\s*\n/).map(function(b){var l=b.split('\n').map(function(x){return x.trim();}).filter(Boolean);return {title:l[0]||'',body:l.slice(1)};}).filter(function(p){return p.title;});need(pages.length<=50,'一次最多生成 50 页。');
-      return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();var before=slides.items.length;pages.forEach(function(){slides.add();});await context.sync();slides.load('items');await context.sync();
-        pages.forEach(function(p,i){var sl=slides.items[before+i],sh=sl.shapes;var t=sh.addTextBox(p.title,{left:48,top:36,width:860,height:70});t.textFrame.textRange.font.size=30;t.textFrame.textRange.font.bold=true;t.textFrame.textRange.font.color='#1F2A44';
-          if(p.body.length){var b=sh.addTextBox(p.body.map(function(x){return '• '+x;}).join('\n'),{left:60,top:130,width:840,height:360});b.textFrame.textRange.font.size=20;b.textFrame.textRange.font.color='#2F3B52';}});
+      return api.PowerPoint.run(async function(context){var deck=context.presentation,slides=deck.slides,layouts=null;slides.load('items');
+        try{layouts=deck.slideMasters.getItemAt(0).layouts;layouts.load('items/id,items/name');}catch(ignore){layouts=null;}await context.sync();
+        // 用模板自己的“标题和内容”版式，把字填进占位符：字体、颜色、项目符号都跟着模板，4:3 和 16:9 都不会出界。
+        var before=slides.items.length,list=layouts?layouts.items:[],pick=list.filter(function(x){return /^(标题和内容|Title and Content|タイトルとコンテンツ)$/i.test(String(x.name).trim());})[0]||list[1]||null;
+        pages.forEach(function(){if(pick)slides.add({layoutId:pick.id});else slides.add();});await context.sync();slides.load('items');await context.sync();
+        var made=pages.map(function(p,i){var sh=slides.items[before+i].shapes;sh.load('items/type,items/left,items/top,items/width,items/height');return sh;});await context.sync();
+        pages.forEach(function(p,i){var sh=made[i],holes=sh.items.filter(function(x){return x.type==='Placeholder';}),body=p.body.join('\n');
+          if(pick&&holes.length>=2){holes[0].textFrame.textRange.text=p.title;if(body)holes[1].textFrame.textRange.text=body;else holes[1].delete();holes.slice(2).forEach(function(x){x.delete();});return;}
+          // 模板里没有合适的版式：按空白页写，先去掉“单击此处添加标题”之类的空框。
+          var left=holes.length?Math.max(20,holes[0].left):48,width=holes.length?holes[0].width:620;holes.forEach(function(x){x.delete();});
+          var t=sh.addTextBox(p.title,{left:left,top:36,width:width,height:70});t.textFrame.textRange.font.size=30;t.textFrame.textRange.font.bold=true;t.textFrame.textRange.font.color='#1F2A44';
+          if(body){var b=sh.addTextBox(p.body.map(function(x){return '• '+x;}).join('\n'),{left:left,top:130,width:width,height:320});b.textFrame.textRange.font.size=20;b.textFrame.textRange.font.color='#2F3B52';}});
         await context.sync();return '已在末尾生成 '+pages.length+' 页幻灯片。';});},
     // 与 WPS 版相同：所有文字框统一为本页最常用的字体，正文统一为最常见字号，标题（唯一最大字号或标题占位符）保持原大小。
     unifyDeckFont:function(api,o){o=o||{};return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();var all=[];
@@ -97,8 +113,30 @@
       if(!o.confirmed)return {confirm:'全部 '+slides.items.length+' 页共 '+frames.length+' 个文字框，用了 '+names.length+' 种字体：'+names.slice(0,6).map(function(n){return n+' ×'+count[n];}).join('、')+'。\n将全部统一为“'+want+'”，字号和颜色不变（表格和组合里的文字 PowerPoint 插件改不到）。是否执行？'};
       frames.forEach(function(x){x.font.name=want;});await context.sync();return '已把 '+frames.length+' 个文字框统一为“'+want+'”。表格和组合里的文字请用“开始 → 替换 → 替换字体”。';});},
     removeAnimations:function(){return Promise.reject(Error('PowerPoint 插件不能删除动画。手动做法：每页“动画 → 动画窗格”，按 Ctrl+A 全选后按 Delete；切换效果在“切换”里选“无”，再点“应用到全部”。'));},
-    arrangeVisuals:function(){return Promise.reject(Error('PowerPoint 插件不能自动排图片。手动做法：按住 Ctrl 选中几张图片 →“图片格式 → 对齐”，先选“顶端对齐”，再选“横向分布”；也可以用“设计 → 设计器”套用推荐版式。'));},
-    unifyTitles:function(){return Promise.reject(Error('PowerPoint 插件不能统一标题。手动做法：“视图 → 幻灯片母版”，在最上面的母版里改标题的字体、字号和位置，所有用标题占位符的页会一起变。'));},
+    // 与 WPS 版同一套排法：图片按原比例排整齐；这一页正好有一个文字框时，左边文字、右边图片。要读幻灯片大小（PowerPointApi 1.10），旧版本给手动步骤。
+    arrangeVisuals:function(api,o){o=o||{};if(!supports(api,'1.10'))return Promise.reject(Error('PowerPoint 插件不能自动排图片。手动做法：按住 Ctrl 选中几张图片 →“图片格式 → 对齐”，先选“顶端对齐”，再选“横向分布”；也可以用“设计 → 设计器”套用推荐版式。'));
+      return api.PowerPoint.run(async function(context){var deck=context.presentation,sel=deck.getSelectedSlides(),page=deck.pageSetup,all=deck.slides;sel.load('items/id');all.load('items/id');page.load('slideWidth,slideHeight');await context.sync();need(sel.items.length,'请先点一下要排版的那一页。');
+        var slide=sel.items[0],no=all.items.map(function(x){return x.id;}).indexOf(slide.id)+1,shapes=slide.shapes;shapes.load('items/type,items/left,items/top,items/width,items/height');await context.sync();
+        var vis=shapes.items.filter(function(x){return ['Image','Graphic','Chart','SmartArt'].indexOf(String(x.type))>=0;}),boxes=shapes.items.filter(function(x){return TEXT_SHAPES.indexOf(String(x.type))>=0;});need(vis.length,'这一页没有图片或图表。');
+        if(!o.confirmed)return {confirm:'将把第 '+no+' 页的 '+vis.length+' 张图片 / 图表按原比例排整齐（大小协调、间距一致）。是否执行？'};
+        boxes.forEach(function(x){x.textFrame.load('hasText');if(x.type==='Placeholder')x.placeholderFormat.load('type');});await context.sync();
+        var W=page.slideWidth,H=page.slideHeight,m=W*0.05,gap=W*0.02,filled=boxes.filter(function(x){return x.textFrame.hasText;}),isTitle=function(x){return x.type==='Placeholder'&&/^(Title|CenterTitle)$/.test(x.placeholderFormat.type);},title=filled.filter(isTitle)[0],texts=filled.filter(function(x){return !isTitle(x);});
+        var top=title?title.top+title.height+H*0.03:H*0.08,bottom=H-H*0.06,left=m,right=W-m,side=texts.length===1&&vis.length<=4;
+        if(side){var tx=texts[0];tx.left=m;tx.top=top;tx.width=W*0.42;tx.height=bottom-top;left=W*0.5;}
+        else if(texts.length){var low=Math.max.apply(null,texts.map(function(x){return x.top+x.height;}));if(bottom-(low+gap)>=(bottom-top)*0.4)top=Math.max(top,low+gap);}
+        var items=vis.map(function(x){return {sh:x,w:Math.max(1,x.width),h:Math.max(1,x.height),t:x.top,l:x.left};}).sort(function(x,y){return Math.abs(x.t-y.t)>20?x.t-y.t:x.l-y.l;}),g=null,n=items.length;
+        for(var c=1;c<=n;c++){var r=Math.ceil(n/c),cw=(right-left-gap*(c-1))/c,ch=(bottom-top-gap*(r-1))/r;if(cw<20||ch<20)continue;var area=0;items.forEach(function(it){var k=Math.min(cw/it.w,ch/it.h);area+=it.w*k*it.h*k;});if(!g||area>g.area+0.5)g={c:c,r:r,cw:cw,ch:ch,area:area};}
+        need(g,'这一页放不下，请减少图片。');
+        items.forEach(function(it,i){var row=Math.floor(i/g.c),col=i%g.c,inRow=Math.min(g.c,n-row*g.c),x0=left+(right-left-inRow*g.cw-(inRow-1)*gap)/2,k=Math.min(g.cw/it.w,g.ch/it.h);it.sh.width=it.w*k;it.sh.height=it.h*k;it.sh.left=x0+col*(g.cw+gap)+(g.cw-it.w*k)/2;it.sh.top=top+row*(g.ch+gap)+(g.ch-it.h*k)/2;});
+        await context.sync();return '已排好第 '+no+' 页的 '+n+' 张图片 / 图表（'+(side?'左边文字、右边图片，':'')+g.r+' 行 × '+g.c+' 列）。';});},
+    unifyTitles:function(api,o){o=o||{};if(!supports(api,'1.8'))return Promise.reject(Error('PowerPoint 插件不能统一标题。手动做法：“视图 → 幻灯片母版”，在最上面的母版里改标题的字体、字号和位置，所有用标题占位符的页会一起变。'));
+      return api.PowerPoint.run(async function(context){var slides=context.presentation.slides;slides.load('items');await context.sync();need(slides.items.length>=2,'只有一页，不需要统一。');slides.items.forEach(function(x){x.shapes.load('items/type');});await context.sync();
+        var all=[];slides.items.forEach(function(x,i){x.shapes.items.forEach(function(sh){if(sh.type!=='Placeholder')return;sh.placeholderFormat.load('type');sh.textFrame.load('hasText');all.push({i:i+1,sh:sh});});});await context.sync();
+        var seen={},list=all.filter(function(x){if(x.sh.placeholderFormat.type!=='Title'||!x.sh.textFrame.hasText||seen[x.i])return false;return seen[x.i]=true;});need(list.length>=2,'有标题占位符的内容页不到两页。用文本框写的标题认不出来：请在“版式”里换成带标题的版式。');
+        var ref=list[0].sh,font=ref.textFrame.textRange.font,para=ref.textFrame.textRange.paragraphFormat;ref.load('left,top,width,height');font.load('name,size,bold,color');para.load('horizontalAlignment');await context.sync();
+        if(!o.confirmed)return {confirm:'将以第 '+list[0].i+' 页的标题为准（'+(font.name||'当前字体')+'、'+font.size+' 磅），统一其余 '+(list.length-1)+' 页标题的位置、大小、字体、颜色和对齐。封面和节标题页不动。是否执行？'};
+        list.slice(1).forEach(function(x){var sh=x.sh,tr=sh.textFrame.textRange;sh.left=ref.left;sh.top=ref.top;sh.width=ref.width;sh.height=ref.height;if(font.name)tr.font.name=font.name;if(font.size)tr.font.size=font.size;if(font.bold!==null)tr.font.bold=font.bold;if(font.color)tr.font.color=font.color;if(para.horizontalAlignment)tr.paragraphFormat.horizontalAlignment=para.horizontalAlignment;});
+        await context.sync();return '已统一 '+list.length+' 页的标题（位置、字号、字体、颜色、对齐），以第 '+list[0].i+' 页为准。';});},
     slideNumbers:function(){return Promise.reject(Error('PowerPoint 插件不能加页码。手动做法：“插入 → 页眉和页脚”，勾选“幻灯片编号”和“标题幻灯片中不显示”，点“全部应用”。'));},
     bodySpacing:function(){return Promise.reject(Error('PowerPoint 插件不能统一行距。手动做法：“视图 → 幻灯片母版”，选中正文占位符，在“开始 → 行距”里设置；或在大纲视图按 Ctrl+A 全选后设置行距。'));},
     applyDesign:function(){return Promise.reject(Error('PowerPoint 插件不能套用模板。手动做法：“设计 → 主题”右边的下拉箭头 → “浏览主题”，选择模板文件。'));},
@@ -142,7 +180,7 @@
     var f=o.fetch,k=await token(f),r=await f('/api/cards',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':k},body:JSON.stringify({block:block,sourceHost:SRC[host]})}),d=await body(r);
     if(!r.ok)throw Error(d.error||'保存失败。');return '已设为内容模块：'+(d.card&&d.card.title||'');}
   // 写进 Excel 时，以 = + - @ 开头的文字加撇号，保持为文字，不会变成公式。
-  function literal(v){v=cell(v);return /^[=+\-@]/.test(v)?"'"+v:v;}
+  function literal(v){v=cell(v);var S=root.OfficeSheetLogic;return S?S.paste(v):/^[=+\-@]/.test(v)?"'"+v:v;}
   async function insertCard(host,api,o){var card=o.card;need(card&&card.block,'请先选择一张内容卡片。');var b=card.block,rows=b.type==='table'?b.rows:null,text=b.type==='text'?String(b.text||''):'';
     if(host==='excel')return api.Excel.run(async function(context){var data=(rows||text.split('\n').map(function(l){return [l];})).map(function(row){return row.map(literal);}),w=Math.max.apply(null,data.map(function(r){return r.length;}));
       data=data.map(function(r){while(r.length<w)r.push('');return r;});var target=context.workbook.getSelectedRange().getCell(0,0).getResizedRange(data.length-1,w-1);target.load('values,address');await context.sync();
@@ -182,14 +220,14 @@
       if(id==='zenHan'||id==='postalFormat'){var ch=[];items.forEach(function(x){var s=id==='zenHan'?E.zenHan(x.v):E.postal(x.v);if(s!==null)ch.push({i:x.i,j:x.j,s:s,old:x.v});});
         if(!ch.length)return id==='zenHan'?'选区里没有需要统一的全角英数字或半角片假名。':'选区里的邮编格式已经统一，或没有 6～7 位的邮编。';
         if(!o.confirmed)return {confirm:(id==='zenHan'?'将修改 '+ch.length+' 个单元格：英文字母和数字改成半角，半角片假名改成全角。':'将统一 '+ch.length+' 个邮编，并设为文本格式。')+'\n例：'+ch[0].old+' → '+ch[0].s+'\n是否执行？'};
-        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+' 个单元格（可按 Ctrl+Z 撤销）。';}
+        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[id==='zenHan'?keep(x.s):x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+(canUndo('excel')?' 个单元格（可按 Ctrl+Z 撤销）。':' 个单元格。');}
       var rows=[],skip=0,bad=0,width=id==='idCardInfo'?2:1;
       items.forEach(function(x){var out=null;
         if(id==='rmbUpper'){var s=E.rmbUpper(x.v);if(s)out=[s];}
-        else if(id==='idCardInfo'){var info=E.idInfo(x.v);if(info.error){bad++;out=[info.error,''];}else out=[info.birth,info.gender];}
-        else if(id==='phoneCheck'){var ph=E.phoneCheck(x.v);if(ph){if(!/^有效/.test(ph))bad++;out=[ph];}}
+        else if(id==='idCardInfo'){var info=E.idInfo(x.v);if(info.error){bad++;out=[tx(info.error),''];}else out=[info.birth,info.gender];}
+        else if(id==='phoneCheck'){var ph=E.phoneCheck(x.v);if(ph){if(!/^有效/.test(ph))bad++;out=[tx(ph)];}}
         else if(id==='toWareki'){var w=E.toWareki(x.v);if(w)out=[w];}
-        else if(id==='toSeireki'){var se=E.toSeireki(x.v);if(se){if(se.error){bad++;out=[root.OfficeI18n&&root.OfficeI18n.t?root.OfficeI18n.t(se.error):se.error];}else out=[{serial:se.serial}];}}
+        else if(id==='toSeireki'){var se=E.toSeireki(x.v);if(se){if(se.error){bad++;out=[tx(se.error)];}else out=[{serial:se.serial}];}}
         else if(id==='furigana'&&typeof x.v==='string')out=[{formula:true}];
         if(out)rows.push({i:x.i,j:x.j,out:out});else skip++;});
       if(!rows.length)throw Error('选区里没有可以识别的内容。');
@@ -199,9 +237,25 @@
       rows.forEach(function(x){x.out.forEach(function(v,k){var c=base.getCell(x.i,x.j+k);
         if(v&&v.serial){c.numberFormat=[['yyyy/m/d']];c.values=[[v.serial]];}else if(!(v&&v.formula))c.values=[[v]];});});
       await context.sync();
+      // 日期写进默认宽度的列会显示成 ########，按内容加宽；原来够宽的不动。
+      var widen=root.OfficeSheetPlus&&root.OfficeSheetPlus.widen;if(widen&&(id==='toSeireki'||id==='idCardInfo')){var cols=[];for(var q=0;q<(id==='idCardInfo'?1:r.columnCount);q++)cols.push(base.getColumn(q));await widen(context,cols);}
       if(id==='furigana'){rows.forEach(function(x){var src=r.getCell(x.i,x.j);src.load('address');x.src=src;});await context.sync();rows.forEach(function(x){base.getCell(x.i,x.j).formulas=[['=PHONETIC('+x.src.address.split('!').pop()+')']];});await context.sync();
         return '已在右侧写入 '+rows.length+' 个读音公式。只有用日文输入法输入的文字才有读音信息。';}
       return '已在选区右侧写入 '+rows.length+' 项结果'+(skip?'，'+skip+' 个无法识别的单元格已跳过':'')+(bad?'，'+bad+' 项有问题已标出':'')+'。原数据未改动。';});}
   function run(host,id,api,options){if(host==='excel'&&LOCALE[id])return localeExcel(api,id,options||{});if(id==='saveCard')return saveCard(host,api,options||{});if(id==='backupFile')return backupFile(host,api,options||{});if(id==='exportPdf')return exportPdf(host,api,options||{});if(id==='insertCard')return insertCard(host,api,options||{});var set=host==='excel'?excel:host==='word'?word:host==='powerpoint'?ppt:{};var p=plus(host),fn=set[id]||(p&&p.tools[id]);if(!fn)return Promise.reject(Error('工具无法识别。'));return Promise.resolve().then(function(){return fn(api,options||{});});}
-  root.OfficeAddinTools={list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
+  // 按下按钮后侧栏先问的那句“将执行…是否继续”，这些工具不用问：同一件事不问两遍。
+  // asks：动手前自己会说清楚要改几处再问（有的只在没选中内容、要改整篇时问，选中了就直接改，Word 里可以 Ctrl+Z）。still：只看、只另存或只给步骤，不改文件。
+  var QUIET={asks:{
+    excel:['removeDuplicates','fillBlanks','zenHan','postalFormat','compareRanges','textToNumber','deleteBlankRows','addPrefixSuffix','wrapIferror','mergedNumbering','swapColumns','renameSheets','splitByColumn','mergeSheets','printSheetSetup'],
+    word:['deleteBlankPages','officialFormatCn','businessFormatJa','fixPageJump','landscapePages','tableBeautify','pictureFix','boldInlineHeads','alignOptions','noBreakLatin','wordToPpt'],
+    powerpoint:['unifyDeckFont','arrangeVisuals','unifyTitles']},still:{
+    excel:['saveCard','backupFile','exportPdf','printPreflight','exportSheets','rangeToImage','picturesByName','unitSum','colorSumCount','sheetCheck'],
+    word:['saveCard','backupFile','exportPdf','printPreflight','printKeepRows'],
+    powerpoint:['saveCard','backupFile','exportPdf','printPreflight','removeAnimations','slideNumbers','bodySpacing','applyDesign','removeNotes']}};
+  function noGeneralQuestion(host,id){return ['asks','still'].some(function(k){return (QUIET[k][host]||[]).indexOf(id)>=0;});}
+  // 做完能不能按 Ctrl+Z 还原：2026-12-28 在真的 Office 里逐个工具按过。Word 都能；Excel 要新版（见 office-sheetplus.js）。
+  // PowerPoint：在真的 Microsoft 365 里逐个试过，按 Ctrl+Z 都能还原（2026-12-28）；更旧的版本没试过，照旧提醒先保存副本。
+  function pptUndo(){try{return !!root.Office.context.requirements.isSetSupported('PowerPointApi','1.10');}catch(e){return false;}}
+  function canUndo(host){return host==='word'||(host==='powerpoint'&&pptUndo())||(host==='excel'&&!!(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()));}
+  root.OfficeAddinTools={canUndo:canUndo,quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
 })(typeof window!=='undefined'?window:globalThis);

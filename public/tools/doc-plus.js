@@ -174,7 +174,8 @@
   }
 
   // ---------- 数字、英文不在中间断行 ----------
-  function noBreakLatin(c){var a=c.a,d=c.d,sc=scope(a,d,'数字、英文不断行');if(!sc)return '已取消。';var n=0;paragraphsOf(sc.range).forEach(function(p){try{var f=R(d,p).ParagraphFormat;if(f.WordWrap!==0&&f.WordWrap!==false){f.WordWrap=0;n++;}}catch(ignore){}});
+  // WordWrap 是“按整个单词换行”：真＝不断开，假＝勾上了“允许西文在单词中间换行”（ECMA-376 17.3.1.45；微软 VBA 文档那句话容易看反）。
+  function noBreakLatin(c){var a=c.a,d=c.d,sc=scope(a,d,'数字、英文不断行');if(!sc)return '已取消。';var n=0;paragraphsOf(sc.range).forEach(function(p){try{var f=R(d,p).ParagraphFormat;if(f.WordWrap===0||f.WordWrap===false){f.WordWrap=-1;n++;}}catch(ignore){}});
     return n?'已关闭 '+n+' 个段落的“允许西文在单词中间换行”，长数字、网址和英文单词不会再被拆到两行。':'所选段落已经不会在单词中间换行，没有修改。';}
 
   // ---------- 去水印 ----------
@@ -217,7 +218,7 @@
   function reg(id,label,desc,icon,fn){T.register({id:id,label:label,desc:desc,icon:icon,group:'docfix',ownConfirm:['deleteBlankPages','officialFormatCn','businessFormatJa','landscapePages','fixPageJump','pictureFix','noBreakLatin','tableBeautify','boldInlineHeads','alignOptions','wordToPpt'].indexOf(id)>=0?['wps']:[],hosts:{wps:fn}});}
   reg('deleteBlankPages','删除空白页','只删整页没有内容的页，先确认','blankpage',deleteBlankPages);
   reg('officialFormatCn','公文格式（国标）','GB/T 9704 页边距、字体、行数、页码','official',formatCn);
-  reg('businessFormatJa','日文商务文书格式','A4、明朝体 10.5 磅、标题居中、記・以上','jadoc',formatJa);
+  reg('businessFormatJa','日文商务文书格式','按日本公文的样子排：A4、明朝体、标题居中、日期靠右','jadoc',formatJa);
   reg('fixPageJump','段落乱跳页修复','清除段前分页等导致跳页的设置','pagejump',fixPageJump);
   reg('landscapePages','选中内容改横向','自动加分节符，前后页仍是纵向','landscape',landscape);
   reg('tableBeautify','表格一键美化','框线、表头、居中、插图不撑宽','table',tableBeautify);

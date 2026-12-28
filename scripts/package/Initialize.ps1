@@ -1,11 +1,21 @@
-﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoAutoStart, [switch]$NoContextMenu, [switch]$NoOfficeShortcuts, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
+﻿param([switch]$RegisterOnly, [string]$Targets = '', [switch]$NoLaunch, [switch]$NoShortcut, [switch]$NoAutoStart, [switch]$NoContextMenu, [switch]$NoOfficeShortcuts, [switch]$NoOfficeStarter, [string]$RegistrationPath = (Join-Path $env:APPDATA 'kingsoft\wps\jsaddons\publish.xml'))
 # 办公工具箱安装：识别本机的 WPS Office 和 Microsoft Office，让用户选择装到哪个，再分别登记。
 # -Targets 'wps','office' 或 'wps,office' 可跳过选择窗口（无人值守）；-NoShortcut 不建桌面快捷方式；-NoLaunch 装完不打开工具箱。
+# -NoOfficeStarter 不装 Office 启动助手（标签不会自己出现，每次要点“开始”→“加载项”→“办公工具箱”）。
 # 企业批量部署：在本文件旁边放 preset 文件夹（ai.json、settings.json、plugins\*.mjs），首次安装时复制进去；已有的文件不覆盖。
 $ErrorActionPreference = 'Stop'
 $appDirectory = Join-Path $PSScriptRoot 'app'
 $generated = Join-Path $appDirectory 'generated'
-$ja = (Get-Culture).Name -like 'ja*'
+# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
+function Test-JapaneseUi([string]$app) {
+  try {
+    $saved = (Get-Content -LiteralPath (Join-Path $app 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
+    if ($saved -eq 'ja' -or $saved -eq 'zh') { return ($saved -eq 'ja') }
+  } catch {}
+  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return $true } } catch {}
+  return ((Get-Culture).Name -like 'ja*')
+}
+$ja = Test-JapaneseUi $appDirectory
 function Say($zh, $jp) { if ($ja) { $jp } else { $zh } }
 function Find-Wps {
   foreach ($k in @('HKCU:\Software\Kingsoft\Office', 'HKLM:\SOFTWARE\WOW6432Node\Kingsoft\Office', 'HKLM:\SOFTWARE\Kingsoft\Office')) { if (Test-Path $k) { return $true } }
@@ -88,6 +98,17 @@ function Register-Office {
     Write-Host (Say '正在信任本机证书：Windows 会弹出安全警告，请选“是”。' 'このパソコン専用の証明書を信頼します。セキュリティ警告が出たら「はい」を選んでください。')
     Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
     Remove-Item -LiteralPath $cer
+  } elseif (Test-Path -LiteralPath $thumbPath) {
+    # 已经有证书：确认 Windows 还信任它（卸载过另一份工具箱时会被一起删掉），不在了就重新加上。
+    $thumb = (Get-Content -LiteralPath $thumbPath -Raw).Trim()
+    if (-not (Test-Path -LiteralPath ('Cert:\CurrentUser\Root\' + $thumb))) {
+      $secure = ConvertTo-SecureString ((Get-Content -LiteralPath $keyPath -Raw).Trim()) -AsPlainText -Force
+      $known = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation 'Cert:\CurrentUser\My' -Password $secure
+      $cer = Join-Path $generated 'office-cert.cer'; Export-Certificate -Cert $known -FilePath $cer | Out-Null
+      Write-Host (Say '正在信任本机证书：Windows 会弹出安全警告，请选“是”。' 'このパソコン専用の証明書を信頼します。セキュリティ警告が出たら「はい」を選んでください。')
+      Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
+      Remove-Item -LiteralPath $cer
+    }
   }
   $idPath = Join-Path $generated 'office-id.txt'
   if (Test-Path -LiteralPath $idPath) { $id = (Get-Content -LiteralPath $idPath -Raw).Trim() } else { $id = [Guid]::NewGuid().ToString(); Set-Content -LiteralPath $idPath -Value $id -Encoding ASCII }
@@ -107,7 +128,12 @@ function Register-Office {
   # 这个键里可能有别的加载项的登记。New-Item -Force 遇到已有的键会先整个删掉再新建，所以只在它不存在时才建。
   if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key -Force | Out-Null }
   Set-ItemProperty -Path $key -Name $id -Value $manifestPath
-  Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Excel / Word，顶部会出现“办公工具箱”标签；没有出现时，点“开始”→“加载项”→“办公工具箱”。' 'Microsoft Office に登録しました。Excel / Word を開き直すと「ツールボックス」タブが表示されます。表示されないときは「ホーム」→「アドイン」→「ツールボックス」をクリックしてください。')
+  # 启动助手：让标签在每次打开 Office 时自己出现。装不上（例如公司不允许）时工具箱照样能用，只是要从“加载项”里点一下。
+  $starterScript = Join-Path $appDirectory 'scripts\package\OfficeStarter.ps1'; $starter = $false
+  try { if ($NoOfficeStarter) { & $starterScript -AppDirectory $appDirectory -Uninstall } else { & $starterScript -AppDirectory $appDirectory; $starter = $true } }
+  catch { Write-Host (Say ('没能装上 Office 启动助手：' + $_.Exception.Message) ('Office 起動アシスタントを設定できませんでした：' + $_.Exception.Message)) -ForegroundColor Yellow }
+  if ($starter) { Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Word / Excel / PowerPoint：打开文件后过几秒，顶部会自动出现“办公工具箱”标签。没有出现时，点“开始”→“加载项”→“办公工具箱”。' 'Microsoft Office に登録しました。Word / Excel / PowerPoint を開き直してください。ファイルを開いて数秒たつと、上部に「ツールボックス」タブが自動で表示されます。表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。') }
+  else { Write-Host (Say '已登记到 Microsoft Office。请关闭并重新打开 Word / Excel / PowerPoint，点“开始”→“加载项”→“办公工具箱”，顶部就会出现标签（每次打开 Office 要点一次）。' 'Microsoft Office に登録しました。Word / Excel / PowerPoint を開き直し、「ホーム」→「アドイン」→「オフィスツールボックス」をクリックすると、上部にタブが表示されます（Office を開くたびに必要です）。') }
 }
 function Copy-Preset {
   $preset = Join-Path $PSScriptRoot 'preset'
@@ -137,6 +163,14 @@ try {
   elseif ($RegisterOnly) { $chosen = @('wps') }
   else { $chosen = Choose-Targets $wps $office }
   New-Item -ItemType Directory -Force -Path $generated | Out-Null
+  # 以前装在别的文件夹的那一份：停掉、搬来设置和卡片。做不成时照样安装，只是要自己处理旧的。
+  $older = $null
+  if (-not $RegisterOnly) {
+    try { $older = & (Join-Path $appDirectory 'scripts\package\OlderCopy.ps1') -AppDirectory $appDirectory }
+    catch { Write-Host (Say ('没能处理以前安装的那一份：' + $_.Exception.Message) ('以前にインストールした分を処理できませんでした：' + $_.Exception.Message)) -ForegroundColor Yellow }
+    # 搬来的设置里可能选过界面语言，后面的提示和快捷方式跟着它。
+    $ja = Test-JapaneseUi $appDirectory
+  }
   Copy-Preset
   if ($chosen -contains 'wps') { Register-Wps }
   if ($chosen -contains 'office') {
@@ -154,6 +188,11 @@ try {
   & (Join-Path $appDirectory 'scripts\package\Integration.ps1') -AppDirectory $appDirectory -NoAutoStart:(!$autoStart) -NoContextMenu:$NoContextMenu -NoShortcut:$NoShortcut
   if(-not (Test-Path -LiteralPath $savedSettings)){$saved=[pscustomobject]@{settings=[pscustomobject]@{launch=[pscustomobject]@{autoStart=$autoStart}};revision=1;initialized=$false}}else{if(-not $saved.settings.launch){$saved.settings|Add-Member launch ([pscustomobject]@{}) -Force};$saved.settings.launch|Add-Member autoStart $autoStart -Force}
   [IO.File]::WriteAllText($savedSettings,($saved|ConvertTo-Json -Depth 20),(New-Object System.Text.UTF8Encoding($false)))
+  if ($older -and $older.Folders.Count) {
+    foreach ($folder in $older.Folders) { Write-Host (Say ('以前安装的那一份已经停用：' + $folder) ('以前にインストールした分を停止しました：' + $folder)) }
+    if ($older.Moved) { Write-Host (Say '设置、卡片和流程已经搬到新版。' '設定・カード・フローを新しい版に移しました。') }
+    Write-Host (Say '确认新版正常后，请直接删除旧文件夹，不要运行里面的 Uninstall.cmd（会把 WPS 的登记一起取消）。' '新しい版が問題なく動いたら、以前のフォルダーはそのまま削除してください。中の Uninstall.cmd は実行しないでください（WPS の登録も消えます）。')
+  }
   $running=@(Get-Process wps,et,wpp,WINWORD,EXCEL,POWERPNT -ErrorAction SilentlyContinue)
   if($running.Count){Write-Host (Say '检测到 WPS / Office 正在运行。请保存并关闭文档；启动页可重新打开 WPS，安装程序不会强制结束文档。' 'WPS / Office が実行中です。保存して閉じてからスタートページで開き直してください。文書を強制終了しません。')}
   Write-Host (Say 'PDF 可从桌面“PDF 工具”、PDF 右键菜单或 WPS“PDF 与流程”打开。Windows 11 右键请点“显示更多选项”。' 'PDF はデスクトップ、PDF の右クリック、WPS の「PDF とフロー」から開けます。Windows 11 は「その他のオプションを確認」です。')

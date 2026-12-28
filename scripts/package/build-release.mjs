@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import JSZip from 'jszip';
-import {prepareManuals} from './manuals.mjs';
+import {prepareManuals,validPdf} from './manuals.mjs';
 
 const ROOT=process.cwd(),arg=k=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:'';};
 const pkg=JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'),'utf8')),V=pkg.version;
@@ -23,8 +23,15 @@ for(const need of ['node_modules','runtime'])if(!fs.existsSync(path.join(base,ne
 fs.mkdirSync(out,{recursive:true});
 // Build fresh manuals from the same source revision as the application.
 const manualDir=arg('manual-dir')?path.resolve(arg('manual-dir')):prepareManuals({root:ROOT,out}).directory;
-for(const lang of selectedLanguage?[selectedLanguage]:['zh','ja']){const file=path.join(manualDir,`manual-${lang}.pdf`),bytes=fs.readFileSync(file);if(bytes.subarray(0,5).toString()!=='%PDF-'||!bytes.subarray(-1024).includes(Buffer.from('%%EOF')))throw Error('Invalid manual: '+file);}
-function copyManual(dst,ja){const lang=ja?'ja':'zh';fs.copyFileSync(path.join(manualDir,`manual-${lang}.pdf`),path.join(dst,ja?'操作ガイド.pdf':'使用说明书.pdf'));const editable=path.join(manualDir,`manual-${lang}.docx`);if(fs.existsSync(editable))fs.copyFileSync(editable,path.join(dst,ja?'操作ガイド.docx':'使用说明书.docx'));if(!ja){fs.copyFileSync(path.join(ROOT,'docs','manual','zh.md'),path.join(dst,'详细功能参考.md'));const acceptance=path.join(ROOT,'docs','验收记录-0.17.0.md');if(fs.existsSync(acceptance))fs.copyFileSync(acceptance,path.join(dst,'验收记录.md'));}}
+for(const lang of selectedLanguage?[selectedLanguage]:['zh','ja'])for(const book of ['guide','manual']){const file=path.join(manualDir,`${book}-${lang}.pdf`);if(!validPdf(file))throw Error('Invalid manual: '+file);}
+// 每个包里放同一种语言的两份：先看的使用说明书（PDF 和可编辑的 Word）、逐个按钮的详细功能参考（PDF）。中文包另附验收记录。
+function copyManual(dst,ja){
+  const lang=ja?'ja':'zh',guide=ja?'操作ガイド':'使用说明书',from=name=>path.join(manualDir,name);
+  fs.copyFileSync(from(`guide-${lang}.pdf`),path.join(dst,guide+'.pdf'));
+  if(fs.existsSync(from(`guide-${lang}.docx`)))fs.copyFileSync(from(`guide-${lang}.docx`),path.join(dst,guide+'.docx'));
+  fs.copyFileSync(from(`manual-${lang}.pdf`),path.join(dst,ja?'機能リファレンス.pdf':'详细功能参考.pdf'));
+  const acceptance=path.join(ROOT,'docs','验收记录-0.17.0.md');if(!ja&&fs.existsSync(acceptance))fs.copyFileSync(acceptance,path.join(dst,'验收记录.md'));
+}
 function clearPackage(dst){const rel=path.relative(out,path.resolve(dst));if(!rel||rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel))throw Error('Unsafe package target: '+dst);fs.rmSync(dst,{recursive:true,force:true});}
 // 日本邮编数据随安装包提供：没有或超过 35 天就先从日本邮政官网下载（2026-11-25）。下载失败时用现有的那份并提醒；一份都没有就停下。
 {const {BUNDLED}=await import('../../lib/postal-jp.mjs');let age=Infinity;try{age=(Date.now()-fs.statSync(BUNDLED).mtimeMs)/864e5;}catch{}
@@ -34,7 +41,7 @@ function appDir(dst,{mac,ja}){
   fs.mkdirSync(dst,{recursive:true});
   for(const d of ['lib','public','plugins'])cp(path.join(ROOT,d),path.join(dst,d));
   cp(path.join(ROOT,'scripts','mcp'),path.join(dst,'scripts','mcp'));
-  fs.mkdirSync(path.join(dst,'scripts','package'),{recursive:true});for(const f of ['Integration.ps1','TrustOffice.ps1'])cp(path.join(ROOT,'scripts','package',f),path.join(dst,'scripts','package',f));
+  fs.mkdirSync(path.join(dst,'scripts','package'),{recursive:true});for(const f of ['Integration.ps1','TrustOffice.ps1',...(mac?[]:['OlderCopy.ps1'])])cp(path.join(ROOT,'scripts','package',f),path.join(dst,'scripts','package',f));
   for(const f of ['server.mjs','package.json','package-lock.json'])cp(path.join(ROOT,f),path.join(dst,f));
   cp(path.join(ROOT,'LICENSE'),path.join(dst,'LICENSE'));
   for(const f of ['WPS-SDK-LICENSE.txt'])if(fs.existsSync(path.join(base,f)))cp(path.join(base,f),path.join(dst,f));
@@ -42,7 +49,10 @@ function appDir(dst,{mac,ja}){
   // 底包是上一版做的，新加的依赖（如 0.16 的 kuromoji）底包里没有：从项目的 node_modules 补上（连同它自己的依赖）。
   for(const dep of Object.keys(pkg.dependencies||{})){const to=path.join(dst,'node_modules',dep);if(fs.existsSync(to))continue;const from=path.join(ROOT,'node_modules',dep);if(!fs.existsSync(from))throw Error('项目里还没装依赖 '+dep+'，请先运行 npm install。');cp(from,to);const meta=JSON.parse(fs.readFileSync(path.join(from,'package.json'),'utf8'));for(const sub of Object.keys(meta.dependencies||{})){const t2=path.join(dst,'node_modules',sub),f2=path.join(ROOT,'node_modules',sub);if(!fs.existsSync(t2)&&fs.existsSync(f2))cp(f2,t2);}}
   if(mac){const napi=path.join(dst,'node_modules','@napi-rs');if(fs.existsSync(napi))for(const d of fs.readdirSync(napi))if(/win32/.test(d))fs.rmSync(path.join(napi,d),{recursive:true,force:true});}
-  else{cp(path.join(base,'runtime'),path.join(dst,'runtime'));cp(path.join(ROOT,'Launch.ps1'),path.join(dst,'Launch.ps1'));cp(path.join(ROOT,'PdfLaunch.ps1'),path.join(dst,'PdfLaunch.ps1'));}
+  else{cp(path.join(base,'runtime'),path.join(dst,'runtime'));cp(path.join(ROOT,'Launch.ps1'),path.join(dst,'Launch.ps1'));cp(path.join(ROOT,'PdfLaunch.ps1'),path.join(dst,'PdfLaunch.ps1'));
+    // Office 启动助手（只有 Windows 有）：安装时用系统自带的编译器编译，所以带源码和三份空白文件。
+    const starter=path.join(dst,'scripts','package','office-starter');fs.mkdirSync(starter,{recursive:true});cp(path.join(ROOT,'scripts','package','OfficeStarter.ps1'),path.join(dst,'scripts','package','OfficeStarter.ps1'));
+    for(const f of ['OfficeToolboxStarter.cs','start.docx','start.xlsx','start.pptx'])cp(path.join(ROOT,'scripts','package','office-starter',f),path.join(starter,f));}
   if(ja){const p=path.join(dst,'lib','settings.mjs'),s=fs.readFileSync(p,'utf8');if(!s.includes("ui:{language:'auto'"))throw Error('lib/settings.mjs 里找不到默认语言设置，请检查。');fs.writeFileSync(p,s.replace("ui:{language:'auto'","ui:{language:'ja'"));}
   execFileSync(process.execPath,[path.join(ROOT,'scripts','package','slim.mjs'),dst],{stdio:'inherit'});
   execFileSync(process.execPath,[path.join(ROOT,'scripts','licenses','build-notices.mjs'),dst],{stdio:'inherit'});
