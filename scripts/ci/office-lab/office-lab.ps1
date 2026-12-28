@@ -619,7 +619,7 @@ function Get-WordState($d) {
   foreach ($p in $d.Paragraphs) {
     $i++; if ($i -gt 90) { break }
     $r = $p.Range; $f = $p.Format; $t = ([string]$r.Text) -replace '[\r\n\a]', '' -replace '\f', '[page break]' -replace '\t', '[tab]' -replace '\v', '[line]' ; if ($t.Length -gt 90) { $t = $t.Substring(0, 90) + '..' }
-    $o.Add('P|' + $t + '|style ' + $p.Style.NameLocal + '|level ' + $p.OutlineLevel + '|align ' + $p.Alignment + '|size ' + $r.Font.Size + '|bold ' + $r.Font.Bold + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + '|line ' + $f.LineSpacingRule + '/' + [int]$f.LineSpacing + '|indent ' + [int]$f.FirstLineIndent + '/' + [int]$f.LeftIndent + '|flow ' + $f.PageBreakBefore + $f.KeepWithNext + $f.KeepTogether + $f.WordWrap + '|tabs ' + $f.TabStops.Count)
+    $o.Add('P|' + $t + '|style ' + $p.Style.NameLocal + '|level ' + $p.OutlineLevel + '|align ' + $p.Alignment + '|size ' + $r.Font.Size + '|bold ' + $r.Font.Bold + '|font ' + $r.Font.NameFarEast + '/' + $r.Font.Name + '|line ' + $f.LineSpacingRule + '/' + [int]$f.LineSpacing + '|indent ' + [int]$f.FirstLineIndent + '/' + [int]$f.LeftIndent + '|flow ' + $f.PageBreakBefore + $f.KeepWithNext + $f.KeepTogether + $f.WordWrap + '|tabs ' + $f.TabStops.Count + $(if ($f.WordWrap -eq 0) { '|may break inside words' }))
   }
   foreach ($t in $d.Tables) { $c = $t.Cell(1, 1); $o.Add('TABLE|' + $t.Rows.Count + 'x' + $t.Columns.Count + '|head bold ' + $t.Rows.Item(1).Range.Font.Bold + '|head fill ' + $c.Shading.BackgroundPatternColor + '|borders ' + $t.Borders.Enable + '|head repeats ' + $t.Rows.Item(1).HeadingFormat + '|cell align ' + $c.VerticalAlignment + '|width ' + $t.PreferredWidthType + '/' + [int]$t.PreferredWidth + '|break ' + $t.Rows.AllowBreakAcrossPages) }
   foreach ($x in $d.InlineShapes) { $o.Add('PICTURE|' + [Math]::Round($x.Width, 1) + 'x' + [Math]::Round($x.Height, 1) + '|line ' + $x.Range.ParagraphFormat.LineSpacingRule) }
@@ -672,9 +672,29 @@ function Select-Word($d, [string]$sel) {
   $all = $d.Paragraphs
   if ($sel -match '^p(\d+)(?:-(\d+))?$') { $a = [int]$Matches[1]; $b = $(if ($Matches[2]) { [int]$Matches[2] } else { $a }); $r = $d.Range($all.Item($a).Range.Start, $all.Item($b).Range.End); $r.Select() }
   elseif ($sel -eq 'all') { $d.Content.Select() }
+  elseif ($sel -eq 'tail') { $r = $d.Range($all.Item($all.Count - 1).Range.Start, $all.Item($all.Count).Range.End); $r.Select() }
   elseif ($sel -eq 'cell') { $r = $d.Tables.Item(1).Cell(2, 2).Range; $r.Collapse(1); $r.Select() }
   elseif ($sel -eq 'last') { $r = $all.Item($all.Count).Range; $r.MoveEnd(1, -1) | Out-Null; $r.Collapse(0); $r.Select() }
   else { $r = $d.Range(0, 0); $r.Select() }
+}
+# ---- what the word-wrap switch really does: is a long Latin word cut at the end of a line or moved down whole? ----
+function Run-Wrap([string]$name) {
+  Log ''; Log ('=== CASE ' + $name + ' (what WordWrap does in real Word) ===')
+  if ((Get-OfficeProcs).Count) { Log 'SKIPPED: Office is already running.'; return }
+  $app = New-Object -ComObject Word.Application
+  try {
+    $d = $app.Documents.Add(); $token = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+    $d.Content.Text = ([string][char]0x8BBE) * 32 + $token + ([string][char]0x5907) * 20
+    foreach ($v in -1, 0) {
+      $p = $d.Paragraphs.Item(1); $p.Format.WordWrap = $v; $d.Repaginate()
+      $a = $d.Range(32, 33).Information(10); $b = $d.Range(32 + $token.Length - 1, 32 + $token.Length).Information(10)
+      $x = [regex]::Match([string]$p.Range.WordOpenXML, '<w:body>.*?</w:pPr>').Value; $w = [regex]::Match($x, '<w:wordWrap[^>]*>').Value
+      Log ('  WordWrap=' + $v + ' reads back ' + $p.Format.WordWrap + ' xml "' + $w + '": first letter on line ' + $a + ', last letter on line ' + $b)
+      Log ('RESULT ' + $name + '-' + $v + ': ' + $(if ($a -eq $b) { 'the word stays whole' } else { 'the word is cut' }))
+    }
+    $d.Saved = $true
+  } catch { Log ('  FAILED ' + $_.Exception.Message) }
+  $d = $null; $p = $null; try { $app.Quit(0) } catch {}; [void][Runtime.InteropServices.Marshal]::ReleaseComObject($app); $app = $null; [GC]::Collect(); [GC]::WaitForPendingFinalizers(); Start-Sleep -Seconds 3; Stop-Office
 }
 function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
   $a = $apps[$appKey]; Log ''; Log ('=== CASE ' + $name + ' (' + $appKey + ', every tool of the side pane) ===')
@@ -720,6 +740,7 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
           $d.UndoClear(); $orig = Get-WordState $d; $dirty = $false
         }
         if ($op.prep -eq 'headings') { foreach ($h in 2, 6, 7) { $d.Paragraphs.Item($h).Style = -2 } }
+        if ($op.prep -eq 'wrapon') { foreach ($h in 3, 15) { $d.Paragraphs.Item($h).Format.WordWrap = 0 } }
         if ($op.prep -eq 'odd') { $x = $d.Paragraphs.Item(7).Range.Font; $x.Name = 'Impact'; $x.NameFarEast = 'KaiTi'; $x.Size = 22 }
         if ($op.prep -eq 'watermark') { $x = $d.Sections.Item(1).Headers.Item(1).Shapes.AddTextEffect(0, 'DRAFT', 'Arial', 60, 0, 0, 100, 100); $x.Name = 'PowerPlusWaterMarkObject1' }
         if ($op.prep -eq 'spaces') { $r = $d.Paragraphs.Item(3).Range; $r.MoveEnd(1, -1) | Out-Null; $r.Text = ($r.Text -replace '([^\x00-\x7f])([A-Za-z0-9])', '$1 $2' -replace '([A-Za-z0-9])([^\x00-\x7f])', '$1 $2') }
@@ -753,7 +774,7 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
       Log ('    ' + $(if ($r.busy) { 'STILL BUSY ' } else { '' }) + $(if ($r.error) { 'ERROR ' } else { 'said ' }) + (([string]$r.said) -replace '[\r\n]+', ' / '))
       Start-Sleep -Milliseconds 500
       $after = $(if ($appKey -eq 'word') { Get-WordState $app.ActiveDocument } elseif ($appKey -eq 'excel') { Get-ExcelState $wb } else { Get-PptState $app.ActivePresentation })
-      $n = @(Write-Diff $before $after 14)[-1]; if (-not $n) { Log '      document: no difference' }
+      $n = @(Write-Diff $before $after 26)[-1]; if (-not $n) { Log '      document: no difference' }
       if ($id -eq 'spotlight') { [void]$w.Range('E6').Select(); Start-Sleep -Seconds 2; Log '      then the person clicks E6:'; [void](Write-Diff $after (Get-ExcelState $wb) 6) }
       if ($r.error) { $bad++ } else { $ok++ }
       Write-NewFiles $since
@@ -965,6 +986,7 @@ try {
       elseif ($step -match '^click:([01])$') { $script:clickOpen = ($Matches[1] -eq '1'); Log ('press the open button in the next cases: ' + $script:clickOpen) }
       elseif ($step -match '^second:([01])$') { $script:openSecond = ($Matches[1] -eq '1'); Log ('open a second document in the next cases: ' + $script:openSecond) }
       elseif ($step -match '^([wxp])-fn(-.*)?$') { Run-Fn $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
+      elseif ($step -eq 'w-wrap') { Run-Wrap $step }
       elseif ($step -match '^([wxp])-callout$') { Run-Callout $step (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) }
       elseif ($step -match '^([wxp])-all(?::(.+))?$') { Run-Sweep ($Matches[1] + '-all') (@{ w = 'word'; x = 'excel'; p = 'powerpoint' }[$Matches[1]]) ([string]$Matches[2]) }
       elseif ($step -match '^service:(stop|start)$') { Set-Service $Matches[1] }

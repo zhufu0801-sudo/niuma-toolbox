@@ -24,48 +24,36 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 新的启动助手（overlay）：替用户点掉彩色介绍、停在“开始”；Excel 的每个工具（上一轮试验脚本自己写错，没测成）。
-          - name: 中文 Excel 前半
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,x-callout,x-quit-1,x-quit-2,x-all:1-44
-          - name: 中文 Excel 后半
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,x-all:45-99,x-none-2
-          - name: 日文 Excel 前半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,x-callout,x-all:1-44
-          - name: 日文 Excel 后半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,x-all:45-99,x-quit-1
+          # 第七轮：真 Word 里点出来的问题修好以后，用新打的安装包再点一遍；新的启动助手也在包里。
           - name: 中文 Word
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-callout,w-quit-1,w-none-2,w-auto,w-fn
+            plan: env,w-callout,w-wrap,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-none-2,w-quit-1
+          - name: 日文 Word
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,w-callout,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-auto,w-quit-1
+          - name: 中文 PowerPoint
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-quit-1,p-show
           - name: 日文 PowerPoint
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,p-callout,p-quit-1,p-none-2,p-show,p-auto
+            plan: env,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-none-2,p-quit-1
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52198540686'
-      PACKAGE_RUN_JA: '52198542661'
+      PACKAGE_RUN_ZH: '52204853265'
+      PACKAGE_RUN_JA: '52204855700'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:
