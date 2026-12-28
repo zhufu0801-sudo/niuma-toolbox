@@ -24,55 +24,43 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第九轮：完整的新安装包。前两轮第二次打开后点不动，是测试电脑自己的“System Properties”提示（管理员权限）占着前台；run-medium.ps1 现在会把它关掉。
+          # 第十轮：第九轮 Excel 后半已过。云端的桌面是管理员权限，它在前面时测试的点击进不去；run-medium.ps1 让打开的 Office 能自己到前面来，和真人双击文件时一样。
           - name: 中文 Word
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-callout,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-none-2
+            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout,w-none-2
           - name: 日文 Word
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,w-callout,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt
+            plan: env,click:1,w-plain-1,w-plain-2,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-callout
           - name: 中文 PowerPoint
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
+            plan: env,click:1,p-plain-1,p-plain-2,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-callout
           - name: 日文 PowerPoint
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
+            plan: env,click:1,p-plain-1,p-plain-2,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
           - name: 中文 Excel 前半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-callout,x-all:1-44
+            plan: env,x-all:1-44,x-callout
           - name: 日文 Excel 前半
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
-            plan: env,x-callout,x-all:1-44
-          - name: 中文 Excel 后半
-            office: zh-cn
-            edition: 64
-            suffix: ''
-            run: PACKAGE_RUN_ZH
-            plan: env,click:1,x-plain-1,x-plain-2,x-all:75-88
-          - name: 日文 Excel 后半
-            office: ja-jp
-            edition: 64
-            suffix: '-ja'
-            run: PACKAGE_RUN_JA
-            plan: env,click:1,x-plain-1,x-plain-2,x-all:66-88
+            plan: env,x-all:1-44,x-callout
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。

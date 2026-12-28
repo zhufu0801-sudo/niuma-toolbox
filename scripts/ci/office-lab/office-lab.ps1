@@ -833,7 +833,7 @@ function Run-Callout([string]$name, [string]$appKey) {
       if ($w -and -not $note) { $note = $w; $noteAt = $sec }
     }
     $sel = $(if ($main) { (Get-TabState $main.H).Selected } else { '?' })
-    Log ('  tab after ' + $tabAt + 's, notice after ' + $noteAt + 's, selected tab: ' + $sel); Save-Shot ($name + '-' + $round)
+    Log ('  tab after ' + $tabAt + 's, notice after ' + $noteAt + 's, selected tab: ' + $sel + ', keyboard goes to: ' + [LabWatch]::Front()); Save-Shot ($name + '-' + $round)
     foreach ($l in [LabWatch]::Stop()) { if ($l -match 'Net UI Tool Window|NUIDialog') { Log ('  eye ' + $l) } }
     foreach ($l in [LabWatch]::Totals()) { Log ('  eye total ' + $l) }
     Write-NewStarterLog $from

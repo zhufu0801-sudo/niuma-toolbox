@@ -17,6 +17,16 @@ public static class MediumLauncher {
   }
   [StructLayout(LayoutKind.Sequential)] struct PROCESS_INFORMATION { public IntPtr hProcess, hThread; public int dwProcessId, dwThreadId; }
   [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+  [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool SystemParametersInfo(uint action, uint param, IntPtr value, uint change);
+  [DllImport("user32.dll", SetLastError = true)] static extern bool SystemParametersInfo(uint action, uint param, out uint value, uint change);
+  // The desktop of this machine runs with administrator rights. While it is in front, Windows takes no mouse clicks from the lab, and an Office
+  // that starts may not come to the front by itself. On a person's computer a double-clicked file does come to the front: allow that here.
+  public static string LetWindowsComeToTheFront() {
+    keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);
+    bool ok = SystemParametersInfo(0x2001, 0, IntPtr.Zero, 2); uint now; SystemParametersInfo(0x2000, 0, out now, 0);
+    return "windows may come to the front: " + ok + ", lock time now " + now;
+  }
   [DllImport("kernel32.dll", SetLastError = true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
   [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
   [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
@@ -78,6 +88,7 @@ $commandLine = [IO.File]::ReadAllText($CommandFile).Trim()
 # The test machine shows a message of its own about the paging file. It belongs to an administrator's program, and while it holds the keyboard
 # Windows lets nothing without administrator rights use the mouse. A person's computer has no such message: put it away as long as the lab runs.
 $watch = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', 'while ($true) { foreach ($p in @(Get-Process | Where-Object { $_.MainWindowTitle -eq ''System Properties'' })) { (Get-Date -Format o) + '' closed '' + $p.ProcessName >> C:\lab\out\closed-notes.txt; Stop-Process -Id $p.Id -Force }; Start-Sleep -Milliseconds 700 }'
+[MediumLauncher]::LetWindowsComeToTheFront()
 try {
   $code = [MediumLauncher]::Run($commandLine, $WorkDir, $WaitMinutes * 60000)
   'medium launcher: ' + [MediumLauncher]::Notes
