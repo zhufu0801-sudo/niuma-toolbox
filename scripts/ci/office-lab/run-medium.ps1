@@ -75,10 +75,14 @@ public static class MediumLauncher {
 '@
 $commandLine = [IO.File]::ReadAllText($CommandFile).Trim()
 'medium launcher: ' + $commandLine
+# The test machine shows a message of its own about the paging file. It belongs to an administrator's program, and while it holds the keyboard
+# Windows lets nothing without administrator rights use the mouse. A person's computer has no such message: put it away as long as the lab runs.
+$watch = Start-Process powershell.exe -WindowStyle Hidden -PassThru -ArgumentList '-NoProfile', '-Command', 'while ($true) { foreach ($p in @(Get-Process | Where-Object { $_.MainWindowTitle -eq ''System Properties'' })) { (Get-Date -Format o) + '' closed '' + $p.ProcessName >> C:\lab\out\closed-notes.txt; Stop-Process -Id $p.Id -Force }; Start-Sleep -Milliseconds 700 }'
 try {
   $code = [MediumLauncher]::Run($commandLine, $WorkDir, $WaitMinutes * 60000)
   'medium launcher: ' + [MediumLauncher]::Notes
   'medium launcher: process ended, exit code ' + $code + ' (-1 = still running when the wait ended)'
+  if ($watch) { Stop-Process -Id $watch.Id -Force -ErrorAction SilentlyContinue }; if (Test-Path C:\lab\out\closed-notes.txt) { Get-Content C:\lab\out\closed-notes.txt }
   exit 0
 } catch {
   'medium launcher FAILED: ' + $_.Exception.Message + ' / ' + $_.Exception.InnerException + ' / ' + [MediumLauncher]::Notes

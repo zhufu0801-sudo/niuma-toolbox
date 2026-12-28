@@ -125,6 +125,9 @@ public static class LabWatch {
   [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  public static string Front() { IntPtr h = GetForegroundWindow(); var c = new StringBuilder(200); var s = new StringBuilder(200); GetClassName(h, c, 200); GetWindowText(h, s, 200); return c + " \"" + s + "\""; }
   static System.Threading.Thread thread; static volatile bool run; static readonly List<string> lines = new List<string>();
   static readonly Dictionary<string, long> seen = new Dictionary<string, long>(); static System.Diagnostics.Stopwatch sw;
   static HashSet<uint> pids = new HashSet<uint>();
@@ -278,7 +281,7 @@ function Invoke-OpenButton($hwnd, [string[]]$tabLabels, [string[]]$buttonLabels)
     foreach ($b in @($el.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))) { try { if ($b.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and -not $b.Current.BoundingRectangle.IsEmpty) { $btn = $b } } catch {} }
     if ($btn) { break }
   }
-  if (-not $btn) { return 'click: tab selected, button not found' }
+  if (-not $btn) { $on = $false; try { $on = $p.Current.IsSelected } catch {}; return ('click: button not found; tab selected: ' + $on + '; keyboard goes to: ' + [LabWatch]::Front()) }
   if (Click-Element $btn ('"' + $btn.Current.Name + '"')) { return 'click: pressed' } else { return 'click: could not press' }
 }
 # What a dialog offers: its buttons, links and text. Needed to script the next run.
@@ -643,9 +646,9 @@ function Get-ExcelState($wb) {
       $o.Add('C|' + $w.Name + '!' + $c.Address($false, $false) + '|' + $x + '|shows ' + $c.Text + '|' + $c.NumberFormat + '|fill ' + $(if ($fill -lt 0) { '-' } else { ([int]$c.Interior.Color).ToString('X6') }) + '|bold ' + $c.Font.Bold + '|align ' + $c.HorizontalAlignment + '|wrap ' + $c.WrapText + '|shrink ' + $c.ShrinkToFit + $(if ($c.MergeCells) { '|merged ' + $c.MergeArea.Address($false, $false) } else { '' }))
     }
     foreach ($k in 1..8) { $o.Add('WIDTH|' + $w.Name + '|col ' + $k + '|' + $w.Columns.Item($k).ColumnWidth) }
-    foreach ($x in $w.Shapes) { $o.Add('SHAPE|' + $w.Name + '|' + $x.Type + '|' + [int]$x.Left + ',' + [int]$x.Top + ' ' + [int]$x.Width + 'x' + [int]$x.Height + '|cell ' + $x.TopLeftCell.Address($false, $false)) }
+    foreach ($x in $w.Shapes) { $o.Add('SHAPE|' + $w.Name + '|' + $x.Type + '|' + [int]$x.Left + ',' + [int]$x.Top + ' ' + [int]$x.Width + 'x' + [int]$x.Height + '|cell ' + $(try { $x.TopLeftCell.Address($false, $false) } catch { '-' })) }
     foreach ($x in $w.Cells.FormatConditions) { try { $o.Add('RULE|' + $w.Name + '|' + $x.AppliesTo.Address($false, $false) + '|' + $x.Type + '|' + $x.Formula1) } catch { $o.Add('RULE|' + $w.Name + '|' + $x.AppliesTo.Address($false, $false) + '|' + $x.Type) } }
-    try { $v = $w.Cells.SpecialCells(-4174); $o.Add('VALIDATION|' + $w.Name + '|' + $v.Address($false, $false) + '|' + $v.Cells.Item(1).Validation.Type + '|' + $v.Cells.Item(1).Validation.Formula1) } catch {}
+    try { $v = $w.Cells.SpecialCells(-4174); if ($v) { $o.Add('VALIDATION|' + $w.Name + '|' + $v.Address($false, $false) + '|' + $v.Cells.Item(1).Validation.Type + '|' + $v.Cells.Item(1).Validation.Formula1) } } catch {}
   }
   return ,$o.ToArray()
 }

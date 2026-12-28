@@ -135,7 +135,9 @@
     {"quick": "groupSummary", "at": "订单!A1:F8", "column": "2", "value": "6"},
     {"quick": "clearConstants", "at": "杂项!A2:O4"},
     {"quick": "uniqueCount", "at": "订单!A1:F8", "column": "3"},
-    {"quick": "textIds", "at": "订单!H2:H8"}
+    {"quick": "textIds", "at": "订单!H2:H8"},
+    {"quick": "preventDuplicates", "at": "订单!H2:H8"},
+    {"quick": "clearConstants", "at": "订单!D2:F8"}
   ],
   "powerpoint": [
     {"id": "formatSlide", "slide": 1},

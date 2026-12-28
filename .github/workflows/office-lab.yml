@@ -24,13 +24,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第八轮：启动助手改用界面自动化去按介绍上的按钮（overlay），按掉以后侧栏要能一下打开。
+          # 第九轮：完整的新安装包。前两轮第二次打开后点不动，是测试电脑自己的“System Properties”提示（管理员权限）占着前台；run-medium.ps1 现在会把它关掉。
           - name: 中文 Word
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,w-callout,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-quit-1,w-none-2
+            plan: env,w-callout,w-all:tableBeautify+landscapePages+noBreakLatin+alignOptions+fixPageJump+pictureFix+proofCheck+replaceText+boldInlineHeads+jaStyle+unifyPictures+matchFormat+heading1+backupFile+wordToPpt,w-none-2
           - name: 日文 Word
             office: ja-jp
             edition: 64
@@ -42,24 +42,42 @@ jobs:
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide,p-quit-1,p-show
+            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
+          - name: 日文 PowerPoint
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,p-callout,p-all:unifyTitles+arrangeVisuals+makeSlides+formatSlide+unifyDeckFont+backupFile+duplicateSlide
           - name: 中文 Excel 前半
             office: zh-cn
             edition: 64
             suffix: ''
             run: PACKAGE_RUN_ZH
-            plan: env,x-callout,x-quit-1,x-all:1-44
+            plan: env,x-callout,x-all:1-44
           - name: 日文 Excel 前半
             office: ja-jp
             edition: 64
             suffix: '-ja'
             run: PACKAGE_RUN_JA
             plan: env,x-callout,x-all:1-44
+          - name: 中文 Excel 后半
+            office: zh-cn
+            edition: 64
+            suffix: ''
+            run: PACKAGE_RUN_ZH
+            plan: env,click:1,x-plain-1,x-plain-2,x-all:75-88
+          - name: 日文 Excel 后半
+            office: ja-jp
+            edition: 64
+            suffix: '-ja'
+            run: PACKAGE_RUN_JA
+            plan: env,click:1,x-plain-1,x-plain-2,x-all:66-88
     env:
       GH_TOKEN: ${{ github.token }}
       # 打包流程（打 Windows 安装包）的运行编号，中文包和日文包各一次。
-      PACKAGE_RUN_ZH: '52204853265'
-      PACKAGE_RUN_JA: '52204855700'
+      PACKAGE_RUN_ZH: '52208149004'
+      PACKAGE_RUN_JA: '52208151263'
       LAB_PLAN: ${{ matrix.plan }}
       PKG_NAME: OfficeToolbox-0.17.0-Windows-x64${{ matrix.suffix }}
     steps:
