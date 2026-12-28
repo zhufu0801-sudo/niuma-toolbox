@@ -191,7 +191,7 @@ try {
   if ($older -and $older.Folders.Count) {
     foreach ($folder in $older.Folders) { Write-Host (Say ('以前安装的那一份已经停用：' + $folder) ('以前にインストールした分を停止しました：' + $folder)) }
     if ($older.Moved) { Write-Host (Say '设置、卡片和流程已经搬到新版。' '設定・カード・フローを新しい版に移しました。') }
-    Write-Host (Say '确认新版正常后，可以直接删除旧文件夹，不用运行它的 Uninstall.cmd。' '新しい版が問題なく動いたら、以前のフォルダーはそのまま削除できます。以前の Uninstall.cmd は実行しないでください。')
+    Write-Host (Say '确认新版正常后，请直接删除旧文件夹，不要运行里面的 Uninstall.cmd（会把 WPS 的登记一起取消）。' '新しい版が問題なく動いたら、以前のフォルダーはそのまま削除してください。中の Uninstall.cmd は実行しないでください（WPS の登録も消えます）。')
   }
   $running=@(Get-Process wps,et,wpp,WINWORD,EXCEL,POWERPNT -ErrorAction SilentlyContinue)
   if($running.Count){Write-Host (Say '检测到 WPS / Office 正在运行。请保存并关闭文档；启动页可重新打开 WPS，安装程序不会强制结束文档。' 'WPS / Office が実行中です。保存して閉じてからスタートページで開き直してください。文書を強制終了しません。')}
