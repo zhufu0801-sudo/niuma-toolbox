@@ -7,6 +7,9 @@
   function blank(v,f){return (v===undefined||v===null||v==='')&&!(typeof f==='string'&&f.charAt(0)==='=');}
   function isFormula(f){return typeof f==='string'&&f.charAt(0)==='=';}
   function need(cond,msg){if(!cond)throw Error(msg);}
+  // 写回文字时不让表格自己改（编号 001 变成 1）；写进格子里的提示不会被自动翻译，这里按界面语言给出。
+  function keep(v){var S=root.OfficeSheetLogic;return S?S.keep(v):v;}
+  function tx(s){var i=root.OfficeI18n;return i&&i.t?i.t(s):s;}
   // ---- Excel ----
   function selected(context,props){var r=context.workbook.getSelectedRange();r.load(props||'rowCount,columnCount,address');return r;}
   function limit(r,max){need(r.rowCount*r.columnCount<=(max||2000),'一次最多处理 '+(max||2000)+' 个单元格，请缩小选区。');}
@@ -15,7 +18,7 @@
     fitColumns:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.autofitColumns();await context.sync();return '已按选区内容调整列宽。';});},
     wrapCells:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.wrapText=true;r.format.autofitRows();await context.sync();return '已开启自动换行并调整行高。';});},
     trimCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
-      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j]))continue;var t=v.replace(/^[\s　]+|[\s　]+$/g,'');if(t!==v){r.getCell(i,j).values=[[t]];n++;}}
+      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j]))continue;var t=v.replace(/^[\s　]+|[\s　]+$/g,'');if(t!==v){r.getCell(i,j).values=[[keep(t)]];n++;}}
       await context.sync();return n?'已清理 '+n+' 个单元格的首尾空格，公式和数值不变。':'没有需要清理的文本单元格。';});},
     centerAcross:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();
       need(r.columnCount>=2,'请横向选择标题所在的一行及右侧要跨过的空白单元格，例如 A1:F1。');limit(r);
@@ -23,17 +26,18 @@
       r.format.horizontalAlignment='CenterAcrossSelection';await context.sync();return '已设置跨列居中：标题看起来居中，单元格仍各自独立，可单独选取、排序和筛选。';});},
     shrinkToFit:function(api){return api.Excel.run(async function(context){var r=selected(context);r.format.load('wrapText');await context.sync();var wrapped=r.format.wrapText===true;if(wrapped)r.format.wrapText=false;r.format.shrinkToFit=true;await context.sync();
       return '已开启缩小字体填充，单元格的值不变。'+(wrapped?'原来的自动换行已关闭（两者不能同时生效）。':'')+'文字很长时字会很小，请检查可读性或改用自动换行。';});},
-    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var fills=[],edge=0;
-      for(var j=0;j<r.columnCount;j++){var last;for(var i=0;i<r.rowCount;i++){if(blank(r.values[i][j],r.formulas[i][j])){if(last===undefined)edge++;else fills.push([i,j,last]);}else last=r.values[i][j];}last=undefined;}
+    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas,numberFormat');await context.sync();limit(r);var fills=[],edge=0;
+      for(var j=0;j<r.columnCount;j++){var last;for(var i=0;i<r.rowCount;i++){if(blank(r.values[i][j],r.formulas[i][j])){if(last===undefined)edge++;else fills.push([i,j,r.values[last][j],last]);}else last=i;}last=undefined;}
       if(!fills.length)return '选区里没有需要填充的真正空白单元格。只含空格的单元格和公式不算空白。';
       if(!(o&&o.confirmed))return {confirm:'将把 '+fills.length+' 个空白单元格填成同列上方最近的内容'+(edge?'（每列顶端的 '+edge+' 个空白没有上一格，会跳过）':'')+'。\n请先确认空白确实表示“同上”，而不是缺失或 0。是否执行？'};
-      fills.forEach(function(f){r.getCell(f[0],f[1]).values=[[f[2]]];});await context.sync();return '已填充 '+fills.length+' 个空白单元格（填入的是值，不是公式）。';});},
+      // 上一格是日期时连格式一起带下来
+      fills.forEach(function(f){var c=r.getCell(f[0],f[1]),nf=r.numberFormat||[],own=(nf[f[0]]||[])[f[1]],up=(nf[f[3]]||[])[f[1]];if(up&&up!==own&&(!own||own==='General'))c.numberFormat=[[up]];c.values=[[keep(f[2])]];});await context.sync();return '已填充 '+fills.length+' 个空白单元格（填入的是值，不是公式）。';});},
     removeDuplicates:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount');await context.sync();need(r.rowCount>=2,'请连同表头选择至少两行数据。');limit(r,100000);
       if(!(o&&o.confirmed))return {confirm:'将按整行内容删除选区中的重复行（第一行视为表头，保留第一次出现的行）。重要文件请先另存一份。是否执行？'};
       var cols=[];for(var j=0;j<r.columnCount;j++)cols.push(j);var res=r.removeDuplicates(cols,true);res.load('removed,uniqueRemaining');await context.sync();return '已删除 '+res.removed+' 行重复数据，保留 '+res.uniqueRemaining+' 行。';});},
     filterCells:function(api){return api.Excel.run(async function(context){var r=selected(context);var ws=context.workbook.worksheets.getActiveWorksheet();var af=ws.autoFilter;af.load('enabled');await context.sync();if(af.enabled){af.remove();await context.sync();return '已关闭筛选按钮。';}af.apply(r);await context.sync();return '已打开筛选按钮。';});},
     replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
-      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j])||v.indexOf(find)<0)continue;var t=v.split(find).join(rep);r.getCell(i,j).values=[[t.charAt(0)==='='?"'"+t:t]];n++;}
+      for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j])||v.indexOf(find)<0)continue;var t=v.split(find).join(rep);r.getCell(i,j).values=[[keep(t)]];n++;}
       await context.sync();return n?'已替换 '+n+' 个单元格中的文字，公式和数值不变。':'选区里没有找到要替换的文字。';});},
     fitPicturesToCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount');var sheet=context.workbook.worksheets.getActiveWorksheet();var shapes=sheet.shapes;shapes.load('items/type,items/left,items/top,items/width,items/height');await context.sync();limit(r);
       var pics=shapes.items.filter(function(s){return s.type==='Image';});need(pics.length,'当前工作表没有浮动图片。');
@@ -216,14 +220,14 @@
       if(id==='zenHan'||id==='postalFormat'){var ch=[];items.forEach(function(x){var s=id==='zenHan'?E.zenHan(x.v):E.postal(x.v);if(s!==null)ch.push({i:x.i,j:x.j,s:s,old:x.v});});
         if(!ch.length)return id==='zenHan'?'选区里没有需要统一的全角英数字或半角片假名。':'选区里的邮编格式已经统一，或没有 6～7 位的邮编。';
         if(!o.confirmed)return {confirm:(id==='zenHan'?'将修改 '+ch.length+' 个单元格：英文字母和数字改成半角，半角片假名改成全角。':'将统一 '+ch.length+' 个邮编，并设为文本格式。')+'\n例：'+ch[0].old+' → '+ch[0].s+'\n是否执行？'};
-        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+' 个单元格（可按 Ctrl+Z 撤销）。';}
+        ch.forEach(function(x){var c=r.getCell(x.i,x.j);if(id==='postalFormat')c.numberFormat=[['@']];c.values=[[id==='zenHan'?keep(x.s):x.s]];});await context.sync();return (id==='zenHan'?'已统一 ':'已统一邮编 ')+ch.length+' 个单元格（可按 Ctrl+Z 撤销）。';}
       var rows=[],skip=0,bad=0,width=id==='idCardInfo'?2:1;
       items.forEach(function(x){var out=null;
         if(id==='rmbUpper'){var s=E.rmbUpper(x.v);if(s)out=[s];}
-        else if(id==='idCardInfo'){var info=E.idInfo(x.v);if(info.error){bad++;out=[info.error,''];}else out=[info.birth,info.gender];}
-        else if(id==='phoneCheck'){var ph=E.phoneCheck(x.v);if(ph){if(!/^有效/.test(ph))bad++;out=[ph];}}
+        else if(id==='idCardInfo'){var info=E.idInfo(x.v);if(info.error){bad++;out=[tx(info.error),''];}else out=[info.birth,info.gender];}
+        else if(id==='phoneCheck'){var ph=E.phoneCheck(x.v);if(ph){if(!/^有效/.test(ph))bad++;out=[tx(ph)];}}
         else if(id==='toWareki'){var w=E.toWareki(x.v);if(w)out=[w];}
-        else if(id==='toSeireki'){var se=E.toSeireki(x.v);if(se){if(se.error){bad++;out=[root.OfficeI18n&&root.OfficeI18n.t?root.OfficeI18n.t(se.error):se.error];}else out=[{serial:se.serial}];}}
+        else if(id==='toSeireki'){var se=E.toSeireki(x.v);if(se){if(se.error){bad++;out=[tx(se.error)];}else out=[{serial:se.serial}];}}
         else if(id==='furigana'&&typeof x.v==='string')out=[{formula:true}];
         if(out)rows.push({i:x.i,j:x.j,out:out});else skip++;});
       if(!rows.length)throw Error('选区里没有可以识别的内容。');
@@ -233,6 +237,8 @@
       rows.forEach(function(x){x.out.forEach(function(v,k){var c=base.getCell(x.i,x.j+k);
         if(v&&v.serial){c.numberFormat=[['yyyy/m/d']];c.values=[[v.serial]];}else if(!(v&&v.formula))c.values=[[v]];});});
       await context.sync();
+      // 日期写进默认宽度的列会显示成 ########，按内容加宽；原来够宽的不动。
+      var widen=root.OfficeSheetPlus&&root.OfficeSheetPlus.widen;if(widen&&(id==='toSeireki'||id==='idCardInfo')){var cols=[];for(var q=0;q<(id==='idCardInfo'?1:r.columnCount);q++)cols.push(base.getColumn(q));await widen(context,cols);}
       if(id==='furigana'){rows.forEach(function(x){var src=r.getCell(x.i,x.j);src.load('address');x.src=src;});await context.sync();rows.forEach(function(x){base.getCell(x.i,x.j).formulas=[['=PHONETIC('+x.src.address.split('!').pop()+')']];});await context.sync();
         return '已在右侧写入 '+rows.length+' 个读音公式。只有用日文输入法输入的文字才有读音信息。';}
       return '已在选区右侧写入 '+rows.length+' 项结果'+(skip?'，'+skip+' 个无法识别的单元格已跳过':'')+(bad?'，'+bad+' 项有问题已标出':'')+'。原数据未改动。';});}

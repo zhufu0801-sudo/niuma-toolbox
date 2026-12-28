@@ -89,5 +89,18 @@
     for(var i=0;i<=per;i++){var row=[];for(var g=0;g<groups;g++){var src=i===0?head:body[g*per+i-1];for(var j=0;j<w;j++)row.push(src?src[j]:'');if(g<groups-1)row.push('');}out.push(row);}return {rows:out,per:per};}
   // ---- 一列整理成表：每 n 个非空单元格为一条记录 ----
   function listToTable(list,n){var items=list.filter(function(x){return !empty(x)&&String(x).trim()!=='';}),rows=[];for(var i=0;i<items.length;i+=n)rows.push(items.slice(i,i+n).concat(Array(Math.max(0,n-items.slice(i,i+n).length)).fill('')));return {rows:rows,rest:items.length%n};}
-  root.OfficeSheetLogic={mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
+  // ---- 把内容抄到别的格子 ----
+  // 直接写文字，表格会自动改：编号 001 变成 1，18 位身份证号丢掉后三位，“12-3”变成日期。前面加 ' 表示这是文字，格子里看不到这个 '。
+  function looksTyped(s){var t=String(s).normalize('NFKC').trim();if(/^['=+@-]/.test(t)||/^(true|false)$/i.test(t))return true;if(!/\d/.test(t))return false;
+    return /^(?:[\d\s.,%¥￥$€£+\-−()\/:年月日时時分秒上下午前後后]|e(?=[+\-]?\d)|[ap]\.?m?\.?$)+$/i.test(t)||/^(?:明治|大正|昭和|平成|令和|[MTSHR])\s*(?:元|\d{1,2})\s*[年.\/\-]/i.test(t)||/^(?:\d{1,4}[\s\-\/]*)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:[\s\-\/,.]*\d{1,4})*$/i.test(t);}
+  function keep(v){return typeof v==='string'&&looksTyped(v)?"'"+v:(v==null?'':v);}
+  // 从文字里取出来的数字要能求和，普通数字照写；0 开头和超过 15 位的仍按文字写。
+  function keepNumber(v){return typeof v==='string'&&/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(v)&&v.replace(/\D/g,'').length<=15?v:keep(v);}
+  // 数字格式：没有特别格式的返回 null（各种语言的“常规”和文本格式都算没有）。
+  function special(nf){nf=String(nf==null?'':nf);return nf&&!/^(?:General|G\/通用格式|G\/標準|常规|標準|标准|@)$/i.test(nf)?nf:null;}
+  // 拼成文字时，日期和百分比按看到的样子写，不写成 46296、0.5。
+  function shown(v,nf){if(typeof v!=='number')return String(v);var f=String(special(nf)||'').replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g,'');
+    if(/[yd]|(^|[^a-z])[ge]{1,3}([^a-z0-9+\-]|$)/i.test(f)&&v>=1&&v<2958466){var t=new Date(Math.round((v-25569)*86400000)),s=t.getUTCFullYear()+'/'+(t.getUTCMonth()+1)+'/'+t.getUTCDate();return /h/i.test(f)?s+' '+t.getUTCHours()+':'+String(t.getUTCMinutes()).padStart(2,'0'):s;}
+    if(/%/.test(f))return Math.round(v*1e10)/1e8+'%';return String(v);}
+  root.OfficeSheetLogic={keep:keep,keepNumber:keepNumber,special:special,shown:shown,mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
 })(typeof window!=='undefined'?window:globalThis);
