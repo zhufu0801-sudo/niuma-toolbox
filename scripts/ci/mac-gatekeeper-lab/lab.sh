@@ -32,14 +32,15 @@ pass(){ # 名字 系统语言 地区 安装包名 藏不藏Node 桌面启动文�
   local T="$1" Z="$4" D="$HOME/Downloads/$4" HIDE="$5"
   say "$T: language $2"; clean; lang "$2" "$3"
   rm -rf "$D" "$D.zip"; curl -fsSL -o "$D.zip" "$REL/$Z.zip"
-  echo "checksum: $(shasum -a 256 "$D.zip" | cut -c1-64) / listed: $(grep " $Z.zip\$\|\*$Z.zip\$" /tmp/SHA256SUMS.txt | cut -c1-64)"
+  echo "checksum: $(shasum -a 256 "$D.zip" | cut -c1-64) / listed: $(grep -F "  $Z.zip" /tmp/SHA256SUMS.txt | cut -c1-64)"
   xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$D.zip"; xattr -l "$D.zip"
   open -a "Archive Utility" "$D.zip"; for i in $(seq 1 60); do [ -f "$D/uninstall.command" ] && break; sleep 1; done; sleep 5
   ls -la@ "$D" | head -24; echo "files carrying the mark: $(find "$D" -xattrname com.apple.quarantine 2>/dev/null | wc -l | tr -d ' ') of $(find "$D" | wc -l | tr -d ' ')"
   open "$D"; sleep 5; shot "$T-1-folder"
   say "$T: double-click install.command"
-  open "$D/install.command"; sleep 9; shot "$T-2-double-click"; wins; tree CoreServicesUIAgent 40 40 8
-  if pgrep -x Terminal >/dev/null; then echo "NOT BLOCKED: Terminal opened"; sleep 20; shot "$T-2b-not-blocked"; killall Terminal; clean; fi
+  # 被拦住时 open 自己会一直等到提示关掉，所以放到后台。
+  (lim 900 open "$D/install.command" >/dev/null 2>&1 &); sleep 10; shot "$T-2-double-click"; wins; tree CoreServicesUIAgent 40 40 8; tree Terminal 30 24 6
+  if pgrep -f "^/bin/bash .*/install\.command" >/dev/null; then echo "NOT BLOCKED: the installer is running"; sleep 25; shot "$T-2b-not-blocked"; killall Terminal; clean; else echo "the installer is not running (blocked)"; fi
   pressb CoreServicesUIAgent "Done|完成|完了|OK|好"; sleep 2
   say "$T: System Settings"
   open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"; sleep 9; shot "$T-3-settings"
@@ -57,11 +58,11 @@ pass(){ # 名字 系统语言 地区 安装包名 藏不藏Node 桌面启动文�
   echo "health: $(health)"; echo "marks in the installed copy: $(find "$HOME/Library/Application Support/OfficeToolbox" -xattrname com.apple.quarantine 2>/dev/null | wc -l | tr -d ' ')"
   ls "$HOME/Library/Application Support/OfficeToolbox/app/runtime/bin" 2>&1 | head -3; ls -la@ "$HOME/Desktop" | head -8; ls "$HOME/Applications" "$HOME/Library/Services" 2>&1 | head -12
   say "$T: desktop launcher"
-  open "$HOME/Desktop/$6"; sleep 12; shot "$T-10-desktop-launcher"; wins; tree CoreServicesUIAgent 30 20 8
+  (lim 120 open "$HOME/Desktop/$6" >/dev/null 2>&1 &); sleep 12; shot "$T-10-desktop-launcher"; wins; tree CoreServicesUIAgent 30 20 8
   killall Safari 2>/dev/null
-  open "$HOME/Applications/$7"; sleep 10; shot "$T-11-pdf-app"; wins; killall Safari 2>/dev/null
+  (lim 120 open "$HOME/Applications/$7" >/dev/null 2>&1 &); sleep 10; shot "$T-11-pdf-app"; wins; killall Safari 2>/dev/null
   say "$T: uninstall"
-  open "$D/uninstall.command"; sleep 8; shot "$T-12-uninstall-double-click"; tree CoreServicesUIAgent 30 20 8; pressb CoreServicesUIAgent "Done|完成|完了|OK|好"
+  (lim 600 open "$D/uninstall.command" >/dev/null 2>&1 &); sleep 9; shot "$T-12-uninstall-double-click"; tree CoreServicesUIAgent 30 20 8; pressb CoreServicesUIAgent "Done|完成|完了|OK|好"
   term "bash ~/Downloads/$Z/uninstall.command"; sleep 12; shot "$T-13-uninstall-terminal"; echo "health after uninstall: [$(health)]"; ls "$HOME/Library/LaunchAgents" 2>&1 | head -5
   killall Terminal 2>/dev/null
   if [ "$HIDE" = hide ]; then for n in /opt/homebrew/bin/node /usr/local/bin/node; do [ -e "$n.hidden" ] && sudo mv "$n.hidden" "$n"; done; fi
