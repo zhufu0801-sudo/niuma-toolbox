@@ -34,6 +34,19 @@ public static class PWin {
   public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
   public class Win { public IntPtr H; public uint Pid; public string Cls; public string Title; public int X, Y, W, Ht; }
+  [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr p, EnumProc cb, IntPtr l);
+  public static List<Win> Kids(IntPtr p) {
+    var list = new List<Win>();
+    EnumChildWindows(p, delegate(IntPtr h, IntPtr l) {
+      if (!IsWindowVisible(h)) return true;
+      var c = new StringBuilder(256); GetClassName(h, c, 256);
+      var t = new StringBuilder(1024); GetWindowText(h, t, 1024);
+      RECT r; GetWindowRect(h, out r);
+      if (t.Length > 0) list.Add(new Win { H = h, Pid = 0, Cls = c.ToString(), Title = t.ToString(), X = r.L, Y = r.T, W = r.R - r.L, Ht = r.B - r.T });
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
   public static List<Win> List() {
     var list = new List<Win>();
     EnumWindows(delegate(IntPtr h, IntPtr l) {
@@ -65,23 +78,37 @@ function Shot([string]$name) {
 function ProcName([uint32]$id) { try { (Get-Process -Id $id -ErrorAction Stop).ProcessName } catch { '?' } }
 function Wins { @([PWin]::List() | Where-Object { $_.W -gt 80 -and $_.Ht -gt 50 -and $_.X -gt -20000 }) }
 function Element($hwnd) { try { [System.Windows.Automation.AutomationElement]::FromHandle($hwnd) } catch { $null } }
-$types = @([System.Windows.Automation.ControlType]::Button, [System.Windows.Automation.ControlType]::Hyperlink, [System.Windows.Automation.ControlType]::Text, [System.Windows.Automation.ControlType]::CheckBox)
-function Controls($hwnd) {
-  $list = @(); $el = Element $hwnd; if (-not $el) { return $list }
-  foreach ($type in $types) {
-    $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $type)
-    try { foreach ($e in @($el.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))) { if ($list.Count -lt 60) { try { if ($e.Current.Name) { $list += $e } } catch {} } } } catch {}
+function Item([string]$name, [string]$kind, $x, $y, $w, $h, [string]$state) { New-Object PSObject -Property @{ Name = $name; Kind = $kind; X = [int]$x; Y = [int]$y; W = [int]$w; H = [int]$h; State = $state } }
+$script:uiaSaid = $false
+function Controls($hwnd, [string]$cls) {
+  $list = New-Object System.Collections.ArrayList
+  # Dialogs of Windows and of the installer are made of real child windows: read those, they need no accessibility layer.
+  if ($cls -eq '#32770' -or $cls -like 'WindowsForms*') {
+    foreach ($k in [PWin]::Kids($hwnd)) {
+      $kind = 'Text'; if ($k.Cls -match 'button') { $kind = 'Button' }
+      [void]$list.Add((Item ($k.Title.Replace('&', '')) $kind $k.X $k.Y $k.W $k.Ht ''))
+    }
   }
-  return $list
-}
-function KindOf($e) { $e.Current.ControlType.ProgrammaticName.Replace('ControlType.', '') }
-function Press($e, [string]$what) {
+  if (@('CASCADIA_HOSTING_WINDOW_CLASS', 'ConsoleWindowClass', 'Chrome_WidgetWin_1', 'MozillaWindowClass', 'CabinetWClass') -contains $cls) { return $list.ToArray() }
+  # Other windows (the certificate question, the blue SmartScreen page) are read through UI Automation.
   try {
-    $r = $e.Current.BoundingRectangle
-    if ($r.IsEmpty -or $r.Width -lt 2) { Log ('  cannot press ' + $what + ': it has no place on the screen'); return $false }
-    $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
-    Log ('  mouse click on "' + $e.Current.Name + '" (' + $what + ') at ' + $x + ',' + $y); [PWin]::Click($x, $y); return $true
-  } catch { Log ('  cannot press ' + $what + ': ' + $_.Exception.Message); return $false }
+    $el = [System.Windows.Automation.AutomationElement]::FromHandle($hwnd)
+    foreach ($e in $el.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+      if ($list.Count -ge 80) { break }
+      try {
+        $c = $e.Current; $kind = $c.ControlType.ProgrammaticName.Replace('ControlType.', '')
+        if (-not $c.Name -or @('Button', 'Hyperlink', 'Text', 'CheckBox') -notcontains $kind -or $c.BoundingRectangle.IsEmpty) { continue }
+        $state = ''; if ($kind -eq 'CheckBox') { $tp = $null; if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) { $state = [string]$tp.Current.ToggleState } }
+        $r = $c.BoundingRectangle; [void]$list.Add((Item $c.Name $kind $r.X $r.Y $r.Width $r.Height $state))
+      } catch {}
+    }
+  } catch { if (-not $script:uiaSaid) { $script:uiaSaid = $true; Log ('  UI Automation: ' + $_.Exception.Message) } }
+  return $list.ToArray()
+}
+function Press($e, [string]$what) {
+  if ($e.W -lt 2) { Log ('  cannot press ' + $what + ': it has no place on the screen'); return $false }
+  $x = $e.X + [int]($e.W / 2); $y = $e.Y + [int]($e.H / 2)
+  Log ('  mouse click on "' + $e.Name + '" (' + $what + ') at ' + $x + ',' + $y); [PWin]::Click($x, $y); return $true
 }
 function Health { try { (Invoke-WebRequest 'http://127.0.0.1:39127/api/health' -UseBasicParsing -TimeoutSec 3).Content } catch { '' } }
 function Busy([string]$scriptName) { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='cmd.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like ('*' + $scriptName + '*') -and $_.ProcessId -ne $PID }).Count -gt 0 }
@@ -131,9 +158,11 @@ $exp = New-Object -ComObject Shell.Application
 $exp.Open($Folder); Start-Sleep -Seconds 5; Shot 'folder'
 foreach ($w in (Wins)) { if (-not $base[[string]$w.H] -and $w.Cls -eq 'CabinetWClass') { $base[[string]$w.H] = 1 } }
 Log ('double-click ' + $target)
-# The warning of Windows is shown from inside the call that opens the file, and that call does not return until it is answered:
-# open the file from a helper process (cmd's "start" opens a file the same way a double-click does).
-Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/c start "" "' + $target + '"') -WorkingDirectory $Folder -WindowStyle Hidden
+# The warning of Windows is shown from inside the call that opens the file, and that call does not return until it is
+# answered. A second PowerShell makes the call and waits there; this one watches the windows.
+$opener = Join-Path $OutDir ('person-' + $Mode + '-open.ps1')
+[IO.File]::WriteAllText($opener, "`$s = New-Object -ComObject Shell.Application`r`n`$s.ShellExecute('" + $target.Replace("'", "''") + "', '', '" + $Folder.Replace("'", "''") + "', 'open', 1)`r`nStart-Sleep -Seconds 20`r`n", (New-Object System.Text.UTF8Encoding($true)))
+Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $opener + '"') -WindowStyle Hidden
 $seen = @{}; $done = @{}; $pressedInstall = $false; $sawBusy = $false; $quiet = 0
 $deadline = (Get-Date).AddMinutes(9)
 while ((Get-Date) -lt $deadline) {
@@ -141,28 +170,27 @@ while ((Get-Date) -lt $deadline) {
   foreach ($w in (Wins)) {
     $k = [string]$w.H; if ($base[$k]) { continue }
     $proc = ProcName $w.Pid
-    $controls = @(Controls $w.H)
-    $names = @($controls | ForEach-Object { $_.Current.Name })
+    $controls = @(Controls $w.H $w.Cls)
+    $names = @($controls | ForEach-Object { $_.Name })
     $sig = $w.Title + '|' + ($names -join '|')
     if ($seen[$k] -ne $sig) {
       $seen[$k] = $sig
       Log ('WINDOW [' + $w.Title + '] class ' + $w.Cls + ' program ' + $proc + ' ' + $w.W + 'x' + $w.Ht)
-      foreach ($e in $controls) { try { Log ('   ' + (KindOf $e) + ' "' + $e.Current.Name.Replace("`r", ' ').Replace("`n", ' ') + '"') } catch {} }
+      foreach ($e in $controls) { Log ('   ' + $e.Kind + ' "' + $e.Name.Replace("`r", ' ').Replace("`n", ' ') + '" ' + $e.State) }
       Shot ('window-' + $proc)
     }
-    $byName = @{}; foreach ($e in $controls) { try { if (-not $byName[$e.Current.Name]) { $byName[$e.Current.Name] = $e } } catch {} }
+    $byName = @{}; foreach ($e in $controls) { if (-not $byName[$e.Name] -or ($byName[$e.Name].Kind -ne 'Button' -and $e.Kind -eq 'Button')) { $byName[$e.Name] = $e } }
     $text = ($names -join ' ')
     $hit = $null; $what = ''
     foreach ($n in $moreInfo) { if ($byName[$n] -and -not $done[$k + 'more']) { $hit = $byName[$n]; $what = 'more'; break } }
-    if (-not $hit) { foreach ($n in $runAnyway) { if ($byName[$n] -and (KindOf $byName[$n]) -eq 'Button' -and $done[$k + 'more'] -and -not $done[$k + 'anyway']) { $hit = $byName[$n]; $what = 'anyway'; break } } }
+    if (-not $hit) { foreach ($n in $runAnyway) { if ($byName[$n] -and $byName[$n].Kind -eq 'Button' -and $done[$k + 'more'] -and -not $done[$k + 'anyway']) { $hit = $byName[$n]; $what = 'anyway'; break } } }
     if (-not $hit -and $w.Cls -eq '#32770') { foreach ($n in $run) { if ($byName[$n] -and -not $done[$k + 'run']) { $hit = $byName[$n]; $what = 'run'; break } } }
-    if (-not $hit) { foreach ($n in $install) { if ($byName[$n] -and (KindOf $byName[$n]) -eq 'Button' -and -not $done[$k + 'install']) { $hit = $byName[$n]; $what = 'install'; break } } }
+    if (-not $hit) { foreach ($n in $install) { if ($byName[$n] -and $byName[$n].Kind -eq 'Button' -and -not $done[$k + 'install']) { $hit = $byName[$n]; $what = 'install'; break } } }
     if (-not $hit -and $w.Cls -eq '#32770') {
       $aboutCert = $false; foreach ($c in $certWords) { if ($text.ToLower().Contains($c)) { $aboutCert = $true } }
       foreach ($n in $yes) { if ($byName[$n] -and -not $done[$k + 'yes']) { if ($aboutCert) { $hit = $byName[$n]; $what = 'yes' } elseif (-not $done[$k + 'left']) { $done[$k + 'left'] = 1; Log '  a Yes/No question that is not about the certificate: left alone' }; break } }
     }
     if ($hit) {
-      if ($what -eq 'install') { foreach ($e in $controls) { try { if ((KindOf $e) -eq 'CheckBox') { $tp = $null; $on = '?'; if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) { $on = [string]$tp.Current.ToggleState }; Log ('   checkbox "' + $e.Current.Name + '" = ' + $on) } } catch {} } }
       [void][PWin]::SetForegroundWindow($w.H); Start-Sleep -Milliseconds 400
       if (Press $hit $what) { $done[$k + $what] = 1; if ($what -eq 'install') { $pressedInstall = $true }; Start-Sleep -Seconds 2; Shot ('after-' + $what) }
     }
