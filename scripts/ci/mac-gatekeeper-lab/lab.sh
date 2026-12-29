@@ -44,10 +44,10 @@ pass(){ # 名字 系统语言 地区 安装包名 藏不藏Node 桌面启动文�
   pressb CoreServicesUIAgent "Done|完成|完了|OK|好"; sleep 2
   say "$T: System Settings"
   open "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"; sleep 9; shot "$T-3-settings"
-  anyway "install.command"; sleep 2; shot "$T-4-settings-open-anyway"
+  anyway "install.command" | tail -4; lim 40 osascript "$LAB/bottom.applescript"; sleep 2; shot "$T-4-settings-open-anyway"
   local OUT LABEL; OUT="$(anyway "install.command" press)"; echo "$OUT" | tail -4; LABEL="$(echo "$OUT" | sed -n 's/^button: //p' | head -1)"; echo "label: [$LABEL]"
   sleep 5; shot "$T-5-confirm"; wins; tree CoreServicesUIAgent 40 40 8; sheet
-  if [ -n "$LABEL" ]; then pressb CoreServicesUIAgent "$LABEL"; sheet "$LABEL" | tail -1; sleep 6; shot "$T-6-password"; wins; tree SecurityAgent 20 30 8; fi
+  if [ -n "$LABEL" ]; then pressb CoreServicesUIAgent "Open Anyway|仍要打开|このまま開く"; sleep 6; shot "$T-6-password"; wins; tree SecurityAgent 20 30 8; fi
   key 53; sleep 2; key 53; sleep 2; pressb CoreServicesUIAgent "Done|完成|完了|OK|好"; shot "$T-7-cancelled"; wins
   killall "System Settings" 2>/dev/null; pgrep -x Terminal >/dev/null && { echo "Terminal is open after cancel"; killall Terminal; clean; }
   say "$T: Terminal"
@@ -63,10 +63,15 @@ pass(){ # 名字 系统语言 地区 安装包名 藏不藏Node 桌面启动文�
   (lim 120 open "$HOME/Applications/$7" >/dev/null 2>&1 &); sleep 10; shot "$T-11-pdf-app"; wins; killall Safari 2>/dev/null
   say "$T: uninstall"
   (lim 600 open "$D/uninstall.command" >/dev/null 2>&1 &); sleep 9; shot "$T-12-uninstall-double-click"; tree CoreServicesUIAgent 30 20 8; pressb CoreServicesUIAgent "Done|完成|完了|OK|好"
+  killall Terminal 2>/dev/null; sleep 3
   term "bash ~/Downloads/$Z/uninstall.command"; sleep 12; shot "$T-13-uninstall-terminal"; echo "health after uninstall: [$(health)]"; ls "$HOME/Library/LaunchAgents" 2>&1 | head -5
   killall Terminal 2>/dev/null
   if [ "$HIDE" = hide ]; then for n in /opt/homebrew/bin/node /usr/local/bin/node; do [ -e "$n.hidden" ] && sudo mv "$n.hidden" "$n"; done; fi
 }
+say "words of the system"
+U=/System/Library/CoreServices/CoreServicesUIAgent.app/Contents/Resources; ls "$U" | grep -i "loctable\|zh\|ja" | head -20
+for f in "$U"/*.loctable; do for l in zh_CN ja en; do echo "-- $(basename "$f") $l"; plutil -extract $l xml1 -o - "$f" 2>/dev/null | grep "<string>" | grep -i "Open Anyway\|仍要\|このまま\|Trash\|废纸篓\|ゴミ箱\|Not Opened\|未打开\|開いていません\|Done\|完成\|完了\|恶意\|マルウェア" | sort -u | head -30; done; done
+find /System/Library/ExtensionKit/Extensions /System/Library/PreferencePanes -ipath "*Security*" -name "*.loctable" 2>/dev/null | head -8 | while read -r f; do for l in zh_CN ja en; do echo "-- $f $l"; plutil -extract $l xml1 -o - "$f" 2>/dev/null | grep "<string>" | grep -i "Open Anyway\|仍要打开\|このまま開く\|was blocked\|已阻止\|ブロック" | sort -u | head -8; done; done
 pass zh zh-Hans-CN zh_CN OfficeToolbox-0.17.0-macOS hide "办公工具箱.command" "PDF 工具.app"
 pass ja ja-JP ja_JP OfficeToolbox-0.17.0-macOS-ja keep "オフィスツールボックス.command" "PDF ツール.app"
 exit 0
