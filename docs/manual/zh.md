@@ -44,7 +44,7 @@
 ### Windows
 
 1. 完整解压适合系统的 Windows 64 位安装包，不要在 ZIP 内直接运行。
-2. 运行 Start.cmd，选择 WPS、Microsoft Office 或两者。把安装目录放在当前用户可以写入且以后不随意移动的位置。
+2. 双击 Start.cmd。从网上下载后第一次打开，Windows 会出现“打开文件 - 安全警告”，点“运行”；如果是蓝色的“Windows 已保护你的电脑”，点“更多信息 → 仍要运行”。然后选择 WPS、Microsoft Office 或两者。把安装目录放在当前用户可以写入且以后不随意移动的位置。
 3. Office 安装会请求信任仅供本机 localhost 使用的证书。核对名称，由你本人决定；企业受管电脑由 IT 处理。
 4. 保存文档并完全退出 WPS 或 Office，再打开。WPS 中从“办公工具箱”打开侧栏。Word、Excel、PowerPoint 打开文件后过几秒，顶部会自动出现“办公工具箱”标签，点里面的“打开工具箱”；没有出现时，点“开始 → 加载项 → 办公工具箱”。
 5. 安装默认启用当前用户登录时自动启动本机服务；可在设置中关闭。
@@ -53,7 +53,7 @@
 
 ### macOS
 
-1. 解压 Mac 安装包，在访达中右键 install.command，选择打开。
+1. 解压 Mac 安装包，双击 install.command。第一次会被系统拦下。macOS 15 以上：点“完成”，再到“系统设置 → 隐私与安全性”最下面点“仍要打开”，确认后输入登录密码；macOS 14 以前：右键点它，选择“打开”。也可以打开“终端”，输入 bash 和一个空格，把 install.command 拖进窗口，按回车。
 2. 按提示选择 WPS 或 Microsoft Office。缺少 Node.js 时安装脚本会询问是否从 nodejs.org 获取。
 3. Office 的 localhost 证书信任由本人或 IT 决定；系统可能请求登录密码。
 4. 完全退出并重开宿主。Office 从“开始 → 加载项 → 办公工具箱”打开；旧版在“插入 → 加载项 → 我的加载项”里。
@@ -70,7 +70,7 @@ preset/settings.json 可提供界面和字体设置；preset/ai.json 可提供 A
 
 ### 卸载与保留数据
 
-Windows 运行 Uninstall.cmd；脚本会移除本工具箱登记、自己的证书和快捷方式，并删除 generated/ai.json 内保存的 AI 设置与 Key。卡片、普通设置等保留。Mac 运行 uninstall.command，按该脚本的提示处理保留数据。不要把卸载等同于彻底擦除个人文档；确认备份后再决定是否删除保留目录。
+Windows 运行 Uninstall.cmd；脚本会移除本工具箱登记、自己的证书和快捷方式，并删除 generated/ai.json 内保存的 AI 设置与 Key。卡片、普通设置等保留。Mac 打开“终端”，输入 bash 和一个空格，把 uninstall.command 拖进窗口，按回车，按该脚本的提示处理保留数据。不要把卸载等同于彻底擦除个人文档；确认备份后再决定是否删除保留目录。
 
 <a id="interface"></a>
 ## 3 界面导览与设置

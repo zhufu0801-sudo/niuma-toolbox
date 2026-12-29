@@ -41,7 +41,7 @@ This manual covers version 0.17.0. The Mac edition has not completed full testin
 ### Windows
 
 1. Extract the complete Windows 64-bit package. Do not run it inside a ZIP.
-2. Run Start.cmd and select WPS, Microsoft Office, or both. Keep the installation in a stable directory writable by the current user.
+2. Double-click Start.cmd. After a download, Windows shows "Open File - Security Warning" the first time: choose Run. If you see the blue "Windows protected your PC", choose More info, then Run anyway. Then select WPS, Microsoft Office, or both. Keep the installation in a stable directory writable by the current user.
 3. Office asks you to trust a certificate used only for localhost. Check its name and decide yourself; ask IT on managed devices.
 4. Save documents, fully exit WPS or Office, and reopen it. In WPS, open Office Toolbox from the ribbon. In Word, Excel and PowerPoint, the toolbox tab appears by itself a few seconds after you open a file; if it does not, use Home, Add-ins, Office Toolbox.
 5. Installation enables per-user login startup by default. You can disable it in Settings.
@@ -50,7 +50,7 @@ To upgrade, extract the new version into a new folder and double-click Start.cmd
 
 ### macOS
 
-1. Extract the Mac package. Right-click install.command in Finder and open it.
+1. Extract the Mac package and double-click install.command. macOS stops it the first time. On macOS 15 or later, choose Done, open System Settings, Privacy & Security, scroll to the bottom, choose Open Anyway, confirm, and enter your login password. On macOS 14 or earlier, right-click the file and choose Open. You can also open Terminal, type bash and a space, drag install.command into the window, and press Return.
 2. Select WPS or Microsoft Office. If Node.js is missing, the installer asks whether to obtain it from nodejs.org.
 3. You or IT decide whether to trust the Office localhost certificate. macOS may ask for your login password.
 4. Fully quit and reopen the host. In Office, open it from Home, Add-ins; older versions list it under Insert, Add-ins, My Add-ins.
@@ -67,7 +67,7 @@ preset/settings.json supplies initial UI and font settings; preset/ai.json suppl
 
 ### Removal and retained data
 
-On Windows, run Uninstall.cmd. It removes the toolbox registrations, its own certificates and shortcuts, and generated/ai.json containing saved AI settings and the Key. Cards and ordinary settings remain. On Mac, follow uninstall.command. Uninstalling does not erase personal documents; verify backups before deleting retained folders.
+On Windows, run Uninstall.cmd. It removes the toolbox registrations, its own certificates and shortcuts, and generated/ai.json containing saved AI settings and the Key. Cards and ordinary settings remain. On Mac, open Terminal, type bash and a space, drag uninstall.command into the window, press Return, and follow its messages. Uninstalling does not erase personal documents; verify backups before deleting retained folders.
 
 <a id="interface"></a>
 ## 3 Interface and settings

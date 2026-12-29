@@ -1,5 +1,3 @@
-**牛马之友 · 办公工具箱（Niuma Toolbox）**
-
 WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、表格体检、数据脱敏、PDF 合并与整理、日本邮编和日本年号。
 
 <p align="center">
@@ -24,17 +22,15 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
   <img alt="中文 / 日本語" src="https://img.shields.io/badge/UI-%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E-orange">
 </p>
 
-## 宣传视频与说明书
+## 下载
 
-![中文宣传视频封面](docs/promo/cover-zh.jpg)
+| 你的电脑 | 点这里下载 | 装法 |
+|---|---|---|
+| Windows 10 / 11（64 位） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) | 解压，双击 `Start.cmd`，选 WPS 或 Office |
+| Mac（测试版） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) | 解压，双击 `install.command` |
 
-[中文宣传视频（下载 MP4）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4)
-
-[使用说明书 PDF](docs/guide-zh.pdf) · [详细功能参考 PDF](docs/manual-zh.pdf) · [宣传文案](docs/promo/宣传视频文案-20261126.md)
-
-视频是 0.16.0 时录的，按钮位置和现在大致相同。
-
----
+第一次打开时系统会提醒一次，怎么点见[安装](#安装)。装好后完全退出 WPS / Office 再打开，顶部就有“办公工具箱”。
+[下载页](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0)里的 Source code 是源代码，不用下。
 
 ## 这是什么
 
@@ -79,6 +75,16 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 
 完整清单见 [功能说明](docs/功能说明.md)。
 
+## 宣传视频与说明书
+
+![中文宣传视频封面](docs/promo/cover-zh.jpg)
+
+[中文宣传视频（下载 MP4）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4)
+
+[使用说明书 PDF](docs/guide-zh.pdf) · [详细功能参考 PDF](docs/manual-zh.pdf) · [宣传文案](docs/promo/宣传视频文案-20261126.md)
+
+视频是 0.16.0 时录的，按钮位置和现在大致相同。
+
 ## 数据脱敏与新增工具
 
 - **MCP 自动脱敏**：agent 通过工具箱读取文档时，默认把已识别的个人信息和词表名称换成代号，写回时恢复原文。对应表只留在会话内存中；不能拦截 agent 直接读取其他文件。
@@ -98,8 +104,19 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
    - Windows：`OfficeToolbox-版本号-Windows-x64.zip`（日文界面选 `-ja`）
    - macOS：`OfficeToolbox-版本号-macOS.zip`（测试版）
 2. **Windows**：解压后双击 `Start.cmd`，选择装到 WPS、Microsoft Office，或者两个都装。
-   **macOS**：在“访达”里右键点 `install.command` → “打开”。
+   **macOS**：双击 `install.command`，第一次会被系统拦下，按下面的方法放行。
 3. 完全退出 WPS / Office 再重新打开，顶部会出现“办公工具箱”标签。Microsoft Office（Windows）里，打开文件后过几秒会自动出现；没有出现时，点“开始”→“加载项”→“办公工具箱”。
+
+**第一次打开时的安全提示**
+
+安装包还没有做代码签名，从网上下载后第一次打开，系统会提醒一次。请只从本仓库的 Releases 下载，可以用同一页的 `SHA256SUMS.txt` 核对。
+
+- **Windows**：出现“打开文件 - 安全警告”（发布者未知）时点“运行”。如果是蓝色的“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。
+- **macOS 15 以上**：提示“未打开”时点“完成”，不要点“移到废纸篓”。然后打开“系统设置”→“隐私与安全性”，拉到最下面，在 `install.command` 旁边点“仍要打开”，再确认一次并输入登录密码。
+- **macOS 14 以前**：右键点 `install.command` →“打开”。
+- **不想进系统设置**：打开“终端”，输入 `bash` 和一个空格，把 `install.command` 拖进窗口，按回车。
+
+公司电脑不让打开时，请找管理员，不要关掉安全功能。
 
 **Mac 和 Windows 的差别**：工具、PDF、流程、做 PPT 都一样。Mac 的 Office 里那一栏不会自动出现，每次点“开始”→“加载项”→“办公工具箱”；右键菜单在“快速操作”里；不能在 WPS 里把 Office 文件转成 PDF 再合并。
 
@@ -110,7 +127,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 
 **说明**
 - 安装 Office 版时，要信任一个只给本机（localhost）用的证书，安装程序会提示。
-- 卸载：运行 `Uninstall.cmd`（Mac 上是 `uninstall.command`）。文档和备份保留；Windows 卸载会删除保存的 AI 设置与 API Key，普通设置和卡片保留。Mac 的保留规则见说明书。
+- 卸载：双击 `Uninstall.cmd`。Mac 上打开“终端”，输入 `bash` 和一个空格，把 `uninstall.command` 拖进窗口，按回车。文档和备份保留；Windows 卸载会删除保存的 AI 设置与 API Key，普通设置和卡片保留。Mac 的保留规则见说明书。
 
 ## 隐私
 

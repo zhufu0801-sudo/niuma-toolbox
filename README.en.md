@@ -1,5 +1,3 @@
-**Niuma Toolbox (牛马之友 · 办公工具箱)**
-
 Free open-source toolbox for WPS / Microsoft Office: document formatting, blank-page removal, spreadsheet checks, data masking, PDF tools and Japanese office tools.
 
 <p align="center">
@@ -23,17 +21,17 @@ Free open-source toolbox for WPS / Microsoft Office: document formatting, blank-
   <img alt="Windows" src="https://img.shields.io/badge/Windows-%E2%9C%93-0078d4"> <img alt="macOS beta" src="https://img.shields.io/badge/macOS-beta-888">
 </p>
 
-## Videos and manuals
+## Download
 
-![Niuma Toolbox promotional video](docs/promo/cover-zh.jpg)
+The interface is in Chinese or Japanese; choose the package for the language you want.
 
-[Chinese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4) · [Japanese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4)
+| Your computer | Download | How to install |
+|---|---|---|
+| Windows 10 / 11 (64-bit) | [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) | Unzip, double-click `Start.cmd`, choose WPS or Office |
+| Mac (beta) | [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) | Unzip, double-click `install.command` |
 
-[English reference manual PDF](docs/manual-en.pdf)
-
-The videos were recorded with 0.16.0; the buttons are in roughly the same places today.
-
----
+The system warns once the first time; see [Install](#install) for what to press. Then quit WPS / Office completely and open it again to see the new tab.
+On the [release page](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0), the "Source code" files are for developers and are not needed.
 
 ## What is it?
 
@@ -73,6 +71,16 @@ What was tested and what was not is listed in the [acceptance record](docs/验�
 | **Cross-document** | Paste bar, content cards, linked modules that update across files |
 | **AI (optional)** | Chat, summarize, continue, rewrite, Chinese ⇄ Japanese translation and business keigo, formula writing |
 
+## Videos and manuals
+
+![Niuma Toolbox promotional video](docs/promo/cover-zh.jpg)
+
+[Chinese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-zh-v2.mp4) · [Japanese promo video (download MP4)](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4)
+
+[English reference manual PDF](docs/manual-en.pdf)
+
+The videos were recorded with 0.16.0; the buttons are in roughly the same places today.
+
 ## Masking and additional tools
 
 - **Automatic MCP masking**: enabled by default when an agent reads through the toolbox. Recognized personal data and word-list names become codes; writes restore their original values. Maps stay in session memory. This cannot intercept an agent reading files through other routes.
@@ -92,8 +100,19 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
    - Windows: `OfficeToolbox-<version>-Windows-x64.zip`
    - macOS (beta): `OfficeToolbox-<version>-macOS.zip`
 2. **Windows**: unzip and double-click `Start.cmd`, then choose WPS, Microsoft Office, or both.
-   **macOS**: in Finder, right-click `install.command` and choose **Open**.
+   **macOS**: double-click `install.command`. macOS stops it the first time; allow it as described below.
 3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱.
+
+**Security message the first time**
+
+The packages are not code-signed yet, so the system warns once after a download. Download only from the Releases page of this repository; `SHA256SUMS.txt` on the same page lets you check the file.
+
+- **Windows**: at "Open File - Security Warning" (unknown publisher), choose **Run**. If you see the blue "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **macOS 15 or later**: at "Not Opened", choose **Done**, not **Move to Trash**. Open System Settings > Privacy & Security, scroll to the bottom, click **Open Anyway** next to `install.command`, confirm once more and enter your login password.
+- **macOS 14 or earlier**: right-click `install.command` and choose **Open**.
+- **Without System Settings**: open Terminal, type `bash` and a space, drag `install.command` into the window, and press Return.
+
+If a company computer refuses, ask your administrator. Do not turn security features off.
 
 **Mac and Windows differences**: the tools, PDF, workflows, and slide maker are the same. In Office for Mac the tab does not appear by itself, so open it each time from Home > Add-ins; the context menu is under Quick Actions; converting Office files to PDF inside WPS before merging is not available.
 
@@ -103,7 +122,7 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
 
 **Notes**
 - The Office add-in needs a certificate that is trusted only for localhost. The installer explains this step.
-- To uninstall, run `Uninstall.cmd` (or `uninstall.command` on Mac). Documents and backups remain. Windows removes saved AI settings and API keys while retaining ordinary settings and cards; see the manual for Mac retention details.
+- To uninstall, double-click `Uninstall.cmd`. On Mac, open Terminal, type `bash` and a space, drag `uninstall.command` into the window, and press Return. Documents and backups remain. Windows removes saved AI settings and API keys while retaining ordinary settings and cards; see the manual for Mac retention details.
 
 ## Privacy
 

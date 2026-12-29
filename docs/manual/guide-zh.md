@@ -32,7 +32,7 @@
 ### 首次安装
 
 1. 完整解压 Windows 64 位 ZIP 到固定目录，例如 D:\办公工具箱\0.17.0。不要在压缩包内直接运行，也不要安装后随意移动目录。
-2. 双击 Start.cmd，选择 WPS、Microsoft Office 或两者。普通使用不需要填写 AI Key。
+2. 双击 Start.cmd。从网上下载后第一次打开，Windows 会出现“打开文件 - 安全警告”，点“运行”；如果是蓝色的“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。然后选择 WPS、Microsoft Office 或两者。普通使用不需要填写 AI Key。
 3. 装到 Microsoft Office 时，Windows 会问是否信任“OfficeToolbox localhost”证书。它只给本机的工具箱用，由你自己决定是否信任；企业电脑请按单位的规定处理。
 4. 保存文档，完全退出 WPS、Word、Excel、PowerPoint 再打开，顶部会出现“办公工具箱”标签。Microsoft Office 打开后要过几秒才出现，这时程序仍停在“开始”那一栏，点“办公工具箱”就能用。
 5. 想把文件放到别的盘，就打开“设置”，改“生成文件的文件夹”和“备份文件夹”，再保存。不改时放在“文档”文件夹里。
