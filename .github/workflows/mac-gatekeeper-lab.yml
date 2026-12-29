@@ -1,0 +1,19 @@
+# 试验用（不合并）：照普通人的做法装 Mac 版（下载的 zip 带隔离标记、双击 install.command），看系统拦在哪、怎么放行，每一步截图。
+name: Mac install lab
+on:
+  push:
+    branches: [claude/mac-gatekeeper-lab]
+permissions:
+  contents: read
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lab
+        run: bash scripts/ci/mac-gatekeeper-lab/lab.sh
