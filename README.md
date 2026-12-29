@@ -105,7 +105,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
    - macOS：`OfficeToolbox-版本号-macOS.zip`（测试版）
 2. **Windows**：解压后双击 `Start.cmd`，选择装到 WPS、Microsoft Office，或者两个都装。
    **macOS**：双击 `install.command`，第一次会被系统拦下，按下面的方法放行。
-3. 完全退出 WPS / Office 再重新打开，顶部会出现“办公工具箱”标签。Microsoft Office（Windows）里，打开文件后过几秒会自动出现；没有出现时，点“开始”→“加载项”→“办公工具箱”。
+3. 完全退出 WPS / Office 再重新打开，顶部会出现“办公工具箱”标签。Microsoft Office（Windows）里，打开文件后过几秒会自动出现；没有出现时，点“开始”→“加载项”→“办公工具箱”。WPS 第一次打开文字、表格、演示时，可能各问一次是否信任加载项 WpsCoachWriter、WpsCoachSheets、WpsCoachSlides（地址是 127.0.0.1，就是这台电脑）：这是办公工具箱，点“确定”以后不再问。
 
 **第一次打开时的安全提示**
 

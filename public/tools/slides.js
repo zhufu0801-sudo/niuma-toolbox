@@ -150,7 +150,7 @@
     var done=0;list.forEach(function(x){var sh=x.sh,tr=sh.TextFrame.TextRange;try{sh.Left=ref.l;sh.Top=ref.t;sh.Width=ref.w;sh.Height=ref.h;if(ref.name){tr.Font.Name=ref.name;try{tr.Font.NameFarEast=ref.name;}catch(ignore){}}tr.Font.Size=ref.size;tr.Font.Bold=ref.bold;tr.Font.Color.RGB=ref.color;tr.ParagraphFormat.Alignment=ref.align;done++;}catch(ignore){}});
     return '已统一 '+done+' 页的标题（位置、字号、字体、颜色、对齐），以第 '+list[0].i+' 页为准。';}
   function slideNumbers(c){var d=c.a.ActivePresentation,n=d.Slides.Count,skip=!/^(否|不|不要|no|n|いいえ|表示)$/i.test(String(c.options&&c.options.skipFirst||'').trim());if(!n)throw Error('演示里还没有页面。');
-    if(!L.ask('将给'+(skip?'除封面外的 '+(n-1):'全部 '+n)+' 页加上页码（右下角，调整页面顺序后会自动更新）。是否执行？'))return '已取消。';
+    if(!L.ask('将给'+(skip?'除封面外的 '+(n-1):'全部 '+n)+' 页加上页码（右下角，调整页面顺序后会自动更新）。是否执行？'+KEEP))return '已取消。';
     var on=0,boxes=0;for(var i=1;i<=n;i++){var s=d.Slides.Item(i),want=!(skip&&i===1);try{s.HeadersFooters.SlideNumber.Visible=want;if(want)on++;continue;}catch(ignore){}
       if(!want)continue;try{var w=d.PageSetup.SlideWidth,h=d.PageSetup.SlideHeight,box=s.Shapes.AddTextbox(1,w-90,h-40,70,26);box.Name='办公工具箱页码';var tr=box.TextFrame.TextRange;tr.Text=String(i);tr.Font.Size=12;tr.Font.Color.RGB=8421504;tr.ParagraphFormat.Alignment=3;boxes++;}catch(ignore){}}
     return on?'已给 '+on+' 页打开页码'+(skip?'，封面不显示':'')+'。页码位置和样式跟着母版，可以在“视图 → 幻灯片母版”里调整。':'这个版本不支持自动页码，已在 '+boxes+' 页右下角加了页码文本框（调整页面顺序后需要重新加）。';}

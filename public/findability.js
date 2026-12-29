@@ -32,9 +32,11 @@
  function dict(s){return (root.OfficeI18nJa||{})[s]||s||'';}
  function keywords(x){var id=x.run||x.id,a=aliases[id];if(a)return {zh:a[0],ja:a[1]};var l=x.label||id,d=x.desc||x.steps||l,j=dict(l),jd=dict(d);return {zh:[l,d===l?'我想'+l:d,l+'怎么用'],ja:[j,jd===j?j+'したい':jd,j+'の使い方']};}
  function normal(s){return String(s||'').toLowerCase().replace(/[\s、，。！？!?·↔\/\\_-]+/g,'');}
- function score(x,q){var k=keywords(x),n=normal(q);if(!n)return 0;var label=[x.label,dict(x.label)].map(normal);if(label.includes(n))return 300;var words=k.zh.concat(k.ja).map(normal);if(words.includes(n))return 290;if(words.some(w=>w&&w.includes(n)))return 230;
+ function score(x,q){var k=keywords(x),n=normal(q);if(!n)return 0;var label=[x.label,dict(x.label)].map(normal);if(label.includes(n))return 300;
+  // 方法卡代替了同一个工具时，用工具自己的名字也要搜得到（“表格美化”“去水印”）。
+  var own=x.runLabel?[x.runLabel,dict(x.runLabel)]:[],ownText=own.map(normal);if(ownText.includes(n))return 295;if(ownText.some(w=>w.includes(n)))return 235;var words=k.zh.concat(k.ja).map(normal);if(words.includes(n))return 290;if(words.some(w=>w&&w.includes(n)))return 230;
   var short=n.replace(/怎么样|怎么|帮我|一下|我想|我要|请问|能不能|的|了|どうやって|したい|たい|ください|を|に|の/g,'');if(short.length>1&&words.some(w=>w.includes(short)))return 210;
-  var hay=normal([x.label,x.desc,x.steps,x.keywords,dict(x.label),dict(x.desc)].concat(words).join(' '));var hit=0,count=0;for(var i=0;i<short.length-1;i++){count++;if(hay.includes(short.slice(i,i+2)))hit++;}return count&&hit/count>=.5?Math.round(100*hit/count):0;
+  var hay=normal([x.label,x.desc,x.steps,x.keywords,dict(x.label),dict(x.desc)].concat(own,words).join(' '));var hit=0,count=0;for(var i=0;i<short.length-1;i++){count++;if(hay.includes(short.slice(i,i+2)))hit++;}return count&&hit/count>=.5?Math.round(100*hit/count):0;
  }
  function search(items,q,n){return items.map(x=>({x:x,s:score(x,q)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s).slice(0,n||items.length).map(o=>o.x);}
  function location(x){var id=x.run||x.id,map=root.ToolLocations||{};if(id==='jumpPdfTools'||id==='jumpWorkflows')return 'PDF 与流程';return map[id]||'找功能';}

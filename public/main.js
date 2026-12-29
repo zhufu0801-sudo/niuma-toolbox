@@ -9,7 +9,7 @@
   // WPS 功能区主页面里 window.alert 是只读的，翻译不能靠改写它，提示统一走 say()。
   function say(message){var i=window.OfficeI18n;return i&&typeof i.alert==='function'?i.alert(message):alert(message);}
   // 成功提示：WPS 的 alert 只有黄色警告图标（2026-11-20 客户体验 P3），改用带绿色对勾的小窗口；打不开时再用 alert。
-  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var lines=text.split('\n').length,h=Math.min(460,170+lines*22);a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
+  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');if(/^已取消/.test(text))return;try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var lines=text.split('\n').length,h=Math.min(460,170+lines*22);a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
   function t(text){return window.OfficeI18n?OfficeI18n.t(text):text;}
   // TaskPane has no writable title API. Recreate only on an actual language change.
   if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(function(){if(!pane)return;try{var visible=pane.Visible;pane.Delete();pane=null;if(visible)create(currentView);}catch(ignore){pane=null;}});
@@ -61,7 +61,8 @@
   }
   window.OpenQuickNavigator=function(id){try{OfficeTools.app().PluginStorage.setItem('officeTools.quickRequest.'+OfficeTools.host(),JSON.stringify({id:id,at:Date.now()}));open('quick').catch(function(e){say(e.message);});}catch(e){say(e.message);}};
   // “文档整理”的结果里有处理了多少处、哪些需要手动检查，弹出来而不只是写在状态栏。
-  function docfix(id){try{return OfficeTools.list(OfficeTools.host()).some(function(x){return x.id===id&&(x.group==='docfix'||x.group==='sheetplus'||x.group==='print');});}catch(ignore){return false;}}
+  // WPS 演示没有状态栏可写，做完要弹出来说一声（2026-12-29 真机：加页码做完了，但什么提示都没有）。
+  function docfix(id){try{var h=OfficeTools.host();return OfficeTools.list(h).some(function(x){return x.id===id&&(x.group==='docfix'||x.group==='sheetplus'||x.group==='print'||h==='wpp'&&(x.group==='slide'||x.group==='slideout'));});}catch(ignore){return false;}}
   // 需要填写内容的工具（前后缀、改名、分隔符）：打开侧栏技巧导航里的这一项，填好后在侧栏执行。
   // 第二批新功能里先要选一下怎么做的（检查方式、编号样式、导出方式等），点功能区按钮时先打开侧栏里的这一项。
   var FORM_FIRST={postalFill:1,jaStyle:1,proofCheck:1,captionNumbers:1,fixListNumbering:1,wanUnit:1,idCheck:1,mergeWorkbooks:1,codesBatch:1,slidesToImages:1,handoutPdf:1};
