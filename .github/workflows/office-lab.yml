@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第十九轮：下载页上的安装包，照普通人的做法装（带“来自网络”标记、资源管理器解压、双击 Start.cmd、回答证书提示），再打开三个程序，最后双击 Uninstall.cmd。
+          # 第二十轮（第十九轮卡在 Windows 的“打开文件 - 安全警告”上，这轮改成能回答它）：下载页上的安装包，照普通人的做法装（带“来自网络”标记、资源管理器解压、双击 Start.cmd、回答证书提示），再打开三个程序，最后双击 Uninstall.cmd。
           - name: 下载页的日文包
             office: ja-jp
             edition: 64
@@ -108,8 +108,8 @@ jobs:
           $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
           $cmd = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "C:\lab\labfiles\install-as-person.ps1" -OutDir C:\lab\out -Zip "' + "$dl\$name.zip" + '" -Folder "' + "$dl\$name" + '" -Mode install'
           [IO.File]::WriteAllText('C:\lab\person-install-command.txt', $cmd)
-          Start-LabTask 'ToolboxPersonInstall' ("& 'C:\lab\labfiles\run-medium.ps1' -CommandFile 'C:\lab\person-install-command.txt' -WorkDir 'C:\lab' -WaitMinutes 55 *> 'C:\lab\out\person-install-task.txt'")
-          'the person-style install finished: ' + (Wait-LabFile 'C:\lab\out\person-install-done.txt' 56)
+          Start-LabTask 'ToolboxPersonInstall' ("& 'C:\lab\labfiles\run-medium.ps1' -CommandFile 'C:\lab\person-install-command.txt' -WorkDir 'C:\lab' -WaitMinutes 24 *> 'C:\lab\out\person-install-task.txt'")
+          'the person-style install finished: ' + (Wait-LabFile 'C:\lab\out\person-install-done.txt' 25)
           if (Test-Path C:\lab\out\person-install-task.txt) { Get-Content C:\lab\out\person-install-task.txt }
           if (Test-Path C:\lab\out\person-install-log.txt) { Get-Content C:\lab\out\person-install-log.txt -Encoding utf8 }
           $pkg = "$dl\$name"; $app = "$pkg\app"; $gen = "$app\generated"

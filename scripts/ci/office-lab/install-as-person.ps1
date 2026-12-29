@@ -131,7 +131,9 @@ $exp = New-Object -ComObject Shell.Application
 $exp.Open($Folder); Start-Sleep -Seconds 5; Shot 'folder'
 foreach ($w in (Wins)) { if (-not $base[[string]$w.H] -and $w.Cls -eq 'CabinetWClass') { $base[[string]$w.H] = 1 } }
 Log ('double-click ' + $target)
-$exp.ShellExecute($target, '', $Folder, 'open', 1)
+# The warning of Windows is shown from inside the call that opens the file, and that call does not return until it is answered:
+# open the file from a helper process (cmd's "start" opens a file the same way a double-click does).
+Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\cmd.exe') -ArgumentList ('/c start "" "' + $target + '"') -WorkingDirectory $Folder -WindowStyle Hidden
 $seen = @{}; $done = @{}; $pressedInstall = $false; $sawBusy = $false; $quiet = 0
 $deadline = (Get-Date).AddMinutes(9)
 while ((Get-Date) -lt $deadline) {
