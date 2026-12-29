@@ -33,3 +33,12 @@ test('删除空白页的新提示（现在页数 / 状态栏可能没刷新）�
   const r=t('已删除 2 处空段落或分页符，并缩小了文末空段落。原来共 3 页，空白的是第 2、3 页。WPS 底部状态栏的页数有时不会马上更新，可以滚动到文末确认。');
   assert.match(r,/^空の段落または改ページを 2 個削除しました。文末の空の段落も最小にしました。削除前は全 3 ページで、空白は .+ページ目でした。WPS 下部のステータスバー.+文末までスクロールして確認してください。$/);assert.doesNotMatch(r,/[页状态栏确认]/);
 });
+
+test('日文提示里提到的按钮，和按钮上写的是同一个名字',()=>{
+  const w={};w.window=w;for(const f of ['i18n-ja.js','i18n-ja-extra.js'])vm.runInNewContext(fs.readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),w);
+  const J=w.OfficeI18nJa,bad=[];
+  // 这三句引号里的不是按钮：Office 那一栏的名字、Word 自己的分节符、名单里的文件名一列。
+  const fine=new Set(['办公工具箱','下一页','生成文件']);
+  for(const [zh,ja] of Object.entries(J)){if(typeof ja!=='string')continue;for(const m of zh.matchAll(/“([^”]{2,14})”/g)){const name=J[m[1]];if(typeof name==='string'&&!fine.has(m[1])&&!ja.includes(name))bad.push(m[1]+' → '+name+'：'+ja.slice(0,60));}}
+  assert.deepEqual(bad,[]);
+});

@@ -195,7 +195,7 @@ test('GitHub 自动测试：三个系统跑测试，Mac 上装一次、检查、
   const root=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
   // 工作流文件的“原件”放在 scripts/ci/workflows（远程工具不能写 .github）；上 GitHub 时复制到 .github/workflows，两边要一样。
   for(const f of ['test.yml','release-mac.yml']){const gh=new URL('../.github/workflows/'+f,import.meta.url);if(fs.existsSync(gh))assert.equal(fs.readFileSync(gh,'utf8'),root('scripts/ci/workflows/'+f),'.github/workflows/'+f+' 和 scripts/ci/workflows 里的不一样');}
-  const wf=root('scripts/ci/workflows/test.yml');assert.match(wf,/windows-latest, macos-latest, ubuntu-latest/);assert.match(wf,/scripts\/ci\/secret-check\.mjs/);assert.match(wf,/bash scripts\/ci\/mac-install\.sh/);assert.match(wf,/mac-check\.mjs uninstall/);
+  const wf=root('scripts/ci/workflows/test.yml');assert.match(wf,/windows-latest, macos-15, ubuntu-latest/);assert.match(wf,/scripts\/ci\/secret-check\.mjs/);assert.match(wf,/bash scripts\/ci\/mac-install\.sh/);assert.match(wf,/mac-check\.mjs uninstall/);
   // 打 Mac 包和打完装一遍是同一个脚本：发布的包就是装过、检查过的那一个，中文、日文都装。
   const mac=root('scripts/ci/workflows/release-mac.yml');for(const line of [/run: bash scripts\/ci\/mac-install\.sh\r?\n/,/bash scripts\/ci\/mac-install\.sh ja\r?\n/,/mac-check\.mjs uninstall ja\r?\n/])assert.match(mac,line);
   assert.match(root('scripts/ci/mac-install.sh'),/build-release\.mjs --base \. .*--out release --only mac/);

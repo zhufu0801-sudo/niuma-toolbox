@@ -4,7 +4,7 @@
 (function(root){'use strict';
 var V=root.VbaLint,box=null,modules=[],results=[],busy=false;
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){var s=ja()?jp:zh,I=root.OfficeI18n;return I&&I.keys?I.keys(s):s;}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function $(id){return document.getElementById(id);}
 function say(m,bad){var s=$('vbStatus');if(!s)return;s.textContent=m||'';s.className='mk-status'+(bad?' bad':'');}

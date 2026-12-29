@@ -1,5 +1,3 @@
-**オフィスツールボックス（Niuma Toolbox）**
-
 WPS / Microsoft Office 向けの無料オープンソースツール：ビジネス文書の書式、空白ページの削除、表の診断、データのマスキング、PDF の結合と整理、です・ます変換、郵便番号、和暦。
 
 <p align="center">
@@ -23,17 +21,15 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
   <img alt="Windows" src="https://img.shields.io/badge/Windows-%E2%9C%93-0078d4"> <img alt="macOS beta" src="https://img.shields.io/badge/macOS-beta-888">
 </p>
 
-## 紹介動画・操作ガイド
+## ダウンロード
 
-![日本語の紹介動画](docs/promo/cover-ja.jpg)
+| お使いのパソコン | ダウンロード | 入れ方 |
+|---|---|---|
+| Windows 10 / 11（64 ビット） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) | 展開して `Start.cmd` をダブルクリックし、WPS か Office を選びます |
+| Mac（ベータ） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) | 展開して `install.command` をダブルクリックします |
 
-[日本語の紹介動画（MP4 ダウンロード）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4)
-
-[操作ガイド PDF](docs/guide-ja.pdf) · [機能リファレンス PDF](docs/manual-ja.pdf)
-
-動画は 0.16.0 のときに撮影したものです。ボタンの位置は現在とほぼ同じです。
-
----
+初回はシステムの確認が一度出ます。押すボタンは[インストール](#インストール)をご覧ください。入れたあと WPS / Office を完全に終了して開き直すと、上部にタブが表示されます。
+[ダウンロードページ](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0)の Source code はソースコードなので、ダウンロードする必要はありません。
 
 ## どんなツール？
 
@@ -46,7 +42,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 - **日本語と中国語**：画面は日本語と中国語を切り替えられます。ビジネス文書、和暦、押印欄、縦書き、はがき宛名などにも対応しています。
 - **AI は任意**：AI で文章作成や翻訳をしたいときは、ご自分の API を設定してください。設定しなくてもほかの機能はすべて使えます。
 
-> 現在は公開ベータ版（0.17.0）です。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版は Windows の Microsoft 365 で機能を一つずつ確認しました。Mac 版はテスト中です。大事なファイルは先にバックアップを取ってからお使いください。
+> 現在は公開ベータ版（0.17.0）です。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版は Windows の Microsoft 365 で機能を一つずつ確認しました。Mac 版は、インストール、PDF、右クリックメニュー、画像からの文字の読み取り、アンインストールまで確認済みで、WPS・Office の中のボタンはまだ Mac で確認していません。大事なファイルは先にバックアップを取ってからお使いください。
 
 ## 0.17.0 の変更点
 
@@ -76,6 +72,16 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 | **文書間の連携** | 貼り付けバー、コンテンツカード、連動モジュール（元の内容を変えると、ほかのファイルもワンクリックで更新） |
 | **AI（任意）** | AI チャット、要約、続きを書く、書き換え、日中翻訳とビジネス敬語、数式の作成 |
 
+## 紹介動画・操作ガイド
+
+![日本語の紹介動画](docs/promo/cover-ja.jpg)
+
+[日本語の紹介動画（MP4 ダウンロード）](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.16.0/niuma-toolbox-promo-ja-v2.mp4)
+
+[操作ガイド PDF](docs/guide-ja.pdf) · [機能リファレンス PDF](docs/manual-ja.pdf)
+
+動画は 0.16.0 のときに撮影したものです。ボタンの位置は現在とほぼ同じです。
+
 ## マスキングと追加ツール
 
 - **MCP の自動マスキング**：agent がツールボックス経由で読むと、検出した個人情報や単語リストの名称を記号に置き換え、書き戻すと原文に戻します。初期状態はオンで、対応表はセッションのメモリ内だけに保持します。agent による別のファイル読み取りは制御できません。
@@ -95,8 +101,21 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
    - Windows：[`OfficeToolbox-0.17.0-Windows-x64-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip)
    - macOS（ベータ）：[`OfficeToolbox-0.17.0-macOS-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip)
 2. **Windows**：展開して `Start.cmd` をダブルクリックし、WPS・Microsoft Office・両方のどれに入れるかを選びます。
-   **macOS**：Finder で `install.command` を右クリック →「開く」。
+   **macOS**：`install.command` をダブルクリックします。初回は macOS に止められるので、下の手順で許可します。
 3. WPS / Office をいったん完全に終了して開き直すと、上部に「オフィスツールボックス」タブが表示されます。Microsoft Office（Windows）では、ファイルを開いて数秒たつと「ツールボックス」タブが自動で表示されます。表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。
+
+**はじめて開くときの警告**
+
+パッケージにはまだコード署名がないため、ダウンロード後の初回だけシステムが確認します。必ずこのリポジトリの Releases からダウンロードしてください。同じページの `SHA256SUMS.txt` でファイルを確かめられます。
+
+- **Windows**：拡張子を表示しない設定では、ファイル名は `Start` とだけ表示されます。「開いているファイル - セキュリティの警告」（発行元が不明）が出たら「実行」を押します。青い「Windows によって PC が保護されました」が出たら「詳細情報」→「実行」を押します。
+- **macOS 15 以降**：「開いていません」と出たら「完了」を押します（「ゴミ箱に入れる」は押しません）。「システム設定」→「プライバシーとセキュリティ」を一番下まで進み、`install.command` の横の「このまま開く」を押し、もう一度確認してログインパスワードを入力します。
+- **macOS 14 以前**：`install.command` を右クリック →「開く」。
+- **システム設定を使わない方法**：「ターミナル」を開き、`bash` と半角スペースを入力して `install.command` をウインドウにドラッグし、return キーを押します。
+
+会社のパソコンで開けないときは管理者に相談してください。セキュリティ機能は無効にしないでください。
+
+**Mac 版と Windows 版の違い**：ツール、PDF、フロー、PPT 作成は同じです。Mac の Office ではタブが自動で表示されないため、毎回「ホーム」→「アドイン」→「オフィスツールボックス」から開きます。右クリックメニューは「クイックアクション」の中にあります。WPS の中で Office ファイルを PDF にして結合する機能は使えません。
 
 **動作環境**
 - WPS Office、または Microsoft 365 / Office 2021 以降の Word・Excel・PowerPoint。
@@ -104,7 +123,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 
 **補足**
 - Office 版を入れるときは、このパソコン（localhost）専用の証明書を信頼する必要があります。インストール時に案内が出ます。
-- アンインストール：`Uninstall.cmd`（Mac では `uninstall.command`）を実行します。文書とバックアップは残ります。Windows では保存した AI 設定と API Key を削除し、通常の設定とカードは残します。Mac の詳細はガイドをご覧ください。
+- アンインストール：`Uninstall.cmd` をダブルクリックします。Mac では「ターミナル」を開き、`bash` と半角スペースを入力して `uninstall.command` をウインドウにドラッグし、return キーを押します。文書とバックアップは残ります。Windows では保存した AI 設定と API Key を削除し、通常の設定とカードは残します。Mac の詳細はガイドをご覧ください。
 
 ## プライバシー
 
