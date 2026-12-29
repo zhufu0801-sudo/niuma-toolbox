@@ -52,10 +52,17 @@
   async function pageWidth(context){try{var s=context.document.sections.getFirst();var ps=s.pageSetup;ps.load('pageWidth,leftMargin,rightMargin');await context.sync();var w=ps.pageWidth-ps.leftMargin-ps.rightMargin;if(w>0)return {w:w,exact:true};}catch(e){}return {w:425,exact:false};}
   function resize(p,w){var h=p.height*w/p.width;try{p.lockAspectRatio=true;}catch(e){}p.width=w;p.height=h;}
   function styleTool(style,label){return function(api){return api.Word.run(async function(context){var ps=context.document.getSelection().paragraphs;ps.load('items');await context.sync();need(ps.items.length,'请先在正文里选中要处理的文字。');ps.items.forEach(function(p){p.styleBuiltIn=style;});await context.sync();return '已把 '+ps.items.length+' 段设为'+label+'。';});};}
+  function holdsMore(xml){var m=/<w:body>([\s\S]*)<\/w:body>/.exec(String(xml||''));return !!m&&/<w:br\b[^>]*w:type="(?:page|column)"|<w:(?:drawing|pict|object|fldSimple|instrText)\b|<m:oMath|<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*<w:sectPr/.test(m[1]);}
+  // 要先选中文字才能做的 Word 工具：点“执行”时先看选了没有，没选就直接说，不先问“是否继续”。
+  var NEED_TEXT={cleanEmptyParagraphs:1,replaceText:1,addCjkSpace:1,removeCjkSpace:1,textToTable:'请先选中要转换的文字，每行一条，用 Tab 或逗号分隔。'};
+  async function precheck(host,id,api){var why=host==='word'&&NEED_TEXT[id];if(!why||!api.Word||!api.Word.run)return '';return api.Word.run(async function(context){var sel=context.document.getSelection();sel.load('text');await context.sync();return String(sel.text||'').replace(/[\s\u200b]/g,'')?'':typeof why==='string'?why:'请先选中要处理的文字（全文可按 Ctrl+A）。';});}
   var word={
     heading1:styleTool('Heading1','一级标题'),heading2:styleTool('Heading2','二级标题'),bodyText:styleTool('Normal','正文'),
     cleanEmptyParagraphs:function(api){return api.Word.run(async function(context){var ps=context.document.getSelection().paragraphs;ps.load('items/text');await context.sync();need(ps.items.length,'请先在正文里选中要处理的文字。');
-      var empty=ps.items.filter(function(p){return !String(p.text||'').replace(/[\s　 ]/g,'');});if(empty.length===ps.items.length)empty=empty.slice(1);empty.forEach(function(p){p.delete();});await context.sync();return empty.length?'已删除 '+empty.length+' 个空段落。':'选区里没有空段落。';});},
+      var empty=ps.items.filter(function(p){return !String(p.text||'').replace(/[\s　 ]/g,'');});var all=empty.length===ps.items.length,kept=0,go=[];
+      // 只有分页符、分节符、图片或公式的段落，文字也是空的，不能当空行删（2026-12-29 真机：手动分页符被删，两页变一页）。
+      for(var at=0;at<empty.length;at+=50){var part=empty.slice(at,at+50),xml=part.map(function(p){return p.getOoxml?p.getOoxml():{value:''};});await context.sync();part.forEach(function(p,i){if(holdsMore(xml[i].value))kept++;else go.push(p);});}
+      if(all&&!kept)go=go.slice(1);go.forEach(function(p){p.delete();});await context.sync();return (go.length?'已删除 '+go.length+' 个空段落。':'选区里没有可以删的空段落。')+(kept?'有分页符、图片或公式的 '+kept+' 段保留。':'');});},
     replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));need(find.length<=255,'查找文字最多 255 个字符。');return api.Word.run(async function(context){var hits=context.document.getSelection().search(find,{matchCase:true});hits.load('items/text');await context.sync();
       // Word 的搜索不分全角半角：填的是“,”就不要把“，”也换掉（带 ^p 这类代码时照 Word 的结果）。
       var same=find.indexOf('^')>=0?hits.items:hits.items.filter(function(h){return h.text===undefined||h.text===find;});
@@ -257,5 +264,5 @@
   // PowerPoint：在真的 Microsoft 365 里逐个试过，按 Ctrl+Z 都能还原（2026-12-28）；更旧的版本没试过，照旧提醒先保存副本。
   function pptUndo(){try{return !!root.Office.context.requirements.isSetSupported('PowerPointApi','1.10');}catch(e){return false;}}
   function canUndo(host){return host==='word'||(host==='powerpoint'&&pptUndo())||(host==='excel'&&!!(root.OfficeSheetPlus&&root.OfficeSheetPlus.canUndo&&root.OfficeSheetPlus.canUndo()));}
-  root.OfficeAddinTools={canUndo:canUndo,quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
+  root.OfficeAddinTools={precheck:precheck,canUndo:canUndo,quiet:QUIET,noGeneralQuestion:noGeneralQuestion,list:list,run:run,cards:cardList,documentUrl:docUrl,localPath:localPath};
 })(typeof window!=='undefined'?window:globalThis);

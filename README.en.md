@@ -101,7 +101,7 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
    - macOS (beta): `OfficeToolbox-<version>-macOS.zip`
 2. **Windows**: unzip and double-click `Start.cmd`, then choose WPS, Microsoft Office, or both.
    **macOS**: double-click `install.command`. macOS stops it the first time; allow it as described below.
-3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱.
+3. Quit WPS / Office completely and open it again. A new "Office Toolbox" tab appears at the top. In Microsoft Office on Windows it appears by itself a few seconds after you open a file; if it does not, click Home > Add-ins > 办公工具箱. WPS may ask once each in Writer, Spreadsheets and Presentation whether to trust the add-in WpsCoachWriter, WpsCoachSheets or WpsCoachSlides (its address is 127.0.0.1, your own computer). That is this toolbox; after you accept, it does not ask again.
 
 **Security message the first time**
 

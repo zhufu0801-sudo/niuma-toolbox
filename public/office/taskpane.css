@@ -34,3 +34,8 @@ textarea{width:100%;padding:6px 8px;border:1px solid var(--field);border-radius:
 .nf-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nf-row button{padding:5px 10px;font-size:12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink)}.nf-row button:last-child{border-color:transparent;background:none;color:var(--muted)}.nf-row button:hover{background:var(--desk)}
 #newFeatures017 h2{margin:0;font-size:14px}#newFeatures017 p{margin:4px 0 0;font-size:12px;line-height:1.7;color:var(--muted)}
 #officeFeatureTabs{display:flex;gap:6px;margin:0 0 10px}#officeFeatureTabs button{padding:4px 12px;font-size:12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper)}#officeFeatureTabs button:hover{background:var(--desk)}
+/* 搜索结果：和其他按钮一个样子；很多时在自己里面滚动，不占满侧栏 */
+#officeFeatureResults{display:flex;flex-wrap:wrap;gap:6px;max-height:40vh;overflow:auto}#officeFeatureResults:not(:empty){margin-top:2px}#officeFeatureResults p{margin:0;font-size:12px;line-height:1.7;color:var(--muted);white-space:pre-line}
+.search-hit{padding:5px 10px;font-size:12px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink)}.search-hit:hover{background:var(--desk)}
+.tools li.found{border-color:#2b5797;box-shadow:0 0 0 2px #2b579733}
+.confirm .row{align-items:stretch}.confirm .row button{margin:0;padding:7px 12px}

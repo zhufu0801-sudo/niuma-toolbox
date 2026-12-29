@@ -163,7 +163,7 @@
     plan.forEach(function(p,i){wb.Worksheets.Item(p[0]).Name='~tbx'+i;});plan.forEach(function(p,i){wb.Worksheets.Item('~tbx'+i).Name=p[1];});return '已改名 '+plan.length+' 个工作表。';},{fields:[{key:'find',label:'把这段文字',placeholder:'例如：2025'},{key:'replace',label:'换成',placeholder:'例如：2026（可留空表示删除）'},{key:'prefix',label:'前面加',placeholder:'可留空'},{key:'suffix',label:'后面加',placeholder:'可留空'}]});
 
   // ---- 15. 按列拆分成多个表、多表合并、每个工作表另存为文件 ----
-  reg('splitByColumn','按列拆分成多表','按当前列的值，每类一张新工作表','copy',function(c){var a=c.a,r=cells(a),cell=a.ActiveCell;if(n(r.Rows.Count)<3)throw Error('请连同表头选中整张表，并让当前单元格（白色那格）落在要按它拆分的列上。');if(merged(r))throw Error('选区里有合并单元格，请先取消合并。');limit(r);
+  reg('splitByColumn','按列拆分成多表','按当前列的值，每类一张新工作表','copy',function(c){var a=c.a,r=cells(a),cell=a.ActiveCell;if(n(r.Rows.Count)===1&&n(r.Columns.Count)===1){var whole=null;try{whole=cell.CurrentRegion;}catch(ignore){}if(whole&&n(whole.Rows.Count)>=3)r=whole;}if(n(r.Rows.Count)<3)throw Error('没认出表格。请先点一下表格里要按它拆分的那一列，或连同表头选中整张表再执行。');if(merged(r))throw Error('选区里有合并单元格，请先取消合并。');limit(r);
     var k=n(cell.Column)-n(r.Column);if(k<0||k>=n(r.Columns.Count))throw Error('当前单元格不在选区里。请先选表，再按 Tab 或 Enter 把白色当前格移到要拆分的列。');
     var v=grid(r),head=v[0],g=S.groupBy(v,k),groups=g.groups,order=g.order;
     if(order.length>60)throw Error('“'+head[k]+'”列有 '+order.length+' 种不同的值，超过 60 张表。请换一列拆分。');

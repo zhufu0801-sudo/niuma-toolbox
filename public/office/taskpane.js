@@ -6,7 +6,9 @@
   var J=root.OfficeI18nJa||{};if(I&&I.extend)I.extend(JA);else Object.keys(JA).forEach(function(k){if(!Object.prototype.hasOwnProperty.call(J,k))J[k]=JA[k];});
   function t(s){return I?I.t(s):s;}
   function $(id){return document.getElementById(id);}
-  function status(text,error){var s=$('status');s.hidden=!text;s.textContent=t(text||'');s.className=error?'error':'';if(text&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});}
+  // 搜索框一直贴在最上面：要让人看见提示和确认框时，先收起搜索结果，再滚到搜索框下面（2026-12-29 真机：搜过功能后，确认框被盖住，像是点了没反应）。
+  function reveal(el){if(root.OfficeSearch)root.OfficeSearch.close();if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});}
+  function status(text,error){var s=$('status');s.hidden=!text;s.textContent=t(text||'');s.className=error?'error':'';if(text)reveal(s);}
   function hostKey(h){return h==='Excel'?'excel':h==='Word'?'word':h==='PowerPoint'?'powerpoint':'';}
   var loaded=false;
   function loadPanels(){if(loaded||host!=='excel')return;loaded=true;$('excelPanels').hidden=false;$('toolSection').hidden=true;['../quick-panel.js','../formula-panel.js','../ai-formula.js'].forEach(function(src){var sc=document.createElement('script');sc.src=src;sc.async=false;document.body.append(sc);});}
@@ -23,10 +25,10 @@
       var rid=c.run&&({textTable:'textToTable'}[c.run]||c.run);if(rid&&tools[rid]){var run=document.createElement('button');run.type='button';run.className='primary one-click';run.textContent=t('一键完成');run.onclick=function(){go(rid,{});};d.append(run);}if(c.source){var a=document.createElement('a');a.href=c.source;a.target='_blank';a.rel='noopener';a.textContent=t('参考视频');d.append(a);}li.append(d);ul.append(li);});}
   function lock(on){busy=on;document.querySelectorAll('main button').forEach(function(b){b.disabled=on;});}
   function showPane(){try{return root.Office.addin.showAsTaskpane();}catch(e){return Promise.resolve();}}
-  async function go(id,options,fromKey){if(busy)return;lock(true);status('');var popup=false;try{var api={Excel:root.Excel,Word:root.Word,PowerPoint:root.PowerPoint,Office:root.Office};options=Object.assign({fetch:root.fetch&&root.fetch.bind(root)},options);var result;if(!options.uiApproved&&!options.confirmed&&!(T.noGeneralQuestion&&T.noGeneralQuestion(host,id))&&!(T.batch2&&T.batch2.tools[host]&&T.batch2.tools[host][id])){var tool=T.list(host).find(function(x){return x.id===id;});result={confirm:'将执行“'+(tool?tool.label:id)+(T.canUndo&&T.canUndo(host)?'”，修改当前文档或选区。不满意可以按 Ctrl+Z 撤销。是否继续？':'”，修改当前文档或选区。部分操作可能无法撤销，建议先保存副本。是否继续？'),uiGate:true};}else result=await T.run(host,id,api,options);
+  async function go(id,options,fromKey){if(busy)return;lock(true);status('');var popup=false;try{var api={Excel:root.Excel,Word:root.Word,PowerPoint:root.PowerPoint,Office:root.Office};options=Object.assign({fetch:root.fetch&&root.fetch.bind(root)},options);var result;if(!options.uiApproved&&!options.confirmed&&!(T.noGeneralQuestion&&T.noGeneralQuestion(host,id))&&!(T.batch2&&T.batch2.tools[host]&&T.batch2.tools[host][id])){var why=T.precheck?await T.precheck(host,id,api):'';if(why){pending=null;$('confirmBox').hidden=true;status(why,true);popup=true;return;}var tool=T.list(host).find(function(x){return x.id===id;});result={confirm:'将执行“'+(tool?tool.label:id)+(T.canUndo&&T.canUndo(host)?'”，修改当前文档或选区。不满意可以按 Ctrl+Z 撤销。是否继续？':'”，修改当前文档或选区。部分操作可能无法撤销，建议先保存副本。是否继续？'),uiGate:true};}else result=await T.run(host,id,api,options);
       if(result&&result.confirm){popup=true;pending=id;pendingGeneral=!!result.uiGate;pendingOptions=options;$('confirmText').textContent=t(result.confirm);$('confirmBox').hidden=false;}else{pending=null;$('confirmBox').hidden=true;status(result);popup=/^没有/.test(String(result));}}
     catch(e){var msg=String(e&&e.message||e);if(e&&(e.code==='ApiNotFound'||/not supported|ApiNotFound|is not a function/i.test(msg)))msg='当前 Office 版本不支持这个功能，请更新到 Microsoft 365 或 Office 2021 以后。';else if(/^[A-Za-z]+$/.test(msg)&&e&&e.code){if(root.console)root.console.error(e,JSON.stringify(e.debugInfo||{}));msg='Office 没有做完这一步（'+msg+'）。请按 Ctrl+Z 检查文档，再试一次。';}else if(/Cannot read propert|is not defined|undefined is not an object/i.test(msg)){if(root.console)root.console.error(e);msg='这个功能出错了，没有做完。请按 Ctrl+Z 检查文档；如果每次都这样，请更新工具箱。';}status(msg,true);popup=true;}
-    finally{lock(false);if(popup&&!$('confirmBox').hidden&&$('confirmBox').scrollIntoView)$('confirmBox').scrollIntoView({block:'nearest'});if(fromKey&&popup)showPane();}}
+    finally{lock(false);if(popup&&!$('confirmBox').hidden)reveal($('confirmBox'));if(fromKey&&popup)showPane();}}
   var pendingOptions={},pendingGeneral=false,cardData=[];
   function cardNote(text){var n=$('cardNote');n.hidden=!text;n.textContent=t(text||'');}
   function cardRender(){var ul=$('cardList');ul.textContent='';if(!cardData.length){cardNote('还没有卡片。选中文字或表格后点“把选区存成卡片”。');return;}cardNote('');
@@ -45,7 +47,7 @@
   $('replaceGo').onclick=function(){go('replaceText',{find:$('findText').value,replace:$('replaceText').value});};
   $('outlineGo').onclick=function(){go('makeSlides',{text:$('outlineText').value});};
   // 面板（技巧导航、公式助手）需要确认时，用侧栏里的确认框，不用 window.confirm。
-  if(root.OfficeShim)root.OfficeShim.setAsker(function(message){return new Promise(function(resolve){$('confirmText').textContent=t(message);$('confirmBox').hidden=false;if($('confirmBox').scrollIntoView)$('confirmBox').scrollIntoView({block:'nearest'});$('confirmYes').onclick=function(){$('confirmBox').hidden=true;restore();resolve(true);};$('confirmNo').onclick=function(){$('confirmBox').hidden=true;restore();resolve(false);};});});
+  if(root.OfficeShim)root.OfficeShim.setAsker(function(message){return new Promise(function(resolve){$('confirmText').textContent=t(message);$('confirmBox').hidden=false;reveal($('confirmBox'));$('confirmYes').onclick=function(){$('confirmBox').hidden=true;restore();resolve(true);};$('confirmNo').onclick=function(){$('confirmBox').hidden=true;restore();resolve(false);};});});
   function restore(){$('confirmYes').onclick=yes;$('confirmNo').onclick=no;}
   var yes,no;
   $('confirmYes').onclick=function(){var id=pending;$('confirmBox').hidden=true;if(id)go(id,Object.assign({},pendingOptions,pendingGeneral?{uiApproved:true}:{confirmed:true}));};

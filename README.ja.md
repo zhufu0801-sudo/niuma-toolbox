@@ -102,7 +102,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
    - macOS（ベータ）：[`OfficeToolbox-0.17.0-macOS-ja.zip`](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip)
 2. **Windows**：展開して `Start.cmd` をダブルクリックし、WPS・Microsoft Office・両方のどれに入れるかを選びます。
    **macOS**：`install.command` をダブルクリックします。初回は macOS に止められるので、下の手順で許可します。
-3. WPS / Office をいったん完全に終了して開き直すと、上部に「オフィスツールボックス」タブが表示されます。Microsoft Office（Windows）では、ファイルを開いて数秒たつと「ツールボックス」タブが自動で表示されます。表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。
+3. WPS / Office をいったん完全に終了して開き直すと、上部に「オフィスツールボックス」タブが表示されます。Microsoft Office（Windows）では、ファイルを開いて数秒たつと「ツールボックス」タブが自動で表示されます。表示されないときは「ホーム」→「アドイン」→「オフィスツールボックス」をクリックしてください。WPS では、Writer・Spreadsheets・Presentation をはじめて開いたときに、アドイン WpsCoachWriter・WpsCoachSheets・WpsCoachSlides（場所は 127.0.0.1、つまりこのパソコン）を信頼するか、それぞれ 1 回ずつ聞かれることがあります。オフィスツールボックスのことなので、許可すると次からは聞かれません。
 
 **はじめて開くときの警告**
 
