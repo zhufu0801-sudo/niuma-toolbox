@@ -1,0 +1,187 @@
+﻿# Test machines only. Installs (or removes) the toolbox the way a person does after downloading the zip with a browser:
+# the zip carries the "came from the internet" mark, it is unpacked with Explorer's own zip support, and Start.cmd is
+# double-clicked. Every window that shows up is written down and photographed; warnings are answered the way the
+# instructions tell a person to answer them. Windows PowerShell 5.1.
+param(
+  [Parameter(Mandatory = $true)][string]$OutDir,
+  [string]$Zip = '',
+  [Parameter(Mandatory = $true)][string]$Folder,
+  [ValidateSet('install', 'uninstall')][string]$Mode = 'install'
+)
+$ErrorActionPreference = 'Continue'
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$logPath = Join-Path $OutDir ('person-' + $Mode + '-log.txt')
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+function Log([string]$text) { [IO.File]::AppendAllText($logPath, (Get-Date).ToString('HH:mm:ss') + ' ' + $text + "`r`n", $utf8) }
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class PWin {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder sb, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder sb, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
+  public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); mouse_event(2, 0, 0, 0, IntPtr.Zero); System.Threading.Thread.Sleep(60); mouse_event(4, 0, 0, 0, IntPtr.Zero); }
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  public class Win { public IntPtr H; public uint Pid; public string Cls; public string Title; public int X, Y, W, Ht; }
+  public static List<Win> List() {
+    var list = new List<Win>();
+    EnumWindows(delegate(IntPtr h, IntPtr l) {
+      if (!IsWindowVisible(h)) return true;
+      uint pid; GetWindowThreadProcessId(h, out pid);
+      var c = new StringBuilder(256); GetClassName(h, c, 256);
+      var t = new StringBuilder(512); GetWindowText(h, t, 512);
+      RECT r; GetWindowRect(h, out r);
+      list.Add(new Win { H = h, Pid = pid, Cls = c.ToString(), Title = t.ToString(), X = r.L, Y = r.T, W = r.R - r.L, Ht = r.B - r.T });
+      return true;
+    }, IntPtr.Zero);
+    return list;
+  }
+}
+'@
+$script:shot = 1
+function Shot([string]$name) {
+  try {
+    $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
+    $bmp = New-Object System.Drawing.Bitmap($vs.Width, $vs.Height)
+    $g = [System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($vs.Left, $vs.Top, 0, 0, $bmp.Size); $g.Dispose()
+    $codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
+    $ep = New-Object System.Drawing.Imaging.EncoderParameters(1)
+    $ep.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter([System.Drawing.Imaging.Encoder]::Quality, [long]72)
+    $file = 'person-' + $Mode + '-' + $script:shot.ToString('00') + '-' + $name + '.jpg'; $script:shot++
+    $bmp.Save((Join-Path $OutDir $file), $codec, $ep); $bmp.Dispose(); Log ('SHOT ' + $file)
+  } catch { Log ('SHOT-FAILED ' + $name + ' ' + $_.Exception.Message) }
+}
+function ProcName([uint32]$id) { try { (Get-Process -Id $id -ErrorAction Stop).ProcessName } catch { '?' } }
+function Wins { @([PWin]::List() | Where-Object { $_.W -gt 80 -and $_.Ht -gt 50 -and $_.X -gt -20000 }) }
+function Element($hwnd) { try { [System.Windows.Automation.AutomationElement]::FromHandle($hwnd) } catch { $null } }
+$types = @([System.Windows.Automation.ControlType]::Button, [System.Windows.Automation.ControlType]::Hyperlink, [System.Windows.Automation.ControlType]::Text, [System.Windows.Automation.ControlType]::CheckBox)
+function Controls($hwnd) {
+  $list = @(); $el = Element $hwnd; if (-not $el) { return $list }
+  foreach ($type in $types) {
+    $c = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, $type)
+    try { foreach ($e in @($el.FindAll([System.Windows.Automation.TreeScope]::Descendants, $c))) { if ($list.Count -lt 60) { try { if ($e.Current.Name) { $list += $e } } catch {} } } } catch {}
+  }
+  return $list
+}
+function KindOf($e) { $e.Current.ControlType.ProgrammaticName.Replace('ControlType.', '') }
+function Press($e, [string]$what) {
+  try {
+    $r = $e.Current.BoundingRectangle
+    if ($r.IsEmpty -or $r.Width -lt 2) { Log ('  cannot press ' + $what + ': it has no place on the screen'); return $false }
+    $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
+    Log ('  mouse click on "' + $e.Current.Name + '" (' + $what + ') at ' + $x + ',' + $y); [PWin]::Click($x, $y); return $true
+  } catch { Log ('  cannot press ' + $what + ': ' + $_.Exception.Message); return $false }
+}
+function Health { try { (Invoke-WebRequest 'http://127.0.0.1:39127/api/health' -UseBasicParsing -TimeoutSec 3).Content } catch { '' } }
+function Busy([string]$scriptName) { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='cmd.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -and $_.CommandLine -like ('*' + $scriptName + '*') -and $_.ProcessId -ne $PID }).Count -gt 0 }
+
+$moreInfo = @('More info', '更多信息', '詳細情報')
+$runAnyway = @('Run anyway', '仍要运行', '実行')
+$run = @('Run', '运行(R)', '実行(R)')
+$yes = @('Yes', '是(Y)', 'はい(Y)')
+$install = @('安装', 'インストール')
+$certWords = @('certificate', '证书', '証明書')
+
+Log ('mode ' + $Mode + ' / folder ' + $Folder + ' / zip ' + $Zip)
+$os = Get-CimInstance Win32_OperatingSystem; Log ('Windows: ' + $os.Caption + ' ' + $os.Version + ' / language ' + (Get-UICulture).Name)
+$ss = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' -ErrorAction SilentlyContinue).SmartScreenEnabled
+$sp = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction SilentlyContinue).EnableSmartScreen
+Log ('SmartScreen for apps and files: Explorer setting = [' + $ss + '], policy = [' + $sp + '], smartscreen.exe present = ' + (Test-Path (Join-Path $env:SystemRoot 'System32\smartscreen.exe')))
+
+if ($Mode -eq 'install') {
+  $mark = ''; try { $mark = (Get-Content -LiteralPath $Zip -Stream Zone.Identifier -ErrorAction Stop) -join ' | ' } catch { $mark = 'none' }
+  Log ('mark on the zip: ' + $mark)
+  $parent = Split-Path -Parent $Folder
+  $t = Get-Date
+  $shell = New-Object -ComObject Shell.Application
+  # 16 = answer "Yes to all"; the progress window stays, as in "Extract all".
+  $shell.NameSpace($parent).CopyHere($shell.NameSpace($Zip).Items(), 16)
+  $last = -1; $same = 0; $shotDone = $false
+  for ($i = 0; $i -lt 900; $i++) {
+    Start-Sleep -Seconds 2
+    if (-not $shotDone -and $i -ge 3) { Shot 'unpacking'; $shotDone = $true }
+    $n = 0; try { $n = @([IO.Directory]::EnumerateFiles($Folder, '*', 'AllDirectories')).Count } catch {}
+    if ($n -gt 0 -and $n -eq $last) { $same++ } else { $same = 0 }
+    $last = $n
+    if ($same -ge 6 -and (Test-Path -LiteralPath (Join-Path $Folder 'Uninstall.cmd'))) { break }
+  }
+  Log ('unpacked with Explorer: ' + $last + ' files in ' + [int]((Get-Date) - $t).TotalSeconds + ' s')
+  foreach ($f in @('Start.cmd', 'Initialize.ps1', 'app\runtime\node.exe')) {
+    $p = Join-Path $Folder $f; $m = 'none'
+    try { $m = (Get-Content -LiteralPath $p -Stream Zone.Identifier -ErrorAction Stop) -join ' | ' } catch { if (-not (Test-Path -LiteralPath $p)) { $m = 'file is missing' } }
+    Log ('mark on ' + $f + ': ' + $m)
+  }
+}
+$target = Join-Path $Folder $(if ($Mode -eq 'install') { 'Start.cmd' } else { 'Uninstall.cmd' })
+$scriptName = $(if ($Mode -eq 'install') { 'Initialize.ps1' } else { 'Uninstall.ps1' })
+$base = @{}; foreach ($w in (Wins)) { $base[[string]$w.H] = 1 }
+Log ('health before: [' + (Health) + ']')
+$exp = New-Object -ComObject Shell.Application
+$exp.Open($Folder); Start-Sleep -Seconds 5; Shot 'folder'
+foreach ($w in (Wins)) { if (-not $base[[string]$w.H] -and $w.Cls -eq 'CabinetWClass') { $base[[string]$w.H] = 1 } }
+Log ('double-click ' + $target)
+$exp.ShellExecute($target, '', $Folder, 'open', 1)
+$seen = @{}; $done = @{}; $pressedInstall = $false; $sawBusy = $false; $quiet = 0
+$deadline = (Get-Date).AddMinutes(9)
+while ((Get-Date) -lt $deadline) {
+  Start-Sleep -Milliseconds 800
+  foreach ($w in (Wins)) {
+    $k = [string]$w.H; if ($base[$k]) { continue }
+    $proc = ProcName $w.Pid
+    $controls = @(Controls $w.H)
+    $names = @($controls | ForEach-Object { $_.Current.Name })
+    $sig = $w.Title + '|' + ($names -join '|')
+    if ($seen[$k] -ne $sig) {
+      $seen[$k] = $sig
+      Log ('WINDOW [' + $w.Title + '] class ' + $w.Cls + ' program ' + $proc + ' ' + $w.W + 'x' + $w.Ht)
+      foreach ($e in $controls) { try { Log ('   ' + (KindOf $e) + ' "' + $e.Current.Name.Replace("`r", ' ').Replace("`n", ' ') + '"') } catch {} }
+      Shot ('window-' + $proc)
+    }
+    $byName = @{}; foreach ($e in $controls) { try { if (-not $byName[$e.Current.Name]) { $byName[$e.Current.Name] = $e } } catch {} }
+    $text = ($names -join ' ')
+    $hit = $null; $what = ''
+    foreach ($n in $moreInfo) { if ($byName[$n] -and -not $done[$k + 'more']) { $hit = $byName[$n]; $what = 'more'; break } }
+    if (-not $hit) { foreach ($n in $runAnyway) { if ($byName[$n] -and (KindOf $byName[$n]) -eq 'Button' -and $done[$k + 'more'] -and -not $done[$k + 'anyway']) { $hit = $byName[$n]; $what = 'anyway'; break } } }
+    if (-not $hit -and $w.Cls -eq '#32770') { foreach ($n in $run) { if ($byName[$n] -and -not $done[$k + 'run']) { $hit = $byName[$n]; $what = 'run'; break } } }
+    if (-not $hit) { foreach ($n in $install) { if ($byName[$n] -and (KindOf $byName[$n]) -eq 'Button' -and -not $done[$k + 'install']) { $hit = $byName[$n]; $what = 'install'; break } } }
+    if (-not $hit -and $w.Cls -eq '#32770') {
+      $aboutCert = $false; foreach ($c in $certWords) { if ($text.ToLower().Contains($c)) { $aboutCert = $true } }
+      foreach ($n in $yes) { if ($byName[$n] -and -not $done[$k + 'yes']) { if ($aboutCert) { $hit = $byName[$n]; $what = 'yes' } elseif (-not $done[$k + 'left']) { $done[$k + 'left'] = 1; Log '  a Yes/No question that is not about the certificate: left alone' }; break } }
+    }
+    if ($hit) {
+      if ($what -eq 'install') { foreach ($e in $controls) { try { if ((KindOf $e) -eq 'CheckBox') { $tp = $null; $on = '?'; if ($e.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$tp)) { $on = [string]$tp.Current.ToggleState }; Log ('   checkbox "' + $e.Current.Name + '" = ' + $on) } } catch {} } }
+      [void][PWin]::SetForegroundWindow($w.H); Start-Sleep -Milliseconds 400
+      if (Press $hit $what) { $done[$k + $what] = 1; if ($what -eq 'install') { $pressedInstall = $true }; Start-Sleep -Seconds 2; Shot ('after-' + $what) }
+    }
+  }
+  $busy = Busy $scriptName; if ($busy) { $sawBusy = $true }
+  if ($sawBusy -and -not $busy) { $quiet++ } else { $quiet = 0 }
+  if ($quiet -ge 6) { break }
+}
+Log ('the script has ended: ' + ($sawBusy -and -not (Busy $scriptName)) + ' / it was seen running: ' + $sawBusy + ' / "install" pressed: ' + $pressedInstall)
+Start-Sleep -Seconds 6; Shot 'end'
+foreach ($w in (Wins)) { if (-not $base[[string]$w.H]) { Log ('still open: [' + $w.Title + '] class ' + $w.Cls + ' program ' + (ProcName $w.Pid)) } }
+Log ('health after: [' + (Health) + ']')
+$root = @(Get-ChildItem Cert:\CurrentUser\Root | Where-Object { $_.FriendlyName -like 'OfficeToolbox*' })
+Log ('toolbox certificate among this user''s trusted roots: ' + $root.Count)
+$desk = [Environment]::GetFolderPath('Desktop'); Log ('desktop: ' + ((Get-ChildItem -LiteralPath $desk -ErrorAction SilentlyContinue | ForEach-Object { $_.Name }) -join ', '))
+$runKey = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue
+if ($runKey) { Log ('starts at sign-in: ' + (($runKey.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { $_.Name }) -join ', ')) }
+$dev = Get-ItemProperty 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer' -ErrorAction SilentlyContinue
+if ($dev) { Log ('Office developer add-ins: ' + (($dev.PSObject.Properties | Where-Object { $_.Name -notlike 'PS*' } | ForEach-Object { [string]$_.Value }) -join ', ')) } else { Log 'Office developer add-ins: none' }
+# The settings page the installer opened in the browser: close those windows again so that the next steps see a clean screen.
+foreach ($w in (Wins)) { if (-not $base[[string]$w.H] -and @('msedge', 'chrome', 'firefox') -contains (ProcName $w.Pid)) { [void][PWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Log ('closed the browser window [' + $w.Title + ']') } }
+# Uninstall.cmd ends with "press any key": close the console window this script opened.
+if ($Mode -eq 'uninstall') { foreach ($w in (Wins)) { if (-not $base[[string]$w.H] -and @('ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS') -contains $w.Cls) { [void][PWin]::PostMessage($w.H, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero); Log ('closed the console window [' + $w.Title + ']') } } }
+[IO.File]::WriteAllText((Join-Path $OutDir ('person-' + $Mode + '-done.txt')), 'done', $utf8)

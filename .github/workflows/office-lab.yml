@@ -19,22 +19,22 @@ jobs:
   lab:
     name: ${{ matrix.name }}
     runs-on: windows-latest
-    timeout-minutes: 100
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       matrix:
         include:
-          # 第十八轮：用下载页上的安装包拍几张整洁的画面，给说明和作品介绍用。
+          # 第十九轮：下载页上的安装包，照普通人的做法装（带“来自网络”标记、资源管理器解压、双击 Start.cmd、回答证书提示），再打开三个程序，最后双击 Uninstall.cmd。
           - name: 下载页的日文包
             office: ja-jp
             edition: 64
             suffix: '-ja'
-            plan: env,click:1,x-plain-1,w-photo-ja,x-photo-ja
+            plan: env,click:1,w-plain-1,x-plain-1,p-plain-1
           - name: 下载页的中文包
             office: zh-cn
             edition: 64
             suffix: ''
-            plan: env,click:1,x-plain-1,w-photo-zh,x-photo-zh
+            plan: env,click:1,w-plain-1,x-plain-1,p-plain-1
     env:
       GH_TOKEN: ${{ github.token }}
       LAB_PLAN: ${{ matrix.plan }}
@@ -82,57 +82,46 @@ jobs:
           'Office ' + $c.VersionToReport + ' / ' + $c.ProductReleaseIds + ' / ' + $c.Platform
           foreach ($e in 'Winword.exe', 'excel.exe', 'powerpnt.exe') { (Get-ItemProperty ('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\' + $e) -ErrorAction SilentlyContinue).'(default)' }
 
-      - name: 装办公工具箱（下载页上的安装包）
+      - name: 装办公工具箱（下载页上的安装包，照普通人的做法：带“来自网络”标记、用资源管理器解压、双击 Start.cmd）
         shell: powershell
-        timeout-minutes: 38
+        timeout-minutes: 62
         run: |
           $ErrorActionPreference = 'Stop'
           $name = $env:PKG_NAME
-          New-Item -ItemType Directory -Force C:\lab\zip | Out-Null
-          gh release download v0.17.0 --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --pattern SHA256SUMS.txt --dir C:\lab\zip
+          $dl = Join-Path $env:USERPROFILE 'Downloads'; New-Item -ItemType Directory -Force $dl, C:\lab\out, C:\lab\labfiles | Out-Null
+          gh release download v0.17.0 --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --pattern SHA256SUMS.txt --dir $dl
           if ($LASTEXITCODE -ne 0) { throw 'download failed' }
-          $sum = (Get-FileHash "C:\lab\zip\$name.zip" -Algorithm SHA256).Hash.ToLower()
-          $listed = @(Get-Content C:\lab\zip\SHA256SUMS.txt | Where-Object { $_.Trim().EndsWith("  $name.zip") })
+          $sum = (Get-FileHash "$dl\$name.zip" -Algorithm SHA256).Hash.ToLower()
+          $listed = @(Get-Content "$dl\SHA256SUMS.txt" | Where-Object { $_.Trim().EndsWith("  $name.zip") })
           'sha256 ' + $sum + ' listed on the download page: ' + ($listed.Count -eq 1 -and $listed[0].StartsWith($sum))
           if ($listed.Count -ne 1 -or -not $listed[0].StartsWith($sum)) { throw 'The checksum on the download page does not match the package.' }
-          Get-FileHash "C:\lab\zip\$name.zip" -Algorithm SHA256 | Format-List
-          Expand-Archive -LiteralPath "C:\lab\zip\$name.zip" -DestinationPath C:\lab\pkg
-          $pkg = "C:\lab\pkg\$name"; $app = "$pkg\app"; $gen = "$app\generated"
-          # The installer asks the person to confirm trusting its local certificate. Nobody can click here, so make the same
-          # certificate first and trust it machine-wide; the installer then finds it and does not ask.
-          New-Item -ItemType Directory -Force $gen | Out-Null
-          $cert = New-SelfSignedCertificate -DnsName 'localhost', '127.0.0.1' -CertStoreLocation 'Cert:\CurrentUser\My' -FriendlyName 'OfficeToolbox localhost' -NotAfter (Get-Date).AddYears(5) -KeyExportPolicy Exportable -KeyAlgorithm RSA -KeyLength 2048 -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.1')
-          $secret = [Guid]::NewGuid().ToString('N') + [Guid]::NewGuid().ToString('N')
-          Export-PfxCertificate -Cert $cert -FilePath "$gen\office-cert.pfx" -Password (ConvertTo-SecureString $secret -AsPlainText -Force) -CryptoAlgorithmOption AES256_SHA256 | Out-Null
-          Set-Content -LiteralPath "$gen\office-cert.key" -Value $secret -Encoding ASCII
-          Set-Content -LiteralPath "$gen\office-cert.thumb" -Value $cert.Thumbprint -Encoding ASCII
-          Export-Certificate -Cert $cert -FilePath C:\lab\lab.cer | Out-Null
-          Import-Certificate -FilePath C:\lab\lab.cer -CertStoreLocation 'Cert:\LocalMachine\Root' | Out-Null
+          # What a browser writes on a downloaded file.
+          Set-Content -LiteralPath "$dl\$name.zip" -Stream Zone.Identifier -Value '[ZoneTransfer]', 'ZoneId=3', "ReferrerUrl=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/v0.17.0", "HostUrl=https://github.com/$env:GITHUB_REPOSITORY/releases/download/v0.17.0/$name.zip"
           # Another add-in that a developer registered on this computer, with a subkey: installing the toolbox must not touch it.
           $dev = 'HKCU:\Software\Microsoft\Office\16.0\WEF\Developer'
           New-Item "$dev\11111111-2222-3333-4444-555555555555" -Force | Out-Null
           Set-ItemProperty "$dev\11111111-2222-3333-4444-555555555555" -Name UseDirectDebugger -Value 0 -Type DWord
           Set-ItemProperty $dev -Name '11111111-2222-3333-4444-555555555555' -Value 'C:\lab\other-addin.xml'
-          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$pkg\Initialize.ps1" -Targets wps,office -NoLaunch
-          if ($LASTEXITCODE -ne 0) { throw 'Initialize.ps1 failed.' }
+          Copy-Item -Path 'scripts\ci\office-lab\*' -Destination C:\lab\labfiles -Recurse -Force
+          & icacls.exe C:\lab /grant '*S-1-5-11:(OI)(CI)F' /T /Q | Out-Null
+          . C:\lab\labfiles\lab-task.ps1
+          $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+          $cmd = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "C:\lab\labfiles\install-as-person.ps1" -OutDir C:\lab\out -Zip "' + "$dl\$name.zip" + '" -Folder "' + "$dl\$name" + '" -Mode install'
+          [IO.File]::WriteAllText('C:\lab\person-install-command.txt', $cmd)
+          Start-LabTask 'ToolboxPersonInstall' ("& 'C:\lab\labfiles\run-medium.ps1' -CommandFile 'C:\lab\person-install-command.txt' -WorkDir 'C:\lab' -WaitMinutes 55 *> 'C:\lab\out\person-install-task.txt'")
+          'the person-style install finished: ' + (Wait-LabFile 'C:\lab\out\person-install-done.txt' 56)
+          if (Test-Path C:\lab\out\person-install-task.txt) { Get-Content C:\lab\out\person-install-task.txt }
+          if (Test-Path C:\lab\out\person-install-log.txt) { Get-Content C:\lab\out\person-install-log.txt -Encoding utf8 }
+          $pkg = "$dl\$name"; $app = "$pkg\app"; $gen = "$app\generated"
           $kept = (Get-ItemProperty $dev).'11111111-2222-3333-4444-555555555555' -eq 'C:\lab\other-addin.xml' -and (Test-Path "$dev\11111111-2222-3333-4444-555555555555")
           'CHECK another developer add-in is still registered after installing: ' + $kept
           Remove-ItemProperty $dev -Name '11111111-2222-3333-4444-555555555555' -ErrorAction SilentlyContinue
           Remove-Item "$dev\11111111-2222-3333-4444-555555555555" -Recurse -Force -ErrorAction SilentlyContinue
-          # 还没打进安装包的启动助手：盖上去重新登记一次。
-          if (Test-Path scripts\ci\office-lab\overlay\OfficeStarter.ps1) {
-            Copy-Item scripts\ci\office-lab\overlay\OfficeStarter.ps1 "$app\scripts\package\OfficeStarter.ps1" -Force
-            Copy-Item scripts\ci\office-lab\overlay\OfficeToolboxStarter.cs "$app\scripts\package\office-starter\OfficeToolboxStarter.cs" -Force
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\scripts\package\OfficeStarter.ps1"
-            if ($LASTEXITCODE -ne 0) { throw 'The new starter did not compile or register.' }
-            'new starter: ' + (Get-ChildItem "$gen\office-starter" -Directory | ForEach-Object { $_.Name })
-          }
-          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$app\Launch.ps1" -NoOpen
-          if ($LASTEXITCODE -ne 0) { throw 'Launch.ps1 failed.' }
-          $r = Invoke-WebRequest 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 20
-          'toolbox https status ' + $r.StatusCode
-          Get-ChildItem "$gen\office-starter" -Recurse | ForEach-Object { $_.Name + ' ' + $_.Length }
+          $ok = $false; try { $r = Invoke-WebRequest 'https://localhost:39128/office/taskpane.html' -UseBasicParsing -TimeoutSec 20; $ok = $r.StatusCode -eq 200 } catch { 'toolbox https: ' + $_.Exception.Message }
+          'CHECK the toolbox answers after a person-style install: ' + $ok
+          if (Test-Path "$gen\office-starter") { Get-ChildItem "$gen\office-starter" -Recurse | ForEach-Object { $_.Name + ' ' + $_.Length } } else { 'no office-starter folder' }
           reg.exe query HKCU\Software\Microsoft\Office\16.0\WEF\Developer
+          exit 0
 
       - name: 关掉 Office 第一次启动时的提示，打开加载项日志
         shell: powershell
@@ -157,23 +146,11 @@ jobs:
           $out = 'C:\lab\out'; $lab = 'C:\lab\labfiles'
           New-Item -ItemType Directory -Force $lab | Out-Null
           Copy-Item -Path 'scripts\ci\office-lab\*' -Destination $lab -Recurse -Force
-          $app = 'C:\lab\pkg\' + $env:PKG_NAME + '\app'
+          $app = (Join-Path $env:USERPROFILE 'Downloads') + '\' + $env:PKG_NAME + '\app'
           # Everything under C:\lab must be usable without administrator rights.
           & icacls.exe C:\lab /grant '*S-1-5-11:(OI)(CI)F' /T /Q | Out-Null
           $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-          function Start-LabTask([string]$name, [string]$scriptText) {
-            $file = 'C:\lab\' + $name + '.ps1'; [IO.File]::WriteAllText($file, $scriptText)
-            $action = New-ScheduledTaskAction -Execute $ps -Argument ('-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $file + '"')
-            $principal = New-ScheduledTaskPrincipal -UserId ($env:USERDOMAIN + '\' + $env:USERNAME) -LogonType Interactive -RunLevel Limited
-            $settings = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 60) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-            Register-ScheduledTask -TaskName $name -Action $action -Principal $principal -Settings $settings -Force | Out-Null
-            Start-ScheduledTask -TaskName $name
-          }
-          function Wait-Lab([string]$dir, [int]$minutes) {
-            $deadline = (Get-Date).AddMinutes($minutes)
-            while (-not (Test-Path "$dir\done.txt") -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 10 }
-            return (Test-Path "$dir\done.txt")
-          }
+          . C:\lab\labfiles\lab-task.ps1
           # The whole lab without administrator rights, the way Office runs on a person's own computer.
           $cmd = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "' + $lab + '\office-lab.ps1" -AppDir "' + $app + '" -LabDir "' + $lab + '" -OutDir "' + $out + '" -Plan "' + $env:LAB_PLAN + '" -WaitSec 32 -AllowKill'
           [IO.File]::WriteAllText('C:\lab\medium-command.txt', $cmd)
@@ -183,7 +160,14 @@ jobs:
           for ($i = 0; $i -lt 60 -and -not (Test-Path "$out\lab-log.txt"); $i++) { Start-Sleep -Seconds 3 }
           $started = Test-Path "$out\lab-log.txt"
           'lab (no administrator rights) started: ' + $started
-          if ($started) { 'lab finished: ' + (Wait-Lab $out 50) }
+          if ($started) { 'lab finished: ' + (Wait-LabFile "$out\done.txt" 50) }
+          # 最后照普通人的做法卸载：双击 Uninstall.cmd
+          $folder = (Join-Path $env:USERPROFILE 'Downloads') + '\' + $env:PKG_NAME
+          $cmd2 = '"' + $ps + '" -NoProfile -ExecutionPolicy Bypass -File "C:\lab\labfiles\install-as-person.ps1" -OutDir C:\lab\out -Folder "' + $folder + '" -Mode uninstall'
+          [IO.File]::WriteAllText('C:\lab\person-uninstall-command.txt', $cmd2)
+          try { Start-LabTask 'ToolboxPersonUninstall' ("& 'C:\lab\labfiles\run-medium.ps1' -CommandFile 'C:\lab\person-uninstall-command.txt' -WorkDir 'C:\lab' -WaitMinutes 12 *> 'C:\lab\out\person-uninstall-task.txt'") } catch { 'scheduled task failed: ' + $_.Exception.Message }
+          'the person-style uninstall finished: ' + (Wait-LabFile 'C:\lab\out\person-uninstall-done.txt' 13)
+          if (Test-Path C:\lab\out\person-uninstall-log.txt) { Get-Content C:\lab\out\person-uninstall-log.txt -Encoding utf8 }
           if (Test-Path "$out\task-out.txt") { Get-Content "$out\task-out.txt" }
           exit 0
 
