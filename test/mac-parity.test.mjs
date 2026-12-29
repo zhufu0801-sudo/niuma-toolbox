@@ -78,3 +78,8 @@ test('Mac 上显示 Mac 的按键和打开办法，Windows 上不变，用户自
   for(const zh of ['需要时可重新运行 Start.cmd 选择安装到 Office。','可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。','PDF 工具可以从右键菜单、桌面图标或 WPS 的“PDF 与流程”打开。Windows 11 的右键菜单要先点“显示更多选项”。','Office 版：打开 Word、Excel、PowerPoint 的文件后，顶部会自动出现“办公工具箱”。'])
     {assert.match(macJa.t(zh),/[ぁ-ん]/);assert.doesNotMatch(macJa.t(zh),/Start\.cmd|Windows 11|自動で表示/);assert.doesNotMatch(mac.t(zh),/Start\.cmd|Windows 11|自动出现/);}
 });
+
+test('每个页面都告诉浏览器不用翻译：日文版打开时 Edge 不会再问“要不要翻译中文”',async()=>{
+  const dir=new URL('../public/',import.meta.url);
+  for(const f of (await fs.readdir(dir)).filter(f=>f.endsWith('.html'))){const s=await fs.readFile(new URL(f,dir),'utf8');if(/<html lang="zh-CN"/.test(s))assert.match(s,/<meta name="google" content="notranslate">/,f);}
+});

@@ -2,7 +2,7 @@
 
 安装（约 2 分钟）
 1. 把 ZIP 完整解压到固定的文件夹，例如 D:\办公工具箱\0.17.0。不要在压缩包里直接运行，装好后也不要移动或删除这个文件夹。
-2. 双击 Start.cmd，选择装到 WPS、Microsoft Office，或者两个都装。
+2. 双击 Start.cmd（电脑不显示扩展名时只写着 Start），选择装到 WPS、Microsoft Office，或者两个都装。
    从网上下载后第一次打开，Windows 会提醒：“打开文件 - 安全警告”点“运行”；蓝色的“Windows 已保护你的电脑”点“更多信息”→“仍要运行”。
    选了 Microsoft Office 时，Windows 会问是否信任“OfficeToolbox localhost”证书。它只给本机的工具箱用；公司电脑请按公司的规定处理。
 3. 保存文档，完全退出 WPS / Word / Excel / PowerPoint 再打开，顶部会出现“办公工具箱”标签。

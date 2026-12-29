@@ -107,7 +107,7 @@ Report problems and suggestions through [GitHub Issues](https://github.com/zhufu
 
 The packages are not code-signed yet, so the system warns once after a download. Download only from the Releases page of this repository; `SHA256SUMS.txt` on the same page lets you check the file.
 
-- **Windows**: at "Open File - Security Warning" (unknown publisher), choose **Run**. If you see the blue "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **Windows**: if file extensions are hidden, the file is shown as `Start`. At "Open File - Security Warning" (unknown publisher), choose **Run**. If you see the blue "Windows protected your PC", choose **More info**, then **Run anyway**.
 - **macOS 15 or later**: at "Not Opened", choose **Done**, not **Move to Trash**. Open System Settings > Privacy & Security, scroll to the bottom, click **Open Anyway** next to `install.command`, confirm once more and enter your login password.
 - **macOS 14 or earlier**: right-click `install.command` and choose **Open**.
 - **Without System Settings**: open Terminal, type `bash` and a space, drag `install.command` into the window, and press Return.
