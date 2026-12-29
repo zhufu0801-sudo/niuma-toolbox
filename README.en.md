@@ -152,6 +152,24 @@ Project layout:
 
 Issues and suggestions are welcome. When reporting a bug, include your WPS / Office version, the steps you took, and the message you saw.
 
+## Questions and answers
+
+### Is it free? Do I need an account?
+
+It is free, needs no account, and the source is published under GPL-3.0. AI is optional: you connect your own API and pay that provider.
+
+### Does it work in both WPS and Microsoft Office?
+
+On Windows, yes; some buttons exist only in WPS. The Mac version is a beta, and its buttons inside WPS and Office have not been tested on a Mac yet.
+
+### How do I delete blank pages in WPS Writer in one go?
+
+Save the document, press the delete-blank-pages button on the toolbox tab, check the range shown, then confirm. Only pages with no content are removed. The button is for WPS Writer; for PDFs, use blank-page removal in the PDF tools.
+
+### Are my files uploaded? Does it work offline?
+
+Files are not uploaded: formatting, sheets and PDFs are handled on your own computer, offline too. Content goes to an AI provider only when you have set one up and use it.
+
 ## License
 
 Niuma Toolbox is licensed under [GNU GPL v3.0](LICENSE). You may use, modify and redistribute it. If you distribute a modified version, you must release its source code under GPL-3.0.
