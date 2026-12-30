@@ -1,13 +1,17 @@
 #!/bin/bash
-# 第一轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第二轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
 say(){ echo "== $(date +%H:%M:%S) $*"; }
 lim(){ perl -e 'alarm shift; exec @ARGV' "$@" 2>&1; }
-shot(){ N=$((N+1)); screencapture -x -t png /tmp/s.png 2>&1; sips -Z 1600 -s format jpeg -s formatOptions 45 /tmp/s.png --out /tmp/s2.jpg >/dev/null 2>&1; echo "@@SHOT-BEGIN $(printf %03d $N)-$1.jpg@@"; base64 -b 120 -i /tmp/s2.jpg; echo "@@SHOT-END@@"; echo "-- $1"; lim 40 /tmp/ui ocr /tmp/s.png | head -${2:-60}; }
-hit(){ screencapture -x -t png /tmp/s.png; local r; r="$(lim 40 /tmp/ui find /tmp/s.png "$1" | head -1)"; [ -n "$r" ] || { echo "not on screen: $1"; return 1; }; echo "click $r"; /tmp/ui click ${r%% *} $(echo "$r" | cut -d' ' -f2); }
+shot(){ N=$((N+1)); screencapture -x -t png /tmp/s.png 2>&1; sips -Z 1600 -s format jpeg -s formatOptions 45 /tmp/s.png --out /tmp/s2.jpg >/dev/null 2>&1; echo "@@SHOT-BEGIN $(printf %03d $N)-$1.jpg@@"; base64 -b 120 -i /tmp/s2.jpg; echo "@@SHOT-END@@"; echo "-- $1"; ui ocr /tmp/s.png | head -${2:-60}; }
+hit(){ screencapture -x -t png /tmp/s.png; local r; r="$(ui find /tmp/s.png "$1" | head -1)"; [ -n "$r" ] || { echo "not on screen: $1"; return 1; }; echo "click $r"; /tmp/ui click ${r%% *} $(echo "$r" | cut -d' ' -f2); }
 asked(){ echo "requests: $(grep -c . /tmp/requests.log 2>/dev/null)"; cut -c1-150 /tmp/requests.log 2>/dev/null | sort -u -k2,3 | head -${1:-25}; : > /tmp/requests.log; }
+ui(){ perl -e 'alarm shift; exec @ARGV' 40 /tmp/ui "$@" 2>/dev/null; }
+ax(){ lim 60 osascript "$LAB/ax.applescript" wpsoffice "$@" | cut -c1-200; }
+# 金山的第一次打开画面：勾上条款（用户 12-30 同意了），点 Start Now。不点登录。
+agree(){ lim 30 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'repeat with w in windows' -e 'repeat with c in checkboxes of w' -e 'if (name of c) contains "I have read" or (name of c) contains "已阅读" then' -e 'if (value of c) is 0 then click c' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end tell'; sleep 2; shot agree-1 20; ax press "Start Now|开始使用|立即体验"; sleep 10; }
 mkdir -p /tmp/lab
 swiftc -O "$LAB/ui.swift" -o /tmp/ui && echo ui-ok
 defaults write com.apple.dock autohide -bool true; defaults write com.apple.dock autohide-delay -float 1000; killall Dock
@@ -36,14 +40,14 @@ where(){ find ~/Library/Containers ~/Library/Group\ Containers ~/.kingsoft -maxd
 
 say "first start"
 open -a /Applications/wpsoffice.app /tmp/lab/weekly.docx; sleep 20; shot first-1; lim 40 osascript "$LAB/ax.applescript" wpsoffice tree 6 | cut -c1-160 | head -50
-hit '同意并|^同意$|^接受$|我已阅读|Agree and|^Agree$|^Accept|I Accept' && { sleep 8; shot first-2; }
-hit '同意并|^同意$|^接受$|开始使用|立即体验|Agree and|^Agree$|^Accept|Get Started|^Start' && { sleep 8; shot first-3; }
+agree; shot first-2; ax tree 7 | head -70
 sleep 10; shot first-4; ps axo pid,comm | grep -i wps | head; where; asked
 
+for f in plain.xlsx weekly.docx; do open -a /Applications/wpsoffice.app /tmp/lab/$f; sleep 14; shot "before-$f"; asked; done
 say "second start, after the container exists"
 lim 10 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'keystroke "q" using command down' -e 'end tell'; sleep 6; shot quit-1 20; pkill -x wpsoffice; sleep 3
 bash "$T/install.command" </dev/null 2>&1 | grep -i "登记\|WPS" ; launchctl bootout gui/$(id -u)/com.officetoolbox.server 2>/dev/null; sleep 2; curl -s -o /dev/null -m 3 -w 'health %{http_code}\n' http://127.0.0.1:39127/api/health || { cd "$(dirname "$SRV")"; nohup node --import "$LAB/log-requests.mjs" server.mjs > /tmp/server.log 2>&1 & sleep 4; cd "$ROOT"; }
-where; for f in weekly.docx plain.xlsx plain.pptx; do say $f; open -a /Applications/wpsoffice.app /tmp/lab/$f; sleep 18; shot "again-$f"; hit '办公工具箱' && { sleep 6; shot "tab-$f"; }; asked; done
+where; for f in weekly.docx plain.xlsx plain.pptx; do say $f; open -a /Applications/wpsoffice.app /tmp/lab/$f; sleep 18; shot "again-$f"; ax tree 9 | grep -v "|  |  | $" | head -60; hit '办公工具箱' && { sleep 6; shot "tab-$f"; }; asked; done
 hit '打开工具箱' && { sleep 10; shot pane; asked; }
 tail -5 /tmp/server.log
 exit 0

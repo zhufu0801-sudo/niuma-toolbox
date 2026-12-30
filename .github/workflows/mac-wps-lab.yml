@@ -12,8 +12,7 @@ jobs:
       matrix:
         include:
           - {edition: cn, os: macos-26}
-          - {edition: cn, os: macos-14}
-          - {edition: global, os: macos-15}
+          - {edition: global, os: macos-26}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
