@@ -5,7 +5,7 @@ import AppKit
 struct Line { let t: String; let x: Double; let y: Double; let w: Double; let h: Double }
 func read(_ path: String) -> [Line] {
   guard let img = NSImage(contentsOfFile: path), let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [] }
-  let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.recognitionLanguages = ["zh-Hans", "ja-JP", "en-US"]; r.usesLanguageCorrection = false
+  let r = VNRecognizeTextRequest(); r.recognitionLevel = .accurate; r.recognitionLanguages = ProcessInfo.processInfo.environment["WL"] == "ja" ? ["ja-JP", "en-US"] : ["zh-Hans", "ja-JP", "en-US"]; r.usesLanguageCorrection = false
   try? VNImageRequestHandler(cgImage: cg, options: [:]).perform([r])
   let W = Double(cg.width), H = Double(cg.height), S = Double(NSScreen.main?.frame.width ?? CGFloat(W)) / W
   return (r.results ?? []).compactMap { o in guard let c = o.topCandidates(1).first else { return nil }; let b = o.boundingBox
