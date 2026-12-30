@@ -1,12 +1,13 @@
 // 在真的 Windows 上用浏览器打开装好的工具箱各个页面（日文或英文界面），截图并找没翻的中文。
 //   node windows-pages.cjs <截图输出文件夹> [ja|en]
-// 允许保留的：专有名词、人民币大写示例、日本年号的示例、中文预设流程名、中文包建的备份文件夹。
+// 允许保留的：专有名词、人民币大写示例、日本年号的示例、中文预设流程名、安装包按自己的语言建的备份文件夹。
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const out = process.argv[2], LANG = process.argv[3] || 'ja'; fs.mkdirSync(out, { recursive: true });
 const ALLOW = [/壹仟贰佰/, /令和8年…/, /通义千问/, /智谱/, /公文发出前|报表整理|交给 AI 前|合同归档|扫描件归档/, /请从 WPS 顶部/];
-// 备份文件夹按安装包的语言建，画面上显示的是电脑上真实的路径；日文包、英文包里再出现中文名就是毛病。
-if (process.env.PKG_LANG === 'zh') ALLOW.push(/[\\/]办公工具箱备份$/);
+// 备份文件夹按安装包的语言建，画面上显示的是电脑上真实的路径；只放过这个包自己语言的名字，别的语言的名字出现就是毛病。
+const OWN_BACKUP = { zh: /[\\/]办公工具箱备份$/, ja: /[\\/]オフィスツールボックス バックアップ$/ }[process.env.PKG_LANG];
+if (OWN_BACKUP) ALLOW.push(OWN_BACKUP);
 const pages = [['tools.html', 380], ['start.html', 1280], ['settings.html', 1280], ['studio.html', 1280], ['workspace.html', 1280], ['workflow.html', 1280], ['pdf.html', 1280], ['ai-guide.html', 1280]];
 (async () => {
   const b = await chromium.launch(); let bad = 0;
