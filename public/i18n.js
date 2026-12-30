@@ -111,7 +111,7 @@
   function shared(){var best=null;[function(){return plugin().getItem(SHARED);},function(){return root.localStorage.getItem(SHARED);}].forEach(function(get){try{var v=JSON.parse(get());if(v&&typeof v.p==='string'&&(!best||v.at>best.at))best=v;}catch(ignore){}});return best;}
   // mode：save 保存到设置并通知其他窗口；sync 来自设置或其他窗口；preview 只改当前页面（设置页里试看）。
   function setPreference(p,mode){if(['auto','zh','ja','en'].indexOf(p)<0)p='auto';var before=lang,oldPref=pref;pref=p;lang=resolve(p);if(mode!=='preview')try{root.localStorage.setItem(KEY,p);}catch(ignore){}if(mode==='save'){share(p);if(root.WorkbenchSettings)root.WorkbenchSettings.update({ui:{language:p}}).catch(function(){});}var prefChanged=before!==lang||mode==='save'||oldPref!==pref;applyDocument();if(prefChanged)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});return lang;}
-  function pollShared(){var v=shared();if(v&&v.at>applied){applied=v.at;if(v.p!==pref)setPreference(v.p,'sync');}}
+  function pollShared(){if(root.RibbonQuiet&&root.RibbonQuiet.active())return;var v=shared();if(v&&v.at>applied){applied=v.at;if(v.p!==pref)setPreference(v.p,'sync');}}
   if(typeof setInterval==='function')setInterval(function(){try{pollShared();}catch(ignore){}},2000);
   // 没有 WPS 时，用本机服务报的系统语言；
   // WPS 自己的界面语言比浏览器语言更准：日文版 WPS 在“跟随系统”时显示日文。

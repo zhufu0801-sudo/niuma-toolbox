@@ -4,7 +4,9 @@
   function t(text){return I18n?I18n.t(text):String(text);}
   function mark(text){return I18n?I18n.mark(text):String(text);}
   var hostClass={et:'teal',wpp:'purple'};
-  function status(text,error){$('status').textContent=text;$('statusBox').className='status-box '+(error?'error':busy?'':'success');$('statusIcon').src=ToolIcons.path(error?'clean':'check');}
+  // 结果提示在最上面；点的按钮在下面、提示已经滚出画面时，让它贴在顶上一会儿，免得以为没反应。
+  var pinTimer=0;function pinStatus(){var b=$('statusBox');try{clearTimeout(pinTimer);b.classList.remove('pinned');if(b.getBoundingClientRect().bottom<60){b.classList.add('pinned');pinTimer=setTimeout(function(){b.classList.remove('pinned');},15000);}}catch(ignore){}}
+  function status(text,error){$('status').textContent=text;$('statusBox').className='status-box '+(error?'error':busy?'':'success');pinStatus();$('statusIcon').src=ToolIcons.path(error?'clean':'check');}
   // 换了文档（WPS 新窗口会沿用同一个侧栏）时，清掉上一个文档的操作结果，免得点“打开”打开别的文件。
   var lastDocKey='';
   function clearOldResults(){try{document.querySelectorAll('#libraryMessage,#ftStatus,#status,#statusBox,.fa-status,.ac-suggest,[data-result]').forEach(function(el){if(el.classList&&el.classList.contains('ac-suggest')){el.remove();return;}if(el.id==='status'||el.id==='statusBox')return;el.textContent='';});var r=document.getElementById('ftResult');if(r)r.hidden=true;}catch(ignore){}}
@@ -70,7 +72,7 @@
   function showView(view){setView(view);try{history.replaceState(null,'','?host='+h+'&view='+view);}catch(ignore){}}
   // 功能区再次点击入口时在当前页面内切换，不重新加载，已填写的内容保留。
   window.OfficeToolsUi={run:run,showView:showView};PaneBridge.listen(showView);
-  setView(new URLSearchParams(location.search).get('view')||'quick');refresh();setInterval(refresh,2500);
+  setView(new URLSearchParams(location.search).get('view')||'quick');refresh();setInterval(function(){if(!(window.RibbonQuiet&&RibbonQuiet.active()))refresh();},2500);
   if(OfficeTools.startLinkWatch)OfficeTools.startLinkWatch();$('loadHint').remove();
   // 实测 WPS 侧栏里只靠 DOMContentLoaded 时的翻译没有生效，这里在界面搭好后再明确翻一次。
   if(I18n)try{I18n.start();}catch(ignore){}

@@ -29,8 +29,9 @@
     if(!positions.length)return '当前选区没有找到对应文字。';
     if(!L.ask('仅替换当前选区中 '+positions.length+' 处匹配文字，保留选区外内容。是否执行？'))return '已取消。';
     if(position(a,'wps',active(a,'wps'))!==target||String(range.Text)!==text)throw Error('当前文档、选区或内容已变化，请重新执行。');
-    var start=range.Start;for(var i=positions.length-1;i>=0;i--)d.Range(start+positions[i],start+positions[i]+spec.find.length).Text=spec.replacement;
-    return '已替换当前选区中的 '+positions.length+' 处文字。';
+    var hits=[],done=0;L.pieces(d,range).forEach(function(p){for(var o=0;(o=p.text.indexOf(spec.find,o))!==-1;o+=spec.find.length)hits.push({p:p,at:o});});
+    for(var i=hits.length-1;i>=0;i--){var r=L.spot(d,hits[i].p,hits[i].at,spec.find.length);if(r){r.Text=spec.replacement;done++;}}
+    return '已替换当前选区中的 '+done+' 处文字。'+L.missed(positions.length-done);
   }
   L.addWordTable=addWordTable;
   T.register({id:'heading1',label:'一级标题',desc:'快速应用章节样式',icon:'heading1',group:'format',hosts:{wps:function(c){var s=wordSelection(c.a);s.Range.Style=-2;return '已将选中段落设为一级标题。';}}});

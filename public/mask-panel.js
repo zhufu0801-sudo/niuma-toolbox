@@ -149,7 +149,7 @@ function build(){var host=document.querySelector('section[data-panel="files"]'),
  if(office)host.after(box);else{var anchor=$('mailMergeSection')||$('pasteBarSection');if(anchor)anchor.after(box);else host.parentNode.insertBefore(box,host);}
  sync();if(S){fillProfiles();renderRecords();}}
 function documentKey(){try{var T=root.OfficeTools;if(!T)return '';var a=T.app(),h=T.host(),d=h==='et'?a.ActiveWorkbook:h==='wpp'?a.ActivePresentation:a.ActiveDocument;return h+'|'+String(d.FullName||d.Name);}catch(ignore){return '';}}
-function checkDocument(){var key=documentKey();if(busy)return;if(key!==lastDocument){lastDocument=key;found=[];foundModules=[];lastScope='';if(box){renderFound();say('');sync();}}}
+function checkDocument(){if(root.RibbonQuiet&&root.RibbonQuiet.active())return;var key=documentKey();if(busy)return;if(key!==lastDocument){lastDocument=key;found=[];foundModules=[];lastScope='';if(box){renderFound();say('');sync();}}}
 async function start(){lastDocument=documentKey();if(typeof setInterval==='function')setInterval(checkDocument,500);build();try{await refresh();build();}catch(e){if(box)say(e.message,true);}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 try{if(root.OfficeI18n&&root.OfficeI18n.onChange)root.OfficeI18n.onChange(function(){found=[];foundModules=[];build();});}catch(ignore){}

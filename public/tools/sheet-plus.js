@@ -165,7 +165,7 @@
   // ---- 15. 按列拆分成多个表、多表合并、每个工作表另存为文件 ----
   reg('splitByColumn','按列拆分成多表','按当前列的值，每类一张新工作表','copy',function(c){var a=c.a,r=cells(a),cell=a.ActiveCell;if(n(r.Rows.Count)===1&&n(r.Columns.Count)===1){var whole=null;try{whole=cell.CurrentRegion;}catch(ignore){}if(whole&&n(whole.Rows.Count)>=3)r=whole;}if(n(r.Rows.Count)<3)throw Error('没认出表格。请先点一下表格里要按它拆分的那一列，或连同表头选中整张表再执行。');if(merged(r))throw Error('选区里有合并单元格，请先取消合并。');limit(r);
     var k=n(cell.Column)-n(r.Column);if(k<0||k>=n(r.Columns.Count))throw Error('当前单元格不在选区里。请先选表，再按 Tab 或 Enter 把白色当前格移到要拆分的列。');
-    var v=grid(r),head=v[0],g=S.groupBy(v,k),groups=g.groups,order=g.order;
+    var v=grid(r);v=[v[0]].concat(v.slice(1).filter(function(row){return row.some(function(x){return !empty(x);});}));var head=v[0],g=S.groupBy(v,k),groups=g.groups,order=g.order;
     if(order.length>60)throw Error('“'+head[k]+'”列有 '+order.length+' 种不同的值，超过 60 张表。请换一列拆分。');
     if(!L.ask('将按“'+(head[k]==null?'第 '+(k+1)+' 列':L.mark(head[k]))+'”拆成 '+order.length+' 张新工作表（每张带表头）：'+order.slice(0,6).map(function(x){return '“'+L.mark(x)+'”';}).join('、')+(order.length>6?' 等':'')+'。原表不变。是否执行？'))return '已取消。';
     var src=sheet(a),fm=colFormats(src,n(r.Row)+1,n(r.Column),n(r.Column)+n(r.Columns.Count)-1);order.forEach(function(key){var ws=newSheet(a,key);writeAt(ws,[head].concat(groups[key]));try{ws.Rows.Item(1).Font.Bold=true;}catch(ignore){}applyFormats(ws,fm,2,groups[key].length);});try{src.Activate();}catch(ignore){}

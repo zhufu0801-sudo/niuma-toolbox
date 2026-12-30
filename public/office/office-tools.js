@@ -14,21 +14,23 @@
   function cardTitle(card){var i=root.OfficeI18n,s=String(card&&card.title||'');return i&&i.mark?s.replace(/^(\d+ 行 × \d+ 列表格：)?([\s\S]*)$/,function(all,head,rest){return (head||'')+(rest?i.mark(rest):'');}):s;}
   // ---- Excel ----
   function selected(context,props){var r=context.workbook.getSelectedRange();r.load(props||'rowCount,columnCount,address');return r;}
+  // 全选整张表、选中整列时，只处理有内容的那一块。
+  async function narrowed(context,props){var r=selected(context,'rowCount,columnCount');await context.sync();if(r.rowCount*r.columnCount>50000&&typeof r.getUsedRangeOrNullObject==='function'){var u=r.getUsedRangeOrNullObject(true);u.load(props);await context.sync();need(!u.isNullObject,'选区里没有内容。');return u;}r.load(props);await context.sync();return r;}
   function limit(r,max){need(r.rowCount*r.columnCount<=(max||2000),'一次最多处理 '+(max||2000)+' 个单元格，请缩小选区。');}
   var excel={
     formatHeader:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();var h=r.getRow(0);h.format.font.bold=true;h.format.font.color='#1F3864';h.format.fill.color='#DDEBF7';await context.sync();return '已美化选区第一行。';});},
-    fitColumns:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.autofitColumns();await context.sync();return '已按选区内容调整列宽。';});},
+    fitColumns:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();if(r.rowCount===1&&r.columnCount===1){context.workbook.worksheets.getActiveWorksheet().getUsedRange().format.autofitColumns();await context.sync();return '已按内容调整整张表的列宽。';}r.format.autofitColumns();await context.sync();return '已按选区内容调整列宽。';});},
     wrapCells:function(api){return api.Excel.run(async function(context){var r=selected(context);await context.sync();r.format.wrapText=true;r.format.autofitRows();await context.sync();return '已开启自动换行并调整行高。';});},
-    trimCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
+    trimCells:function(api){return api.Excel.run(async function(context){var r=await narrowed(context,'rowCount,columnCount,values,formulas');limit(r);var n=0;
       for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j]))continue;var t=v.replace(/^[\s　]+|[\s　]+$/g,'');if(t!==v){r.getCell(i,j).values=[[keep(t)]];n++;}}
       await context.sync();return n?'已清理 '+n+' 个单元格的首尾空格，公式和数值不变。':'没有需要清理的文本单元格。';});},
-    centerAcross:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();
+    centerAcross:function(api){return api.Excel.run(async function(context){var r=await narrowed(context,'rowCount,columnCount,values,formulas');
       need(r.columnCount>=2,'请横向选择标题所在的一行及右侧要跨过的空白单元格，例如 A1:F1。');limit(r);
       for(var i=0;i<r.rowCount;i++){var filled=0;for(var j=0;j<r.columnCount;j++)if(!blank(r.values[i][j],r.formulas[i][j]))filled++;need(filled<=1,'第 '+(i+1)+' 行选区里有多个非空单元格。跨列居中只适合“左边一格标题、右边都空”，不会清空其他内容。');}
       r.format.horizontalAlignment='CenterAcrossSelection';await context.sync();return '已设置跨列居中：标题看起来居中，单元格仍各自独立，可单独选取、排序和筛选。';});},
     shrinkToFit:function(api){return api.Excel.run(async function(context){var r=selected(context);r.format.load('wrapText');await context.sync();var wrapped=r.format.wrapText===true;if(wrapped)r.format.wrapText=false;r.format.shrinkToFit=true;await context.sync();
       return '已开启缩小字体填充，单元格的值不变。'+(wrapped?'原来的自动换行已关闭（两者不能同时生效）。':'')+'文字很长时字会很小，请检查可读性或改用自动换行。';});},
-    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas,numberFormat');await context.sync();limit(r);var fills=[],edge=0;
+    fillBlanks:function(api,o){return api.Excel.run(async function(context){var r=await narrowed(context,'rowCount,columnCount,values,formulas,numberFormat');limit(r);var fills=[],edge=0;
       for(var j=0;j<r.columnCount;j++){var last;for(var i=0;i<r.rowCount;i++){if(blank(r.values[i][j],r.formulas[i][j])){if(last===undefined)edge++;else fills.push([i,j,r.values[last][j],last]);}else last=i;}last=undefined;}
       if(!fills.length)return '选区里没有需要填充的真正空白单元格。只含空格的单元格和公式不算空白。';
       if(!(o&&o.confirmed))return {confirm:'将把 '+fills.length+' 个空白单元格填成同列上方最近的内容'+(edge?'（每列顶端的 '+edge+' 个空白没有上一格，会跳过）':'')+'。\n请先确认空白确实表示“同上”，而不是缺失或 0。是否执行？'};
@@ -38,7 +40,7 @@
       if(!(o&&o.confirmed))return {confirm:'将按整行内容删除选区中的重复行（第一行视为表头，保留第一次出现的行）。重要文件请先另存一份。是否执行？'};
       var cols=[];for(var j=0;j<r.columnCount;j++)cols.push(j);var res=r.removeDuplicates(cols,true);res.load('removed,uniqueRemaining');await context.sync();return '已删除 '+res.removed+' 行重复数据，保留 '+res.uniqueRemaining+' 行。';});},
     filterCells:function(api){return api.Excel.run(async function(context){var r=selected(context);var ws=context.workbook.worksheets.getActiveWorksheet();var af=ws.autoFilter;af.load('enabled');await context.sync();if(af.enabled){af.remove();await context.sync();return '已关闭筛选按钮。';}af.apply(r);await context.sync();return '已打开筛选按钮。';});},
-    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount,values,formulas');await context.sync();limit(r);var n=0;
+    replaceText:function(api,o){var find=String(o&&o.find||''),rep=String(o&&o.replace||'');if(!find)return Promise.reject(Error('请填写要查找的文字。'));return api.Excel.run(async function(context){var r=await narrowed(context,'rowCount,columnCount,values,formulas');limit(r);var n=0;
       for(var i=0;i<r.rowCount;i++)for(var j=0;j<r.columnCount;j++){var v=r.values[i][j];if(typeof v!=='string'||isFormula(r.formulas[i][j])||v.indexOf(find)<0)continue;var t=v.split(find).join(rep);r.getCell(i,j).values=[[keep(t)]];n++;}
       await context.sync();return n?'已替换 '+n+' 个单元格中的文字，公式和数值不变。':'选区里没有找到要替换的文字。';});},
     fitPicturesToCells:function(api){return api.Excel.run(async function(context){var r=selected(context,'rowCount,columnCount');var sheet=context.workbook.worksheets.getActiveWorksheet();var shapes=sheet.shapes;shapes.load('items/type,items/left,items/top,items/width,items/height');await context.sync();limit(r);

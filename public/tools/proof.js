@@ -27,7 +27,7 @@ function sendCheck(c){var a=c.a,d=c.d,lines=[],comments=0,revs=0,tracking=false,
   var NAMES=ja()?{'Author':'作成者','Last Author':'最終更新者','Manager':'管理者','Company':'会社名'}:Z({'Author':'作者','Last Author':'最后修改人','Manager':'经理','Company':'单位'});
   if(comments)lines.push(M('批注 '+comments+' 条','コメント '+comments+' 件'));if(revs)lines.push(M('没有接受的修订 '+revs+' 处','未承諾の変更履歴 '+revs+' 件'));if(tracking)lines.push(M('“修订”模式还开着（对方打开会看到修改痕迹）','「変更履歴の記録」がオンのままです（相手に変更の跡が見えます）'));
   if(hidden.length)lines.push(M('隐藏文字 '+hidden.length+' 处（屏幕上看不见，但对方能显示出来）','隠し文字 '+hidden.length+' か所（画面には見えませんが、相手は表示できます）'));if(marks.length)lines.push(M('高亮标记 '+marks.length+' 处','蛍光ペン '+marks.length+' か所'));
-  if(people.length)lines.push(M('文件属性里有：','ファイルのプロパティ：')+people.map(function(p){return NAMES[p.k]+M('“'+p.v+'”','「'+p.v+'」');}).join(M('、','、')));
+  if(people.length)lines.push(M('文件属性里有：','ファイルのプロパティ：')+people.map(function(p){return NAMES[p.k]+(root.OfficeI18n&&root.OfficeI18n.lang()==='en'?' ':'')+M('“'+p.v+'”','「'+p.v+'」');}).join(M('、','、')));
   if(!lines.length)return M('检查完毕：没有批注、修订、隐藏文字和高亮，文件属性里也没有作者信息，可以放心发送。','チェック完了：コメント・変更履歴・隠し文字・蛍光ペンはなく、プロパティにも作成者情報はありません。このまま送って大丈夫です。');
   var report=M('发送前检查发现：','送付前チェックの結果：')+'\n· '+lines.join('\n· ');
   var todo=[];if(comments)todo.push(M('删除全部批注','コメントをすべて削除'));if(revs)todo.push(M('接受全部修订','変更履歴をすべて承諾'));if(tracking)todo.push(M('关闭修订模式','変更履歴の記録をオフ'));if(hidden.length)todo.push(M('删除隐藏文字','隠し文字を削除'));if(marks.length)todo.push(M('去掉高亮','蛍光ペンを解除'));if(people.length)todo.push(M('清空作者和单位信息','作成者・会社名を消去'));
@@ -46,15 +46,16 @@ T.register({id:'sendCheck',label:'发送前检查',desc:'查批注、修订、�
 
 // ---- 错别字与标点检查 ----
 function scopeOf(a,d){var s=a.Selection,t=text(s&&s.Text).replace(/[\r\n\u0007\s]/g,'');if(t.length>1)return {r:s.Range,all:false};return {r:d.Content,all:true};}
+function paraPiece(r,t){var s=n(r.Start),e=n(r.End),body=t.replace(/[\r\u0007]+$/,'');if(body!==t)e-=1;return {text:body,start:s,end:e,exact:!(e>s)||e-s===body.length};}
 function proofCheck(c){var a=c.a,d=c.d,mode=['comment','fix','clear'].indexOf(text((c.options||{}).mode))>=0?c.options.mode:'comment';
   if(mode==='clear'){var gone=0;undoable(a,'清除检查批注',function(){for(var i=n(d.Comments.Count);i>=1;i--){var cm=d.Comments.Item(i);var ct=text(cm.Range.Text);if(MARKS.some(function(m){return ct.indexOf(m)===0;})){try{cm.Delete();gone++;}catch(ignore){}}}});return gone?M('已删除工具加的 '+gone+' 条检查批注，你自己的批注没有动。','ツールが付けたチェック用コメント '+gone+' 件を削除しました。ご自分のコメントはそのままです。'):M('没有找到工具加的检查批注。','ツールが付けたチェック用コメントはありません。');}
   var sc=scopeOf(a,d);if(sc.all&&!L.ask(M('没有选中文字，将检查整篇文档。是否继续？','文字が選択されていないので、文書全体をチェックします。続行しますか？')))return M('已取消。','キャンセルしました。');
   var paras=sc.r.Paragraphs,count=n(paras.Count);if(count>20000)throw Error(M('文档太长（超过 2 万段），请选中一部分再检查。','文書が長すぎます（2 万段落超）。一部を選択してからチェックしてください。'));
-  var issues=[];for(var i=1;i<=count;i++){var p=paras.Item(i),r=p.Range,t=text(r.Text),start=n(r.Start);if(!t.replace(/[\r\u0007\s]/g,''))continue;P.check(t.replace(/[\r\u0007]+$/,''),{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'}).forEach(function(x){x.start+=start;x.end+=start;x.para=i;issues.push(x);});}
+  var issues=[];for(var i=1;i<=count;i++){var p=paras.Item(i),r=p.Range,t=text(r.Text),start=n(r.Start);if(!t.replace(/[\r\u0007\s]/g,''))continue;var piece=paraPiece(r,t);P.check(t.replace(/[\r\u0007]+$/,''),{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'}).forEach(function(x){x.p=piece;x.at=x.start;x.len=x.end-x.start;x.start+=start;x.end+=start;x.para=i;issues.push(x);});}
   if(!issues.length)return M('检查了 '+count+' 段，没有发现常见错别字和标点问题。（只按规则检查常见错误，不能代替人工校对。）',count+' 段落をチェックし、よくある誤字や句読点の問題は見つかりませんでした。（ルールに基づく簡易チェックです。人の校正の代わりにはなりません。）');
   var MAX=300,fixed=0,noted=0,SUM=P.summary(issues,root.OfficeI18n?root.OfficeI18n.lang():'zh'),MK=mark(),list=issues.slice().sort(function(x,y){return y.start-x.start;});
   if(mode==='fix'&&!L.ask(M('发现 '+issues.length+' 处可能的问题（'+SUM+'）。\n能确定改法的直接改掉，其余的加批注。可以用 WPS 撤销恢复。是否继续？','問題の可能性がある箇所が '+issues.length+' 件あります（'+SUM+'）。\n直し方が決まっているものは直接修正し、残りにはコメントを付けます。WPS の「元に戻す」で戻せます。続行しますか？')))return M('已取消。','キャンセルしました。');
-  undoable(a,mode==='fix'?'改正错别字和标点':'检查错别字和标点',function(){list.forEach(function(x){var r=d.Range(x.start,x.end);if(mode==='fix'&&x.fix!=null){try{r.Text=x.fix;fixed++;}catch(ignore){}return;}if(noted>=MAX)return;try{d.Comments.Add(r,MK+x.msg);noted++;}catch(ignore){}});});
+  undoable(a,mode==='fix'?'改正错别字和标点':'检查错别字和标点',function(){list.forEach(function(x){var r=L.spot(d,x.p,x.at,x.len);if(!r)return;if(mode==='fix'&&x.fix!=null){try{r.Text=x.fix;fixed++;}catch(ignore){}return;}if(noted>=MAX)return;try{d.Comments.Add(r,MK+x.msg);noted++;}catch(ignore){}});});
   var more=issues.length-fixed-noted>0&&noted>=MAX;
   if(ja())return (mode==='fix'?fixed+' か所を修正しました':'問題の可能性がある箇所が '+issues.length+' 件あります（'+SUM+'）')+(noted?'。'+noted+' か所にコメントを付けたので、1 件ずつ確認してください':'')+(more?'。コメントは最大 '+MAX+' 件なので、直したあともう一度チェックしてください':'')+'。\nコメントは「'+MK+'」で始まります。確認後「チェック用コメントを削除」でまとめて消せます（ご自分のコメントは消えません）。';
   return (mode==='fix'?'已改正 '+fixed+' 处':'发现 '+issues.length+' 处可能的问题（'+SUM+'）')+(noted?'，'+noted+' 处加了批注，请逐条看一下':'')+(more?'；批注最多加 '+MAX+' 条，剩下的请改完后再检查一次':'')+'。\n批注以“'+MK+'”开头；看完后选“清除检查批注”可以一次删掉，你自己的批注不受影响。';}
@@ -67,21 +68,21 @@ function clipText(t,k){t=text(t).replace(/[\r\u0007]+/g,'');return t.length>k?t.
 async function jaStyle(c){var a=c.a,d=c.d,o=c.options||{},to=o.to==='polite'?'polite':'plain',plain=o.plain==='da'?'da':'dearu';
   var sc=scopeOf(a,d);if(sc.all&&!L.ask(M('没有选中文字，将转换整篇文档。是否继续？','文字が選択されていないので、文書全体を変換します。続行しますか？')))return M('已取消。','キャンセルしました。');
   var ps=sc.r.Paragraphs,count=n(ps.Count);if(count>5000)throw Error(M('文档太长（超过 5000 段），请选中一部分再转换。','文書が長すぎます（5000 段落超）。一部を選択してから変換してください。'));
-  var list=[];for(var i=1;i<=count;i++){var r=ps.Item(i).Range;list.push({start:n(r.Start),text:text(r.Text).replace(/[\r\u0007]+$/,'')});}
+  var list=[];for(var i=1;i<=count;i++){var r=ps.Item(i).Range;list.push(paraPiece(r,text(r.Text)));}
   if(!list.some(function(p){return /[぀-ヿ]/.test(p.text);}))throw Error(M('选中的内容里没有日文。','選択範囲に日本語の文章がありません。'));
   var res=await tool('ja-style',{paragraphs:list.map(function(p){return p.text;}),to:to,plain:plain});
   if(!res.edits&&!res.notes)return to==='plain'?M('没有找到敬体（です・ます）的句子，不需要转换。','です・ます体の文は見つかりませんでした。'):M('没有找到简体（だ・である）的句子，不需要转换。','である体（だ・である）の文は見つかりませんでした。');
   var sample=[];res.paragraphs.forEach(function(p,i){if(sample.length>=3||!p.edits.length)return;var t=list[i].text,out=t;p.edits.slice().sort(function(x,y){return y.start-x.start;}).forEach(function(e){out=out.slice(0,e.start)+e.text+out.slice(e.end);});sample.push(clipText(t,40)+'\n  → '+clipText(out,40));});
   var goal=to==='plain'?(plain==='da'?M('だ体','だ体'):M('である体','である体')):M('です・ます体','です・ます体');
   if(!L.ask(M('将把 '+res.edits+' 处改成'+goal+'，例如：\n','次の '+res.edits+' か所を'+goal+'に変えます。例：\n')+sample.join('\n')+(res.notes?M('\n\n另有 '+res.notes+' 处请求句（〜ください 等）改了会不自然，不改，只加批注提示。','\n\n依頼の表現（〜ください など）'+res.notes+' か所は自然に変えられないため、変えずにコメントで知らせます。'):'')+M('\n\n「」里的引用不改。可以用 WPS 撤销恢复。是否继续？','\n\n「」内の引用は変えません。WPS の「元に戻す」で戻せます。続行しますか？')))return M('已取消。','キャンセルしました。');
-  var all=[],notes=[];res.paragraphs.forEach(function(p,i){var base=list[i].start;p.edits.forEach(function(e){all.push({s:base+e.start,e:base+e.end,t:e.text,from:e.from});});p.notes.forEach(function(x){notes.push({s:base+x.start,e:base+x.end});});});
+  var all=[],notes=[];res.paragraphs.forEach(function(p,i){var base=list[i].start;p.edits.forEach(function(e){all.push({p:list[i],at:e.start,len:e.end-e.start,s:base+e.start,e:base+e.end,t:e.text,from:e.from});});p.notes.forEach(function(x){notes.push({p:list[i],at:x.start,len:x.end-x.start,s:base+x.start,e:base+x.end});});});
   var done=0,skipped=0,mk=mark();
   undoable(a,M('日文文体转换','文体の変換'),function(){
     notes.sort(function(x,y){return y.s-x.s;});all.sort(function(x,y){return y.s-x.s;});
     // 先改文字再加批注会错位：从后往前合并处理
     var steps=all.map(function(x){return {pos:x.s,ed:x};}).concat(notes.map(function(x){return {pos:x.s,note:x};})).sort(function(x,y){return y.pos-x.pos;});
-    steps.forEach(function(st){if(st.note){try{d.Comments.Add(d.Range(st.note.s,st.note.e),mk+M('请求句没有自动改。需要的话改成「〜されたい」「〜してほしい」等。','依頼の表現は自動で変えていません。必要なら「〜されたい」「〜してほしい」などに直してください。'));}catch(ignore){}return;}
-      var x=st.ed,r=d.Range(x.s,x.e);if(x.from&&text(r.Text)!==x.from){skipped++;return;}try{if(x.t)r.Text=x.t;else r.Delete();done++;}catch(ignore){skipped++;}});});
+    steps.forEach(function(st){if(st.note){try{var nr=L.spot(d,st.note.p,st.note.at,st.note.len);if(nr)d.Comments.Add(nr,mk+M('请求句没有自动改。需要的话改成「〜されたい」「〜してほしい」等。','依頼の表現は自動で変えていません。必要なら「〜されたい」「〜してほしい」などに直してください。'));}catch(ignore){}return;}
+      var x=st.ed,r=L.spot(d,x.p,x.at,x.len);if(!r||x.from&&text(r.Text)!==x.from){skipped++;return;}try{if(x.t)r.Text=x.t;else r.Delete();done++;}catch(ignore){skipped++;}});});
   return M('已改成'+goal+'：'+done+' 处。',goal+'に変えました：'+done+' か所。')+(skipped?M('\n有 '+skipped+' 处因为文字里有域或隐藏内容，位置对不上，没有改，请手动看一下。','\n'+skipped+' か所はフィールドや隠し文字があり位置が合わないため、変えていません。手動で確認してください。'):'')+(notes.length?M('\n请求句加了 '+notes.length+' 条批注；看完后用“错别字与标点检查 → 清除检查批注”可以一次删掉。','\n依頼の表現に '+notes.length+' 件のコメントを付けました。確認後「誤字・句読点チェック → チェック用コメントを削除」でまとめて消せます。'):'')+M('\n只改句末等处的词尾，建议再通读一遍。','\n文末などの語尾だけを変えています。念のため通して読んでください。');}
 T.register({id:'jaStyle',label:'日文文体转换',desc:'日文的敬体和简体互换，不用 AI，只改句末，引用不动',icon:'type',group:'proof',undo:false,ownConfirm:['wps'],keywords:'文体 です ます である だ 敬体 常体 変換 日文 日语 口調 論文 レポート 文末',fields:[{key:'to',label:'改成',options:[{value:'plain',label:'简体（です・ます → である）'},{value:'polite',label:'敬体（である・だ → です・ます）'}],value:'plain'},{key:'plain',label:'简体的写法',options:[{value:'dearu',label:'〜である（论文、报告）'},{value:'da',label:'〜だ（随笔、内部资料）'}],value:'dearu'}],hosts:{wps:jaStyle}});
 

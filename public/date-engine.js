@@ -20,6 +20,8 @@ var ERA_BY={};ERAS.forEach(function(e){ERA_BY[e.name]=e;ERA_BY[e.short]=e;ERA_BY
 function z2h(s){return String(s).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[／－．]/g,function(c){return {'／':'/','－':'-','．':'.'}[c];});}
 function fromSerial(n){if(!(n>=1&&n<2958466))return null;var d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);return day(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
 function toSerial(d){return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/86400000);}
+var EN_DAY='(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?\\.?,?)?',EN_MDY=new RegExp('^'+EN_DAY+'([a-z]{3,9})\\.?(\\d{1,2})(?:st|nd|rd|th)?,(\\d{4})$','i'),EN_DMY=new RegExp('^'+EN_DAY+'(\\d{1,2})(?:st|nd|rd|th)?([a-z]{3,9})\\.?,?(\\d{4})$','i');
+function monthOf(s){s=s.toLowerCase();if(s==='sept')return 9;for(var i=0;i<12;i++){var full=MONTH[i].toLowerCase();if(s===full||s===full.slice(0,3))return i+1;}return 0;}
 function parse(input,opts){opts=opts||{};
   if(input instanceof Date)return isNaN(input)?null:day(input.getFullYear(),input.getMonth()+1,input.getDate());
   if(typeof input==='number')return opts.allowSerial?fromSerial(input):null;
@@ -28,6 +30,9 @@ function parse(input,opts){opts=opts||{};
   if((m=s.match(/^(令和|平成|昭和|大正|明治|[RHSTMrhstm])\.?(元|\d{1,2})[年.\/-](\d{1,2})[月.\/-](\d{1,2})日?$/))){var e=ERA_BY[m[1]],y=e.start.getFullYear()+(m[2]==='元'?1:Number(m[2]))-1;return valid(y,+m[3],+m[4]);}
   if((m=s.match(/^(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})日?$/)))return valid(+m[1],+m[2],+m[3]);
   if((m=s.match(/^(\d{4})(\d{2})(\d{2})$/)))return valid(+m[1],+m[2],+m[3]);
+  // 英文写法：November 21, 2026、Nov 21, 2026、Sat, Nov 21, 2026、21 November 2026。空格上面已经去掉了。
+  if((m=s.match(EN_MDY))&&monthOf(m[1]))return valid(+m[3],monthOf(m[1]),+m[2]);
+  if((m=s.match(EN_DMY))&&monthOf(m[2]))return valid(+m[3],monthOf(m[2]),+m[1]);
   if((m=s.match(/^(\d{1,2})[月\/](\d{1,2})日?$/))&&opts.defaultYear)return valid(opts.defaultYear,+m[1],+m[2]);
   if(opts.allowSerial&&/^\d+(\.\d+)?$/.test(s))return fromSerial(Number(s));
   return null;}

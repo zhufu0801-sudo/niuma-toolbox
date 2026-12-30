@@ -56,6 +56,7 @@ main{padding:12px 12px 8px}
 /* ---- 结果提示 ---- */
 .status-box{display:flex;align-items:flex-start;gap:7px;margin:10px 0 14px;padding:8px 10px;font-size:12px;line-height:1.7;color:var(--muted);border-left:3px solid var(--rule);background:var(--paper);white-space:pre-wrap;overflow-wrap:anywhere}
 .status-box>img{width:13px;height:13px;margin-top:3px;flex:none;opacity:.7}
+.status-box.pinned{position:sticky;top:54px;z-index:1;max-height:45vh;overflow:auto;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .status-box.success{color:var(--ok);border-left-color:var(--ok);background:var(--ok-bg)}
 .status-box.error{color:var(--err);border-left-color:var(--err);background:var(--err-bg)}
 .load-hint{margin:0 0 10px;padding:8px 10px;font-size:12px;line-height:1.7;color:var(--err);background:var(--err-bg);opacity:0;animation:hint-in .2s 4s forwards}
@@ -168,6 +169,8 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 /* ---- 窄侧栏：WPS 默认侧栏只有 150～200px 宽 ---- */
 @media(max-width:320px){.view-tabs button img{display:none}}
 @media(max-width:420px){html[lang=en] .view-tabs button img{display:none}}
+html[lang=en] .view-tabs button{flex:1 1 auto}
+@media(max-width:300px){html[lang=en] .view-tabs{flex-wrap:wrap}html[lang=en] .view-tabs button{flex:1 0 30%;padding-top:6px;padding-bottom:6px}}
 @media(max-width:360px){html[lang=ja] .view-tabs button img{display:none}html[lang=ja] .view-tabs button{font-size:11.5px}}
 @media(max-width:260px){
   .app-header{padding:10px 10px 8px;gap:8px}
@@ -206,7 +209,7 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 .file-tools-panel h4{margin:14px 0 4px;font-size:13px}.file-tools-panel textarea{width:100%;box-sizing:border-box;margin-top:6px}
 .ft-history{margin:6px 0}.ft-hist-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--rule);font-size:12px}
 .ft-hist-row button{flex:none}
-.file-tools-panel summary strong,.ai-chat-panel summary strong{margin-right:6px}
+summary strong{margin-right:6px}
 #atCancel,#acCancel{margin-top:6px;width:100%}
 .library-panel label,.print-copy-panel label{display:block;margin:12px 0 5px;font-size:12px;line-height:1.6}
 .library-panel input,.library-panel select,.library-panel textarea,.print-copy-panel input,.print-copy-panel select{display:block;width:100%;box-sizing:border-box;margin:5px 0 8px;padding:8px;border:1px solid var(--field,#858f9c);border-radius:5px;background:#fff;color:inherit;font:inherit}

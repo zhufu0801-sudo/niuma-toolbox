@@ -389,11 +389,12 @@ Tested:
 - PDF workspace, workflows, slide studio, content workspace and settings: used the way you would, and the created files opened and checked.
 - Mac: installation, local service, removal, PDF Tools, the Finder right-click menu, text in pictures and clipboard history.
 
+- WPS Writer, Spreadsheets and Presentation with the English interface: common tools (dates, typos, spaces, splitting a sheet, slide titles, Word to slides) used the usual way on a real Windows 11 computer.
+
 Not tested yet:
 
 - Buttons inside WPS and Office for Mac.
 - Long workflows run inside WPS, and many documents open at once.
-- WPS with an English interface.
 - Centrally managed company computers and different security software.
 
 Source code and problem reports: github.com/zhufu0801-sudo/niuma-toolbox.

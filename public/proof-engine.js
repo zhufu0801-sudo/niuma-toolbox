@@ -20,6 +20,9 @@ var SPACE_BEFORE=/[ 　\t]+(?=[，。、；：！？）》」』】])/g;
 var HALF_PAREN=new RegExp('\\(([^()\\n]{0,40}['+CJK+KANA+'][^()\\n]{0,40})\\)','g');
 var DOTS=/。{3,}|(?:\.\s?){3,}(?=[㐀-鿿぀-ヿ]|\s*$)/g;
 var HALF_KANA=/[ｦ-ﾟ]+/g;
+// 英文：连写两次几乎都是多打的词（that that、had had 这类说得通的不收）；标点前多空格；逗号后少空格；词中间多空格；半角括号不成对。
+var EN_REPEAT=/\b(the|a|an|of|to|in|on|at|for|and|or|are|was|were|be|with|by|as|it|this|we|you|they|from|will|can|not|have|has|if|but)[ \t]+\1\b(?!['’-])/gi;
+var EN_SPACE=/([A-Za-z0-9)%"”’])([ \t]+)([,.])(?![.\d,])/g,EN_COMMA=/([a-z]{2}),(?=[a-z]{2,}[ ,.])/g,EN_DOUBLE=/([A-Za-z,;])( {2,})(?=[A-Za-z(])/g;
 var PAIRS=[['（','）'],['“','”'],['《','》'],['【','】'],['「','」'],['『','』'],['‘','’']];
 function hasKana(t){return /[぀-ヿ]/.test(t);}
 function hasCjk(t){return /[㐀-鿿]/.test(t);}
@@ -41,6 +44,12 @@ function check(text,opts){LANG=opts&&(opts.lang==='ja'||opts.lang==='en')?opts.l
   SPACE_BEFORE.lastIndex=0;while((m=SPACE_BEFORE.exec(text)))push(out,m.index,m.index+m[0].length,'punct',m[0],'',['标点前面多了空格','句読点の前に余分なスペースがあります']);
   DOTS.lastIndex=0;while((m=DOTS.exec(text))){if(!hasCjk(text.slice(Math.max(0,m.index-3),m.index)))continue;push(out,m.index,m.index+m[0].length,'punct',m[0],ja?'…':'……',['省略号应为“'+(ja?'…':'……')+'”','省略記号は「'+(ja?'…':'……')+'」にしてください']);}
   HALF_KANA.lastIndex=0;while((m=HALF_KANA.exec(text))){var full=m[0].normalize('NFKC');if(full!==m[0])push(out,m.index,m.index+m[0].length,'width',m[0],full,['半角片假名“'+m[0]+'”应为全角“'+full+'”','半角カタカナ「'+m[0]+'」は全角「'+full+'」にしてください']);}
+  EN_REPEAT.lastIndex=0;while((m=EN_REPEAT.exec(text))){if(m[0]==='A a'&&/\S\s*$/.test(text.slice(0,m.index)))continue;push(out,m.index,m.index+m[0].length,'repeat',m[0],m[1],['英文单词重复写了两次：“'+m[0]+'”','英単語が重なっています：「'+m[0]+'」']);}
+  EN_SPACE.lastIndex=0;while((m=EN_SPACE.exec(text))){var s0=m.index+m[1].length,nx=text.charAt(m.index+m[0].length);if(m[3]==='.'&&/[A-Za-z]/.test(nx))continue;push(out,s0,s0+m[2].length+1,'punct',m[2]+m[3],m[3]+(/[A-Za-z]/.test(nx)?' ':''),['英文标点前面多了空格：“'+m[3]+'”','英文の「'+m[3]+'」の前に余分なスペースがあります']);}
+  EN_COMMA.lastIndex=0;while((m=EN_COMMA.exec(text))){if(/[@\/\\_=&?]\S*$/.test(text.slice(Math.max(0,m.index-60),m.index)))continue;var c0=m.index+m[1].length;push(out,c0,c0+1,'punct',',',', ',['英文逗号后面少了空格','英文のカンマの後ろにスペースがありません']);}
+  EN_DOUBLE.lastIndex=0;while((m=EN_DOUBLE.exec(text))){var d0=m.index+m[1].length;push(out,d0,d0+m[2].length,'punct',m[2],' ',['英文单词之间多了空格','英単語の間に余分なスペースがあります']);}
+  // 中日文段落里的半角括号上面已经查过；这里只看纯英文段落，“a)”“1)”这种编号不算。
+  if(!hasCjk(text)&&!ja){var st=[];for(var q=0;q<text.length;q++){var cq=text.charAt(q);if(cq==='(')st.push(q);else if(cq===')'){if(st.length)st.pop();else if(!/(^|[\s,;])[A-Za-z0-9]{1,3}$/.test(text.slice(Math.max(0,q-5),q))&&!/[:;=]-?$/.test(text.slice(0,q)))push(out,q,q+1,'bracket',')',null,['“)”前面没有对应的“(”','「)」に対応する「(」がありません']);}}st.forEach(function(at3){push(out,at3,at3+1,'bracket','(',null,['“(”没有对应的“)”','「(」に対応する「)」がありません']);});}
   PAIRS.forEach(function(p){var open=0,first=-1,last=-1;for(var i=0;i<text.length;i++){var ch=text.charAt(i);if(ch===p[0]){if(open===0)first=i;open++;}else if(ch===p[1]){if(open===0){push(out,i,i+1,'bracket',ch,null,['“'+ch+'”前面没有对应的“'+p[0]+'”','「'+ch+'」に対応する「'+p[0]+'」がありません']);}else open--;last=i;}}if(open>0)push(out,first,first+1,'bracket',p[0],null,['“'+p[0]+'”后面没有对应的“'+p[1]+'”','「'+p[0]+'」に対応する「'+p[1]+'」がありません']);});
   // 同一位置只保留一条（重叠时保留先出现、范围更大的）。
   out.sort(function(a,b){return a.start-b.start||(b.end-b.start)-(a.end-a.start);});var kept=[],end=-1;out.forEach(function(x){if(x.start>=end||x.kind==='bracket'&&x.end<=x.start+1&&x.start>=end){kept.push(x);end=Math.max(end,x.end);}});return kept;}
