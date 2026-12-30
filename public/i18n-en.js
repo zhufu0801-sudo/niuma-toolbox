@@ -4306,6 +4306,13 @@ var TEMPLATES={
 "范围：{0}!{1}":"Range: {0}!{1}",
 "预计处理 {0} 项。":"{0} items to process.",
 "将改名 {0} 个工作表，例如：{1}。是否执行？":"{0} sheets will be renamed, for example: {1}. Continue?",
+"将生成新的 PPT 并打开（标题：{0}），原文档不变。":"A new presentation will be created and opened (title: {0}). The document is not changed.",
+"{0} 个标题下面没有内容，已跳过。":"Headings skipped because they have no content: {0}.",
+"光标不在表格里。要美化整篇文档的 {0} 张表格吗？":"The cursor is not in a table. Format every table in the document ({0} in total)?",
+"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。{2}":"Pictures wider than the text area, reduced to {1} cm in proportion: {0}. {2}",
+"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。表格里的图片还受列宽限制，请另外检查。":"Pictures wider than the text area, reduced to {1} cm in proportion: {0}. Pictures in tables are also limited by the column width; please check them.",
+"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。":"Pictures without the proportions of an ID card (about 1.59:1): {0}. Crop the extra background first.",
+"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先用 WPS 的“裁剪”去掉多余背景，再执行。":"Pictures without the proportions of an ID card (about 1.59:1): {0}. Crop the extra background in WPS first.",
 "{0} 收":"To: {0}",
 "邮编 {0}":"Postal code {0}",
 "找不到这个模型或接口地址，请点“获取模型列表”重新选择模型。{0}":"This model or API address was not found. Click “Get model list” and choose a model again. {0}",
@@ -4431,7 +4438,6 @@ var TEMPLATES={
 "将用结果覆盖选中的 {0} 个单元格{1}":"The result will overwrite the {0} selected cells{1}",
 "。{0}的撤销不能还原这一步。是否继续？":". Undo in {0} cannot restore this step. Continue?",
 "整理出 {0} 节：{1}{2}。{3}{4}":"{0} sections found: {1}{2}. {3}{4}",
-"{0} 个标题下面没有内容，已跳过。":"{0} headings have no content and were skipped.",
 "超过 {0} 节，后面 {1} 节没有放进去。":"There are more than {0} sections; the last {1} were left out.",
 "已添加 {0} 张图片，点“识别文字”。":"{0} pictures added. Click “Recognize text”.",
 "{0} 超过 20 MB，请缩小后再试。":"{0} is larger than 20 MB. Make it smaller and try again.",
@@ -4605,7 +4611,6 @@ var TEMPLATES={
 "已关闭 {0} 个段落的“允许西文在单词中间换行”。":"“Allow Latin text to wrap mid-word” was turned off in {0} paragraphs.",
 "已把 {0} 个图片段落的固定行距改成单倍行距（不再只显示一条）。浮动图片请右键 →“环绕方式 → 嵌入型”，Word 版加载项不能直接修改。":"Fixed line spacing was changed to single in {0} paragraphs with pictures, so they are no longer cut to a strip. For floating pictures, right-click → Wrap Text → In Line with Text; Word add-ins cannot change this directly.",
 "已把所选内容放进单独的一节并改为横向（插入了 {0} 个分节符）。页眉页脚沿用前一节；需要不同的页眉时，在页眉里取消“同前节”。":"The selection is now in its own landscape section ({0} section breaks added). Headers and footers follow the previous section; for a different header, turn off “Link to Previous” in the header.",
-"光标不在表格里。要美化整篇文档的 {0} 张表格吗？":"The cursor is not in a table. Format all {0} tables in the document?",
 "已美化 {0} 张表格：全框线、表头加粗加底色并在每页重复、内容上下居中、宽度适应页面。{1}之后插图不撑宽请在“表格属性 → 选项”里取消“自动重调尺寸以适应内容”。":"{0} tables formatted: all borders, bold shaded header repeated on each page, centered vertically, width fitted to the page. {1}To keep later pictures from widening columns, clear “Automatically resize to fit contents” under Table Properties → Options.",
 "其中 {0} 张有些框线没画上，请选中表格再点“边框 → 所有框线”。":"Some borders are missing in {0} of them. Select the table and click Borders → All Borders. ",
 "已加粗 {0} 处行内标题（到冒号为止，后面的正文不变）。":"{0} inline titles are now bold (up to the colon; the text after it is unchanged).",
@@ -4685,13 +4690,11 @@ var TEMPLATES={
 "已替换 {0} 处。":"{0} places replaced.",
 "已在选区后插入 {0} 行 × {1} 列表格，原文字保留。":"A table of {0} rows × {1} columns was inserted after the selection; the original text is kept.",
 "已把 {0} 张嵌入型图片统一为第一张的宽度（约 {1} 厘米），高度按各自比例变化，不会变形。":"{0} inline pictures now have the width of the first one (about {1} cm). Heights follow in proportion, so nothing is distorted.",
-"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。{2}":"{0} pictures wider than the text area were reduced to {1} cm in proportion. {2}",
 "选区里的图片都没有超出版心（{0} 厘米），没有修改。{1}":"No picture in the selection is wider than the text area ({0} cm). Nothing was changed. {1}",
 "已按周围正文设置{0}。":"Set to match the surrounding text: {0}.",
 "字体“{0}”{1}":"font “{0}”{1}",
 "、{0} 号":", {0} pt",
 "{0} 号字":"{0} pt",
-"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。":"{0} pictures do not have the proportions of an ID card (about 1.59:1). Crop the extra background first.",
 "已把 {0} 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，印出来后用尺子量一下。":"{0} pictures set to 8.56 × 5.4 cm. Choose “Actual size” when printing and measure the result.",
 "已在末尾生成 {0} 页幻灯片。":"{0} slides were created at the end.",
 "全部 {0} 处文字已经是“{1}”，不需要修改。":"All {0} pieces of text already use “{1}”. Nothing to change.",
@@ -5061,9 +5064,7 @@ var TEMPLATES={
 "，跳过 {0} 个标题":", {0} headings skipped",
 "，删除 {0} 个空行":", {0} empty lines deleted",
 "将删除选区内 {0} 个完整空段落，保留其他内容。是否执行？":"{0} empty paragraphs in the selection will be deleted; other content stays. Continue?",
-"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。表格里的图片还受列宽限制，请另外检查。":"{0} pictures wider than the text area were reduced to {1} cm in proportion. Pictures in tables are also limited by the column width; please check them.",
 "选区里的图片都没有超出版心（{0} 厘米），没有修改。":"No picture in the selection is wider than the text area ({0} cm). Nothing was changed.",
-"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先用 WPS 的“裁剪”去掉多余背景，再执行。":"{0} pictures do not have the proportions of an ID card (about 1.59:1). Crop the extra background in WPS first.",
 "已把 {0} 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，不要选“缩放到纸张”，印出来后用尺子量一下。证件复印件请注明用途。":"{0} pictures set to 8.56 × 5.4 cm. Choose “Actual size” when printing, not “Fit to paper”, and measure the result. Write the purpose on copies of ID documents.",
 "第 {0} 行":"Line {0}",
 "检查完了：错误 {0}、安全风险 {1}、容易出错 {2}、建议 {3}。":"Check finished: errors {0}, security risks {1}, bug-prone {2}, suggestions {3}.",
@@ -5179,6 +5180,8 @@ function exact(s,depth){
   for(var i=0;i<rules.length;i++){
     var r=rules[i];if(r.weight<1||k.indexOf(r.longest)<0)continue;
     var g=k.match(r.re);if(!g)continue;
+    // 以 {0} 开头、本身只有一行的句式，不能把前面几行都当成 {0}。
+    if(/^\^?\(/.test(r.re.source)&&/\n/.test(g[1])&&!/\\n|\n/.test(r.re.source.replace(/\[\\s\\S\]|\[\^\\n\]/g,'')))continue;
     var args=[];r.order.forEach(function(n,j){args[n]=value(g[j+1],depth);});
     // 固定的字太少的句式，套上以后还有没换掉的中文整句，多半是套错了。
     if(r.weight<3&&args.some(function(a){return /[一-鿿]{6,}/.test(a||'');}))continue;
@@ -5200,7 +5203,7 @@ function sentences(s,depth){
   for(var i=0;i<parts.length;){
     var hit=null,n=1;
     for(var j=Math.min(parts.length,i+6);j>i;j--){var t=parts.slice(i,j).join('');if(!t.trim()||!CJK.test(t)){if(j===i+1){hit=t;n=1;}continue;}var x=exact(t,depth+1);if(x!==null){hit=x;n=j-i;ok=true;break;}}
-    if(hit===null){hit=parts[i];if(CJK.test(hit)){var y=hit.indexOf('\n')<0&&s.indexOf('\n')>=0?sentences(hit,depth+1):null;if(y){hit=y;ok=true;}else if(!strictNow&&/[。？！]\s*$/.test(hit)){y=pieces(hit);if(!CJK.test(bare(y))){hit=y;ok=true;}}}}
+    if(hit===null){hit=parts[i];if(CJK.test(hit)){var y=hit.indexOf('\n')<0&&s.indexOf('\n')>=0?sentences(hit,depth+1):null;if(y){hit=y;ok=true;}else if(!strictNow&&/[。？！]\s*$/.test(hit)){y=outside(hit);if(!CJK.test(bare(y))){hit=y;ok=true;}}}}
     out=join(out,hit);i+=n;
   }
   return ok?out:null;
@@ -5212,11 +5215,13 @@ function pieces(s){
   if(!hit)return s;
   return r.replace(/ *： */g,': ').replace(/ *[，、] */g,', ').replace(/ *。 */g,'. ').replace(/ *； */g,'; ').replace(/ *（ */g,' (').replace(/ *） */g,') ').replace(/“ +/g,'“').replace(/ +”/g,'”').replace(/ +([.,;:)])/g,'$1').replace(/\( +/g,'(').replace(/ {2,}/g,' ').replace(/^ | $/g,'');
 }
+// 引号里的（用户的标题、名字）整段认得才换，不拆开换词。
+function outside(s){var kept=[],r=pieces(s.replace(/“[^”]*”/g,function(m){var x=exact(m.slice(1,-1),4);kept.push(x===null?m:'“'+x+'”');return '\uE200'+(kept.length-1)+'\uE201';}));return r.replace(/\uE200(\d+)\uE201/g,function(m,i){return kept[i];});}
 var FILE=/^[^\r\n：，。；！？“”「」]{1,120}\.(?:pdf|docx?|docm|wps|xlsx?|xlsm|et|csv|pptx?|dps|txt|md|png|jpe?g|gif|webp|zip|json)$/i;
 // 句子已经是英文，只剩中文标点：换成英文标点。
 function tidy(s){return /[A-Za-z]/.test(s)&&/[、。，；：（）～]/.test(s)?s.replace(/(\d) *～ *(\d)/g,'$1–$2').replace(/ *[、，] */g,', ').replace(/ *； */g,'; ').replace(/ *： */g,': ').replace(/ *（ */g,' (').replace(/ *）/g,')').replace(/ *。 */g,'. ').replace(/([.!?])\. /g,'$1 ').replace(/ +(\n|$)/g,'$1'):s;}
 // 只有一个的时候用单数：1 rows were → 1 row was。
-var ONE=/(^|[^\d.,])1 ((?:[a-z-]+ ){0,2}?)(cells|rows|columns|files|documents|paragraphs|pictures|headings|sheets|slides|records|entries|comments|problems|places|workdays|pages|lines|tables|items|cards|names|people|periods|typos|objects|sections|types|fonts|texts|steps|parts|days|codes|barcodes|groups|sentences|changes|formulas|amounts|differences|numbers|modules|workflows|copies)( already| could)?( have| were| are)?(?![A-Za-z])/g;
+var ONE=/(^|[^\d.,])1 ((?:[a-z-]+ ){0,2}?)(cells|rows|columns|files|documents|paragraphs|pictures|headings|sheets|slides|records|entries|comments|problems|places|workdays|pages|lines|tables|items|cards|names|people|periods|typos|objects|sections|types|fonts|texts|steps|parts|days|codes|barcodes|groups|sentences|changes|formulas|amounts|differences|numbers|modules|workflows|copies|titles|sets|watermarks|breaks|endings)( already| could)?( have| were| are)?(?![A-Za-z])/g;
 function singular(w){return w==='people'?'person':w==='copies'?'copy':w==='entries'?'entry':w.slice(0,-1);}
 function one(s){return s.replace(ONE,function(m,a,adj,w,adv,v){return a+'1 '+adj+singular(w)+(adv||'')+(v?{' have':' has',' were':' was',' are':' is'}[v]:'');});}
 var strictNow=false;
