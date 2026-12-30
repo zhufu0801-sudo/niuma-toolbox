@@ -1,5 +1,5 @@
 #!/bin/bash
-# 第五轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第六轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
@@ -30,6 +30,7 @@ find /Applications/wpsoffice.app \( -iname '*jsaddon*' -o -iname '*jsapi*' -o -i
 
 say "toolbox from the download page"
 curl -fsSL -o /tmp/tb.zip https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip; mkdir -p /tmp/tb && unzip -q /tmp/tb.zip -d /tmp/tb; T=/tmp/tb/OfficeToolbox-0.17.0-macOS
+for f in windows mac-install open-document studio; do cp "$LAB/fix/$f.mjs" "$T/app/lib/$f.mjs"; done   # 换上修好的四个文件
 bash "$T/install.command" </dev/null 2>&1 | tail -12
 APP=$(plutil -extract ProgramArguments json -o - ~/Library/LaunchAgents/com.officetoolbox.server.plist); echo "$APP"
 SRV=$(echo "$APP" | python3 -c 'import json,sys;print([x for x in json.load(sys.stdin) if x.endswith("server.mjs")][0])'); cd "$(dirname "$SRV")"
@@ -43,13 +44,14 @@ clean(){ lim 40 osascript -e 'tell application "System Events" to tell process "
 wins(){ lim 20 osascript -e 'tell application "System Events" to tell process "wpsoffice" to get name of windows'; }
 quit(){ lim 10 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'keystroke "q" using command down' -e 'end tell'; sleep 5; pkill -x wpsoffice; pkill -f promecef; sleep 3; }
 look(){ open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 16; clean; sleep 5; wins; shot "$2-$1"; asked; }
-say "first start"
-open -a /Applications/wpsoffice.app /tmp/lab/weekly.docx; sleep 20; agree; clean; sleep 6; wins; shot first; asked; where
-say "A: registered only in ~/.kingsoft (what the package does now)"
-quit; look weekly.docx plain
-say "B: also registered inside the container"
-quit; B=com.kingsoft.wpsoffice.mac; [ "$ED" = cn ] || B=$B.global; J=~/Library/Containers/$B/Data/.kingsoft/wps/jsaddons
-ls -la "$J"; mkdir -p "$J"; cp ~/.kingsoft/wps/jsaddons/publish.xml "$J/publish.xml"; cat "$J/publish.xml"
-for f in weekly.docx plain.xlsx plain.pptx; do say $f; look $f box; ax tree 9 | grep -v "|  |  | $" | grep -i "工具箱\|toolbox\|Tools\|信任\|allow"; hit '办公工具箱$' ; sleep 6; shot "tab-$f"; hit '打开工具箱|开工具箱' && { sleep 10; shot "pane-$f"; }; asked; done
-find "$J" -maxdepth 2 | head; tail -5 /tmp/server.log
+where
+J=$(ls -d ~/Library/Containers/com.kingsoft.wpsoffice.mac{,.global}/Data/.kingsoft/wps/jsaddons 2>/dev/null | head -1); ls -la "$J"
+say "first start, right after the install"
+sleep 8; ax tree 3 | grep -q "Start Now" || { open -a /Applications/wpsoffice.app; sleep 15; }
+agree; clean; sleep 5; wins; shot first; asked
+ok(){ for i in 1 2 3 4; do r="$(clean)"; echo "clean: $r"; case "$r" in *ok*|*closed*) sleep 5;; *) return;; esac; done; }
+one(){ say "$1"; quit; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 18; shot "a-$1" 0; ok; sleep 4; shot "b-$1"; asked; hit '办公工具箱$'; sleep 6; shot "tab-$1"; hit '打开工具箱|开工具箱' && { sleep 12; shot "pane-$1"; }; asked; }
+for f in weekly.docx plain.xlsx plain.pptx; do one $f; done
+say "again, nothing should be asked now"; one weekly.docx
+tail -5 /tmp/server.log
 exit 0
