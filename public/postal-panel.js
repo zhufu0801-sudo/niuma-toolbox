@@ -4,7 +4,7 @@
 (function(root){'use strict';
 var box=null,busy=false,last=[];
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 function tr(m){try{return ja()&&root.OfficeI18n&&root.OfficeI18n.t?root.OfficeI18n.t(m):m;}catch(e){return m;}}
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function $(id){return document.getElementById(id);}

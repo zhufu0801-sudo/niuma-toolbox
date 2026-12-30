@@ -15,7 +15,7 @@
 function n(x){return Number(x);}
 function txt(s){return s==null?'':String(s);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 var MARK='NiumaMaskId',PROPS=['Author','Last Author','Company','Manager'];
 // 按位置从后往前换，换之前核对原文，对不上就跳过（文字里有域、隐藏内容时位置可能对不上）。
 function eachDesc(edits,fn){var ok=edits.map(function(){return false;});edits.map(function(e,i){return {e:e,i:i};}).sort(function(x,y){return y.e.start-x.e.start;}).forEach(function(x){try{ok[x.i]=!!fn(x.e);}catch(e){ok[x.i]=false;}});return ok;}

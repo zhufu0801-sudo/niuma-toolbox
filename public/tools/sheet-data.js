@@ -1,11 +1,13 @@
 // 表格 · 第二批新功能（2026-11-24）：万元显示、号码校验、合并多个工作簿、批量二维码 / 条形码、考勤统计。
 // 规则和“表格整理”一样：结果写在右边空白列或新工作表，不覆盖已有内容；会改原表的先确认。
 (function(root){'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
 var T=root.OfficeTools,L=T.lib,S=T.SheetPlus,ID=root.OfficeIdCheck,cells=L.cells;
 function n(v){return Number(v)||0;}
 function text(v){return String(v==null?'':v);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 var CANCEL=function(){return M('已取消。','キャンセルしました。');};
 function reg(id,def){def.id=id;def.group=def.group||'sheetdata';def.undo=false;T.register(def);}
 async function tool(name,body){var s=await L.localFetch('/api/session',{}).then(function(r){return r.json();});var r=await L.localFetch('/api/tools/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('本机服务没有完成，请重试。','ローカルサービスで処理できませんでした。もう一度お試しください。'));return d;}
@@ -23,7 +25,7 @@ var ID_TYPES=[{value:'auto',label:'自动判断'},{value:'uscc',label:'统一社
 function idCheckCells(c){var a=c.a,r=cells(a),type=(c.options||{}).type;if(n(r.Columns.Count)!==1)throw Error(M('请只选一列号码。','番号の列を 1 列だけ選んでください。'));S.limit(r,20000);var out=S.rightColumn(a,r,1),v=S.grid(r),res=[],good=0,bad=0;
   v.forEach(function(row,i){var x=row[0],cell=r.Cells.Item(i+1,1),msg='';if(x==null||x===''){res.push(['']);return;}
     if(typeof x==='number'&&Math.abs(x)>=1e15)msg=M('✗ 这个号码按数字保存，超过 15 位的部分已经丢失。请把这一列设成文本后重新录入。','✗ 数値として保存されているため、15 桁を超える部分が失われています。この列を文字列に設定して入力し直してください。');
-    else{var s=typeof x==='number'?(text(cell.Text)||String(x)):text(x),k=ID.check(s,type==='auto'?'':type,{lang:ja()?'ja':'zh'});if(!k){res.push(['']);return;}msg=k.msg;if(typeof x==='number'&&k.ok===false&&/^\d{1,7}$/.test(String(x))&&(type==='invoice'||!type||type==='auto'))msg+=M('（开头的 0 可能被表格去掉了）','（先頭の 0 が消えている可能性があります）');}
+    else{var s=typeof x==='number'?(text(cell.Text)||String(x)):text(x),k=ID.check(s,type==='auto'?'':type,{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'});if(!k){res.push(['']);return;}msg=k.msg;if(typeof x==='number'&&k.ok===false&&/^\d{1,7}$/.test(String(x))&&(type==='invoice'||!type||type==='auto'))msg+=M('（开头的 0 可能被表格去掉了）','（先頭の 0 が消えている可能性があります）');}
     if(/^✓/.test(msg))good++;else bad++;res.push([msg]);});
   if(!good&&!bad)throw Error(M('选区里没有号码。','選択範囲に番号がありません。'));S.put(out,res);try{out.Columns.Item(1).ColumnWidth=40;}catch(ignore){}
   return M('已在右边一列写出校验结果：通过 '+good+' 个，有问题 '+bad+' 个。只按编码规则检查校验位，不能证明号码真实存在；发票真伪请到税务局查验平台查。','右隣の列にチェック結果を書きました：OK '+good+' 件、問題あり '+bad+' 件。番号の規則とチェックデジットだけを確認しており、実在するかどうかは分かりません。');}
@@ -35,7 +37,7 @@ function mergeWorkbooks(c){var a=c.a,wb0=a.ActiveWorkbook,mode=(c.options||{}).m
   if(dlg.Show()!==-1)return CANCEL();var files=[],self=text(wb0.FullName).toLowerCase();for(var i=1;i<=n(dlg.SelectedItems.Count);i++){var f=text(dlg.SelectedItems.Item(i));if(f.toLowerCase()!==self)files.push(f);}
   if(!files.length)throw Error(M('请选择其他工作簿（不能选当前这个）。','今開いているブック以外を選んでください。'));if(files.length>100)throw Error(M('一次最多合并 100 个文件。','一度に結合できるのは 100 ファイルまでです。'));files.sort();
   if(!L.ask(mode==='stack'?M('将把 '+files.length+' 个文件第一张工作表的数据上下接在一起，按表头对齐列，放到当前工作簿的新工作表里，并加一列“来源文件”。\n原文件只读打开，不会改动。是否继续？',files.length+' 個のファイルの先頭シートのデータを縦につなげ、見出しで列をそろえて、このブックの新しいシートに入れます。「ファイル名」の列も付けます。\n元のファイルは読み取り専用で開くので変更されません。続行しますか？'):M('将把 '+files.length+' 个文件里的每张工作表复制到当前工作簿（表名前加文件名）。\n原文件只读打开，不会改动。是否继续？',files.length+' 個のファイルのシートをすべてこのブックにコピーします（シート名の前にファイル名を付けます）。\n元のファイルは読み取り専用で開くので変更されません。続行しますか？')))return CANCEL();
-  var header=[],index={},rows=[],sheets=0,failed=[],total=0,src=ja()?'ファイル名':'来源文件';try{a.ScreenUpdating=false;}catch(ignore){}
+  var header=[],index={},rows=[],sheets=0,failed=[],total=0,src=ja()?'ファイル名':Z('来源文件');try{a.ScreenUpdating=false;}catch(ignore){}
   try{files.forEach(function(f){var wb=null;try{wb=a.Workbooks.Open(f,0,true);
       if(mode==='sheets'){for(var k=1;k<=n(wb.Worksheets.Count);k++){var ws=wb.Worksheets.Item(k),last=wb0.Worksheets.Item(n(wb0.Worksheets.Count));ws.Copy(null,last);var copy=wb0.Worksheets.Item(n(wb0.Worksheets.Count));try{copy.Name=S.uniqueName(wb0,baseName(f)+'-'+text(ws.Name));}catch(ignore){}sheets++;}return;}
       var ur=wb.Worksheets.Item(1).UsedRange,v=S.grid(ur);if(!v.length)return;var head=v[0].map(function(h,j){var t=text(h).trim();return t||(M('列','列')+(j+1));}),map=head.map(function(h){if(!(h in index)){index[h]=header.length;header.push(h);}return index[h];});
@@ -46,7 +48,7 @@ function mergeWorkbooks(c){var a=c.a,wb0=a.ActiveWorkbook,mode=(c.options||{}).m
   if(mode==='sheets')return M('已复制 '+sheets+' 张工作表到当前工作簿。原文件没有改动。','シート '+sheets+' 枚をこのブックにコピーしました。元のファイルは変更していません。')+fail;
   if(!rows.length)throw Error(M('选的文件里没有读到数据。','選んだファイルからデータを読み取れませんでした。')+fail);
   var out=[[src].concat(header)].concat(rows.map(function(x){var line=[x.f];for(var j=0;j<header.length;j++)line.push(x.line[j]==null?'':x.line[j]);return line;}));
-  var ws2=S.newSheet(a,ja()?'統合結果':'合并结果');S.writeAt(ws2,out);try{ws2.Rows.Item(1).Font.Bold=true;ws2.Columns.AutoFit();}catch(ignore){}
+  var ws2=S.newSheet(a,ja()?'統合結果':Z('合并结果'));S.writeAt(ws2,out);try{ws2.Rows.Item(1).Font.Bold=true;ws2.Columns.AutoFit();}catch(ignore){}
   return M('已把 '+(files.length-failed.length)+' 个文件的 '+rows.length+' 行数据合并到新工作表“'+text(ws2.Name)+'”，共 '+header.length+' 列（表头不同的列各自单独一列）。原文件没有改动。',(files.length-failed.length)+' 個のファイルの '+rows.length+' 行を新しいシート「'+text(ws2.Name)+'」にまとめました。列は '+header.length+' 列です（見出しが違う列はそれぞれ別の列）。元のファイルは変更していません。')+fail;}
 reg('mergeWorkbooks',{label:'合并多个工作簿',desc:'选几个 Excel 文件，数据上下接在一起，或把工作表都复制过来',icon:'insert',keywords:'合并 工作簿 多个文件 汇总 文件夹 多个表格 ブック 結合 統合 複数ファイル まとめる',ownConfirm:['et'],fields:[{key:'mode',label:'怎么合并',options:[{value:'stack',label:'数据上下接在一起（按表头对齐）'},{value:'sheets',label:'每张工作表原样复制过来'}],value:'stack'}],hosts:{et:mergeWorkbooks}});
 
@@ -73,10 +75,10 @@ function attendanceStats(c){var a=c.a,r=cells(a);S.limit(r,100000);var v=S.grid(
   var people=[],byName={},totals={};
   for(var i3=1;i3<v.length;i3++){var name=text(v[i3][nameCol]).trim();if(!name)continue;var p=byName[name];if(!p){p=byName[name]={name:name,c:{}};people.push(p);}dayCols.forEach(function(j){var m=normMark(v[i3][j]);if(!m)return;p.c[m]=(p.c[m]||0)+1;totals[m]=(totals[m]||0)+1;});}
   var marks=Object.keys(totals).sort(function(x,y){return totals[y]-totals[x];});if(!marks.length)throw Error(M('考勤列里都是空的。','勤怠の列がすべて空です。'));
-  var J=ja(),out=[[J?'氏名':'姓名'].concat(marks).concat([J?'記録日数':'记录天数'])];
+  var J=ja(),out=[[J?'氏名':Z('姓名')].concat(marks).concat([J?'記録日数':Z('记录天数')])];
   people.forEach(function(p){var sum=0,line=[p.name];marks.forEach(function(m){var k=p.c[m]||0;sum+=k;line.push(k);});line.push(sum);out.push(line);});
-  var tot=[J?'合計':'合计'];marks.forEach(function(m){tot.push(totals[m]);});tot.push(marks.reduce(function(s,m){return s+totals[m];},0));out.push(tot);
-  var ws=S.newSheet(a,J?'勤怠集計':'考勤统计');S.writeAt(ws,out);try{ws.Rows.Item(1).Font.Bold=true;ws.Rows.Item(out.length).Font.Bold=true;ws.Columns.AutoFit();}catch(ignore){}
+  var tot=[J?'合計':Z('合计')];marks.forEach(function(m){tot.push(totals[m]);});tot.push(marks.reduce(function(s,m){return s+totals[m];},0));out.push(tot);
+  var ws=S.newSheet(a,J?'勤怠集計':Z('考勤统计'));S.writeAt(ws,out);try{ws.Rows.Item(1).Font.Bold=true;ws.Rows.Item(out.length).Font.Bold=true;ws.Columns.AutoFit();}catch(ignore){}
   var top=marks.slice(0,8).map(function(m){return M('“'+m+'” '+totals[m]+' 次','「'+m+'」'+totals[m]+' 回');}).join('、')+(marks.length>8?'…':'');
   return M('已在新工作表“'+text(ws.Name)+'”里统计 '+people.length+' 人、'+dayCols.length+' 天：'+top+'。原表不变。','新しいシート「'+text(ws.Name)+'」に '+people.length+' 人・'+dayCols.length+' 日分を集計しました：'+top+'。元の表は変更していません。');}
 reg('attendanceStats',{label:'考勤统计',desc:'按 √、休、假、迟等记号，统计每人各出现几次',icon:'table',ownConfirm:['et'],keywords:'考勤 出勤 排班 打卡 请假 迟到 统计 天数 勤怠 出勤簿 シフト 集計 有給',hosts:{et:attendanceStats}});

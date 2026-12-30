@@ -7,6 +7,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import {toolsCode} from './helpers/tools-code.mjs';
 import {createCoachServer} from '../server.mjs';
+// 测试机的系统语言多半是英文；这里测的是中文界面的名字。
+process.env.OFFICE_TOOLBOX_LOCALE='zh-CN';
 function bridge(a,host,fetchImpl,confirm=()=>true){const window={Application:a,confirm};vm.runInNewContext(toolsCode(),{window,fetch:fetchImpl,location:{pathname:'/addon/'+host+'/',search:''},URLSearchParams,Date,setTimeout,clearTimeout});return window.OfficeTools;}
 function sheet(values,extra={}){
   const writes={};const range={Rows:{Count:values.length},Columns:{Count:values[0].length},MergeCells:false,HasFormula:false,Address:'A1:B9',Value2:values,

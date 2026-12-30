@@ -1,15 +1,18 @@
 // 设置页“AI 服务”：选择服务商、填写 Key、获取模型列表、测试连接。Key 只发给本机服务保存，页面读不回明文。
 (function(){
- 'use strict';var $=function(id){return document.getElementById(id);},token='',providers=[],config={},privacy={};
+ 'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
+var $=function(id){return document.getElementById(id);},token='',providers=[],config={},privacy={};
  // 页面文字由 i18n.js 自动翻成日文，这里不要再翻一次（否则日文会被二次替换）。
  function t(x){return x;}
  function msg(text,error){var b=$('aiMessage');b.textContent=t(text||'');b.className=error?'error':text?'ok':'';}
  async function api(url,body,retry){if(!token)token=(await fetch('/api/session').then(function(r){return r.json();})).token;var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':token},body:JSON.stringify(body||{})});if(r.status===403&&!retry){token='';return api(url,body,true);}var d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||'操作未完成，请重试。');return d;}
  function ja(){var i=window.OfficeI18n;return !!(i&&i.lang&&i.lang()==='ja');}
  function provider(){return providers.find(function(p){return p.id===$('aiProvider').value;})||{};}
- function fill(){var sel=$('aiProvider');sel.textContent='';var off=document.createElement('option');off.value='none';off.textContent=ja()?'（AI を使わない）':'（不使用 AI）';sel.append(off);// 日文界面把日本客户常用的服务放前面。
-  var JA_FIRST=['openai','claude','gemini'],list=providers.slice();if(ja())list.sort(function(a,b){var x=JA_FIRST.indexOf(a.id),y=JA_FIRST.indexOf(b.id);return (x<0?99:x)-(y<0?99:y);});
-  list.filter(function(p){return !p.noKey||$('aiAdvanced').checked||p.id===config.provider;}).forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=ja()?p.nameJa:p.name;sel.append(o);});
+ function fill(){var sel=$('aiProvider');sel.textContent='';var off=document.createElement('option');off.value='none';off.textContent=ja()?'（AI を使わない）':Z('（不使用 AI）');sel.append(off);// 日文界面把日本客户常用的服务放前面。
+  var JA_FIRST=['openai','claude','gemini'],list=providers.slice(),noZh=!!(window.OfficeI18n&&OfficeI18n.lang()!=='zh');if(noZh)list.sort(function(a,b){var x=JA_FIRST.indexOf(a.id),y=JA_FIRST.indexOf(b.id);return (x<0?99:x)-(y<0?99:y);});
+  list.filter(function(p){return !p.noKey||$('aiAdvanced').checked||p.id===config.provider;}).forEach(function(p){var o=document.createElement('option');o.value=p.id;o.textContent=noZh&&p.nameJa?p.nameJa:p.name;sel.append(o);});
    // 没有选服务商（或点过“不使用 AI”）时，显示“不使用 AI”，避免看起来还连着原来的服务。
    sel.value=config.provider||'none';$('aiBase').value=config.baseUrl||provider().baseUrl||'';$('aiModel').value=config.model||provider().model||'';
    $('aiPrivacy').value=(config.privacy&&config.privacy.mode)||'mask';

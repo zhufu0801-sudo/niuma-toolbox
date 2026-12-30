@@ -34,7 +34,7 @@
   function status(s,e){$('Status').textContent=s||'';$('Status').className='fa-status'+(e?' error':'');}
   $('Go').onclick=async function(){var intent=(document.getElementById('faIntent')||{}).value||'';intent=String(intent).trim();if(!intent){status('请先在“你想做什么？”里写下需求。',true);return;}
    $('Go').disabled=true;$('Result').hidden=true;got=null;status('AI 正在写公式…');
-   try{var ctx=await H().context();var lang=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'ja':'zh';var d=await api({intent:intent,context:ctx,lang:lang});
+   try{var ctx=await H().context();var lang=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()||'zh';var d=await api({intent:intent,context:ctx,lang:lang});
     got={formula:d.formula,target:ctx.target,sheet:ctx.sheet};$('Formula').textContent=d.formula;$('Explain').textContent=(d.explain||'')+' 结果位置：'+ctx.target;$('Result').hidden=false;
     status('请核对公式引用的列是否正确，再写入。'+(d.privacy&&d.privacy.masked?' 发送前隐藏了 '+d.privacy.masked+' 处个人信息。':''));}
    catch(e){status(e.message,true);}finally{$('Go').disabled=false;}};

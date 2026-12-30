@@ -83,12 +83,12 @@
  // 首次说明：内容会发送给用户选择的服务商
  fetch('/api/ai/config').then(function(r){return r.json();}).then(function(d){var c=d.config||{},p=(d.providers||[]).find(function(x){return x.id===c.provider;});
    if(!c.ready){$('Note').textContent='还没有接入 AI：请到“设置 → AI 服务”填写服务商和 API Key。';return;}
-   var mode=(d.privacy&&d.privacy.mode)||'mask';var ja=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja';$('Note').textContent='将使用 '+(p?(ja&&p.nameJa?p.nameJa:p.name):c.provider)+'。'+(p&&p.region==='local'?'内容只在这台电脑上处理。':'选中的文字会发送给该服务商；'+({mask:'身份证号、手机号等会先自动隐藏。',remind:'含个人信息时会先问你。',off:'隐私保护已关闭。'}[mode]));}).catch(function(){});
+   var mode=(d.privacy&&d.privacy.mode)||'mask';var ja=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()!=='zh';$('Note').textContent='将使用 '+(p?(ja&&p.nameJa?p.nameJa:p.name):c.provider)+'。'+(p&&p.region==='local'?'内容只在这台电脑上处理。':'选中的文字会发送给该服务商；'+({mask:'身份证号、手机号等会先自动隐藏。',remind:'含个人信息时会先问你。',off:'隐私保护已关闭。'}[mode]));}).catch(function(){});
  $('Action').onchange=function(){result=null;try{localStorage.setItem('officeToolbox.aiText.action',$('Action').value);}catch(e){}sync();};
  $('Read').onclick=async function(){result=null;try{src=await H().read();$('Source').textContent=cells()?'已读取 '+src.address+' 中的 '+src.items.length+' 个文字单元格':'已读取 '+Array.from(src.text).length+' 个字：'+src.text.slice(0,60)+(src.text.length>60?'…':'');status('');}catch(e){src=null;$('Source').textContent='';status(e.message,true);}sync();};
  $('Cancel').onclick=cancel;
  $('Go').onclick=async function(){if(!src)return;$('Go').disabled=true;$('Cancel').hidden=false;var stop=waiting(function(t){status(t);},'AI 正在处理，');
-  try{var lang=(root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja')?'ja':'zh',act=$('Action').value,body={action:act,lang:lang},write=isWrite(act);
+  try{var lang=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()||'zh',act=$('Action').value,body={action:act,lang:lang},write=isWrite(act);
    if(write&&cells())throw Error('总结、续写、扩写等写作功能请在文字或演示里选中一段文字；表格里可以用翻译和润色。');
    if(cells())body.items=src.items.map(function(x){return x.text;});else body.text=src.text;if(write)body.extra=$('Extra').value.trim();
    var d=await api(write?'/api/ai/write':'/api/ai/translate',body);result=cells()?d.items:d.text;

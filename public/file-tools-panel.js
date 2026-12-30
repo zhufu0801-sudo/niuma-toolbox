@@ -2,6 +2,8 @@
 // 处理都在本机服务里完成（系统自带的文字识别和图片工具），不上传到网上。原文件不改，结果另存为新文件。
 (function(root){
  'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
  var T=root.OfficeTools,P=root.AiTextPanel;if(!T||!P)return;
  var section=document.createElement('section');section.className='tool-card file-tools-panel';section.dataset.panel='quick';section.id='fileToolsPanel';
  section.innerHTML='<details><summary><strong>文件与图片</strong><span>图片转文字 · PDF 转 Word · 提取 / 压缩图片 · 历史版本</span></summary>'
@@ -27,7 +29,7 @@
  var $=function(id){return section.querySelector('#ft'+id);};
  function place(){var anchor=document.getElementById('aiChatPanel')||document.getElementById('aiTextPanel');if(anchor&&anchor.parentNode){anchor.parentNode.insertBefore(section,anchor.nextSibling);return true;}return false;}
  if(!place())document.addEventListener('DOMContentLoaded',place);
- function lang(){return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'ja':'zh';}
+ function lang(){return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()||'zh';}
  $('Lang').value=lang();
  var images=[],busy=false,lastPath='';
  function status(s,err){$('Status').textContent=s||'';$('Status').className='fa-status'+(err?' error':'');}
@@ -51,7 +53,7 @@
  // WPS 里用自己的“打开文件”对话框选 PDF（结果放在 PDF 旁边）；不行就用网页的文件选择（结果放到备份文件夹）。
  function pickPath(title,desc,pattern){var a=wps();if(!a||typeof a.FileDialog!=='function')return undefined;try{var dlg=a.FileDialog(3),tr=root.OfficeI18n&&root.OfficeI18n.t;if(tr){title=tr(title);desc=tr(desc);}dlg.Title=title;dlg.AllowMultiSelect=false;try{dlg.Filters.Clear();dlg.Filters.Add(desc,pattern);}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1));}catch(e){return undefined;}}
  // ---- 图片转文字 ----
- function addImage(dataUrl,name){if(images.length>=20){status('一次最多 20 张图片。',true);return;}images.push({data:dataUrl,name:name||(lang()==='ja'?'スクリーンショット':'截图')});drawThumbs();}
+ function addImage(dataUrl,name){if(images.length>=20){status('一次最多 20 张图片。',true);return;}images.push({data:dataUrl,name:name||(lang()==='ja'?'スクリーンショット':Z('截图'))});drawThumbs();}
  function drawThumbs(){var box=$('Thumbs');box.textContent='';images.forEach(function(im,i){var fig=document.createElement('figure'),img=document.createElement('img'),x=document.createElement('button');img.src=im.data;img.alt=im.name;x.type='button';x.textContent='×';x.title='去掉这张';x.onclick=function(){images.splice(i,1);drawThumbs();};fig.append(img,x);box.append(fig);});$('OcrGo').disabled=!images.length;if(images.length)status('已添加 '+images.length+' 张图片，点“识别文字”。');}
  function onPaste(e){var items=(e.clipboardData&&e.clipboardData.items)||[],got=false;for(var i=0;i<items.length;i++){var it=items[i];if(it.kind==='file'&&/^image\//.test(it.type)){var f=it.getAsFile();if(f){got=true;readFile(f).then(function(u){addImage(u,'截图');});}}}if(got)e.preventDefault();else if(e.target===$('Paste'))status('剪贴板里没有图片。请先截图，再在这里按 Ctrl+V。',true);}
  $('Paste').addEventListener('paste',onPaste);

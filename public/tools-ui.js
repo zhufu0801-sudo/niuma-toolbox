@@ -28,7 +28,7 @@
   $('content').oninput=function(){var text=$('content').value.trim();$('preview').textContent=!text?'':h==='wpp'?'将生成 '+text.split(/\n\s*\n/).length+' 页；第一行标题，其余行正文。':'将插入 '+text.split('\n').length+' 行表格，保留原文。';};
   // ---- 内容卡片 ----
   var SOURCE={wps:'文字',et:'表格',wpp:'演示',drop:'拖入'},SOURCE_JA={wps:'Writer',et:'Spreadsheets',wpp:'Presentation',drop:'ドラッグ'};
-  function sourceName(x){return I18n&&I18n.lang()==='ja'?(SOURCE_JA[x]||''):(SOURCE[x]||'');}
+  function sourceName(x){return I18n&&I18n.lang()==='en'?({wps:'Writer',et:'Spreadsheets',wpp:'Presentation',drop:'Drag and drop'}[x]||''):I18n&&I18n.lang()==='ja'?(SOURCE_JA[x]||''):(SOURCE[x]||'');}
   var cardsView=false,cardsSignature='',cardsRequest=0,cardDragging=false;
   function plainOf(b){return b.type==='table'?b.rows.map(function(r){return r.join('\t');}).join('\n'):b.text;}
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -46,7 +46,7 @@
     var el=document.createElement('div'),title=document.createElement('div'),meta=document.createElement('div'),actions=document.createElement('div'),ins=document.createElement('button'),del=document.createElement('button');
     el.className='card-item';if(card.sourceHost)el.dataset.source=card.sourceHost;el.draggable=true;el.title='按住可以直接拖进文档';title.className='card-title';title.textContent=I18n?I18n.t(String(card.title).replace(/^(\d+ 行 × \d+ 列表格：)?([\s\S]*)$/,function(all,head,rest){return (head||'')+I18n.mark(rest);})):card.title;
     title.setAttribute('translate','no');
-    meta.className='card-meta';meta.textContent=(card.block.type==='table'?'表格':'文字')+' · 来自'+mark(sourceName(card.sourceHost))+' · '+new Date(card.created).toLocaleString(I18n&&I18n.lang()==='ja'?'ja-JP':'zh-CN');
+    meta.className='card-meta';meta.textContent=(card.block.type==='table'?'表格':'文字')+' · 来自'+mark(sourceName(card.sourceHost))+' · '+new Date(card.created).toLocaleString(I18n&&I18n.lang()!=='zh'?(I18n.lang()==='ja'?'ja-JP':'en-US'):'zh-CN');
     actions.className='card-actions';ins.type='button';ins.className='insert';ins.textContent=card.source?'普通插入':'插入';del.type='button';del.textContent='删除';
     ins.onclick=function(){run('insertCard',{block:card.block,format:card.format});};
     del.onclick=function(){if(card.source&&!window.confirm('删除这个联动模块后，其目标内容仍保留，但无法继续更新。确定删除吗？'))return;OfficeTools.cards.remove(card.id).then(function(){status('已删除卡片。');renderCards();},function(e){status('未完成：'+e.message,true);});};

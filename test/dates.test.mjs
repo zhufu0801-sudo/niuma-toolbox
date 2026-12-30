@@ -12,9 +12,9 @@ test('日期识别：各种写法（全角、和暦、元年、星期、8 位数
   for(const s of ['2026/2/30','2026/13/1','abc','12345','11/21'])assert.equal(D.parse(s),null,s);
   assert.equal(ymd(D.parse(46347,{allowSerial:true})),'2026-11-21');assert.equal(D.toSerial(D.parse('2026/11/21')),46347);
 });
-test('日期格式：7 种写法；令和元年；R 简写',()=>{
+test('日期格式：9 种写法；令和元年；R 简写',()=>{
   const d=D.parse('2026/11/21');
-  assert.deepEqual(Array.from(D.FORMATS,f=>D.format(d,f.id)),['2026/11/21','2026-11-21','2026年11月21日','2026年11月21日 星期六','2026年11月21日（土）','令和8年11月21日','R8.11.21']);
+  assert.deepEqual(Array.from(D.FORMATS,f=>D.format(d,f.id)),['2026/11/21','2026-11-21','November 21, 2026','Sat, Nov 21, 2026','2026年11月21日','2026年11月21日 星期六','2026年11月21日（土）','令和8年11月21日','R8.11.21']);
   assert.equal(D.format(D.parse('2019/5/1'),'wareki'),'令和元年5月1日');assert.equal(D.format(D.parse('2019/4/30'),'wareki'),'平成31年4月30日');
 });
 test('日本の祝日：2026 年（振替休日・国民の休日を含む）と 2019・2020 年の特例',()=>{

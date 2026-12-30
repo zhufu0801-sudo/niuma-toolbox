@@ -10,7 +10,7 @@ var TYPES=[
  {type:'PHONE',label:'手机号',labelJa:'携帯電話番号'},
  {type:'EMAIL',label:'邮箱',labelJa:'メールアドレス'}
 ];
-var CODE={zh:{ID:'身份证',CARD:'银行卡',MYNUMBER:'个人编号',PHONE:'电话',EMAIL:'邮箱',WORD:'名称'},ja:{ID:'身分証',CARD:'カード',MYNUMBER:'マイナンバー',PHONE:'電話',EMAIL:'メール',WORD:'名称'}};
+var CODE={zh:{ID:'身份证',CARD:'银行卡',MYNUMBER:'个人编号',PHONE:'电话',EMAIL:'邮箱',WORD:'名称'},ja:{ID:'身分証',CARD:'カード',MYNUMBER:'マイナンバー',PHONE:'電話',EMAIL:'メール',WORD:'名称'},en:{ID:'ID',CARD:'Card',MYNUMBER:'My Number',PHONE:'Phone',EMAIL:'Email',WORD:'Name'}};
 function luhn(d){var s=0,dbl=false;for(var i=d.length-1;i>=0;i--){var n=d.charCodeAt(i)-48;if(dbl){n*=2;if(n>9)n-=9;}s+=n;dbl=!dbl;}return s%10===0;}
 function myNumberOk(d){if(!/^\d{12}$/.test(d))return false;var s=0;for(var n=1;n<=11;n++){var p=Number(d[11-n]),q=n<=6?n+1:n-5;s+=p*q;}var r=s%11,c=r<=1?0:11-r;return c===Number(d[11]);}
 function idCnOk(id){var w=[7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2],c='10X98765432',s=0;for(var i=0;i<17;i++)s+=Number(id[i])*w[i];return c[s%11]===id[17].toUpperCase();}
@@ -50,7 +50,7 @@ function block(value){return new Array(chars(value).length+1).join('■');}
 function letters(n){var s='';n++;while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26);}return s;}
 // 一次脱敏的“会话”：同一个原文始终换成同一个代号；记下每个替换，方便存对照表。
 // mode：star = 中间打码；block = 整段遮住；code = 换成代号。lang：zh / ja（只影响代号的名字）。
-function session(opts){opts=opts||{};var mode=['star','block','code'].indexOf(opts.mode)>=0?opts.mode:'star',names=CODE[opts.lang==='ja'?'ja':'zh'],custom=Object.create(null),used=Object.create(null),byValue=Object.create(null),count=Object.create(null),pairs=[];
+function session(opts){opts=opts||{};var mode=['star','block','code'].indexOf(opts.mode)>=0?opts.mode:'star',names=CODE[CODE[opts.lang]?opts.lang:'zh'],custom=Object.create(null),used=Object.create(null),byValue=Object.create(null),count=Object.create(null),pairs=[];
  (opts.words||[]).forEach(function(w){if(w.code)custom[w.word]=w.code;});
  // 接着上一次的代号编：同一份文档里再脱敏一次，不会出现两个【电话1】。
  (opts.prior||[]).forEach(function(p){if(p&&p.original!=null&&p.masked!=null&&!byValue[p.original]){byValue[p.original]=p.masked;used[p.masked]=1;if(p.type)count[p.type]=Math.max(count[p.type]||0,Number(p.n)||0);}});

@@ -33,9 +33,9 @@ import { planRename, applyRename, undoRename } from './lib/rename-files.mjs';
 import { convertParagraphs as jaStyleConvert } from './lib/ja-style.mjs';
 import { createMaskVault, exportRecordCsv, scanModules, maskModules, restoreModules } from './lib/masking.mjs';
 import { createPostalStore } from './lib/postal-jp.mjs';
-import {useResultLanguage,named} from './lib/result-names.mjs';
+import {useResultLanguage,named,pick,knownLanguage} from './lib/result-names.mjs';
 import {plainFsMessage} from './lib/fs-message.mjs';
-import {validateSettings,createSettingsStore,outputDirectory,defaultSettings,isJapanese,BACKUP_FOLDER,backupName} from './lib/settings.mjs';
+import {validateSettings,createSettingsStore,outputDirectory,defaultSettings,languageOf,BACKUP_FOLDER,backupName} from './lib/settings.mjs';
 import {systemPaths,launchWps,wpsEnvironment,proxySettings,officeEnvironment} from './lib/windows.mjs';
 import {saveModuleToDesktop} from './lib/module-export.mjs';
 import {startOfficeServer} from './lib/office-server.mjs';
@@ -66,7 +66,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
   const aiStore=createAiStore(aiFile,aiSecrets?{secrets:aiSecrets}:{}),guard=createPrivacyGuard({getMode:()=>aiStore.mode(),getWords:async()=>{const p=await maskVault.prefs();return p.ai?await maskVault.currentWords():'';},pluginDir:privacyPluginDir}),ai=createAiClient({store:aiStore,fetchImpl:aiFetch,guard});let aiBusy=false;
   // 各 WPS 窗口里的加载项启动时上报版本和可用接口，启动页据此显示当前 WPS 是否兼容。
   const hostInfo={};
-  const settings=createSettingsStore(settingsFile,{backupDir,backupDirJa:backupDir===defaultSettings().backups.directory?path.join(path.dirname(backupDir),BACKUP_FOLDER.ja):''});
+  const settings=createSettingsStore(settingsFile,{backupDir,backupDirJa:backupDir===defaultSettings().backups.directory?path.join(path.dirname(backupDir),BACKUP_FOLDER.ja):'',backupDirEn:backupDir===defaultSettings().backups.directory?path.join(path.dirname(backupDir),BACKUP_FOLDER.en):''});
   // 文件与图片工具（图片转文字、PDF 转 Word、提取 / 压缩图片、历史版本）；上传的文件没有位置时，结果放到备份文件夹。
   const docTools=createDocTools({fallbackDir:async()=>outputDirectory((await settings.get()).settings,{home:outputHome}),...docToolsOptions});let docBusy=false;const autoSeen=new Map();
   const cards = createCardStore(cardsFile,{getLimit:async()=>(await settings.get()).settings.cards.limit});
@@ -78,12 +78,11 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
   const token = randomBytes(24).toString('hex');
   const mcp=createMcpBridge(),mcpConfig=createMcpConfig({root:ROOT});
   const mcpMasker=createMcpMasker({vault:maskVault,execute:input=>mcp.execute(input),getLanguage:async()=>{
-    const lang=(await settings.get()).settings.ui.language;
-    return lang==='auto'?(/^ja/i.test(Intl.DateTimeFormat().resolvedOptions().locale)?'ja':'zh'):lang;
+    return languageOf((await settings.get()).settings);
   }});
-  const outputDir=async()=>{const s=(await settings.get()).settings;useResultLanguage(isJapanese(s));return outputDirectory(s,{home:outputHome});};
+  const outputDir=async()=>{const s=(await settings.get()).settings;useResultLanguage(languageOf(s));return outputDirectory(s,{home:outputHome});};
   // 卡片 / 粘贴栏“存入时自动脱敏”：开着时，新存进去的内容马上按当前词表和方式脱敏，原文进对照表。
-  async function autoMask(kind,item){if(!item)return item;try{const p=await maskVault.prefs();if(!p.autoModules)return item;const lang=(await settings.get()).settings.ui.language==='ja'?'ja':'zh';
+  async function autoMask(kind,item){if(!item)return item;try{const p=await maskVault.prefs();if(!p.autoModules)return item;const lang=languageOf((await settings.get()).settings);
     const r=await maskModules({cards,pasteBar,vault:maskVault,items:[{kind,id:item.id}],mode:p.mode,lang,types:p.types,words:await maskVault.currentWords(),auto:true});if(!r.changed)return item;
     const now=(await (kind==='card'?cards:pasteBar).list()).find(x=>x.id===item.id);return now?{...now,masked:r.total}:item;}catch{return item;}}
   const templates=createTemplateLibrary({root:ROOT,outputDir,openFile:openDocument});
@@ -142,7 +141,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       if(desktopModule){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
         if(req.method!=='POST')return json(res,405,{error:'请点击“保存到桌面”。'});
-        try{const card=(await cards.list()).find(c=>c.id===desktopModule[1]);if(!card)return json(res,404,{error:'这个模块已不存在，请刷新模块栏。'});const preferences=(await settings.get()).settings,paths=await pathsProvider();return json(res,200,await saveModuleToDesktop(card,preferences.export[card.sourceHost]||'docx',paths.desktop,{japanese:isJapanese(preferences)}));}catch(e){return json(res,422,{error:e.message});}
+        try{const card=(await cards.list()).find(c=>c.id===desktopModule[1]);if(!card)return json(res,404,{error:'这个模块已不存在，请刷新模块栏。'});const preferences=(await settings.get()).settings,paths=await pathsProvider();return json(res,200,await saveModuleToDesktop(card,preferences.export[card.sourceHost]||'docx',paths.desktop,{language:languageOf(preferences)}));}catch(e){return json(res,422,{error:e.message});}
       }
       if(['/api/settings','/api/settings/migrate','/api/startup','/api/service/restart','/api/office/trust','/api/features','/api/launch-wps','/api/cards/export','/api/cards/import','/api/environment','/api/host-info','/api/diagnostics','/api/updates'].includes(url.pathname)){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接已过期，请重新打开页面。'});
@@ -159,7 +158,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         if(url.pathname==='/api/diagnostics'){
           let environment=null;try{environment=await environmentProvider();}catch(e){environment={error:e.message};}
           const state=await settings.get(),proxy=await proxyProvider().catch(()=>null),office=await officeProvider().catch(()=>null),data=await collectDiagnostics({settingsState:state,cardsCount:(await cards.list()).length,environment,proxy,office,hosts:hostInfo,recentFiles});
-          useResultLanguage(isJapanese(state.settings));const dir=state.settings.backups.directory,stamp=new Date(),pad=n=>String(n).padStart(2,'0');
+          useResultLanguage(languageOf(state.settings));const dir=state.settings.backups.directory,stamp=new Date(),pad=n=>String(n).padStart(2,'0');
           const file=path.join(dir,named('诊断信息-','診断情報-')+stamp.getFullYear()+pad(stamp.getMonth()+1)+pad(stamp.getDate())+'-'+pad(stamp.getHours())+pad(stamp.getMinutes())+pad(stamp.getSeconds())+'-'+randomBytes(3).toString('hex')+'.json');
           try{await fs.mkdir(dir,{recursive:true});await fs.writeFile(file,JSON.stringify(data,null,2),{encoding:'utf8',flag:'wx'});}catch(e){return json(res,500,{error:'诊断信息没能保存：'+e.message});}
           return json(res,200,{path:file});
@@ -193,7 +192,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           try{
             if(url.pathname==='/api/ai/test')return json(res,200,await ai.test());
             if(url.pathname==='/api/ai/models')return json(res,200,{models:await ai.models()});
-            const lang=input.lang==='ja'?'ja':'zh',confirmed=!!input.privacyConfirmed;
+            const lang=knownLanguage(input.lang),confirmed=!!input.privacyConfirmed;
             if(url.pathname==='/api/ai/translate'){
               if(Array.isArray(input.items)){
                 const items=input.items.map(x=>String(x??''));if(!items.length||items.length>200||items.join('').length>8000||items.some(x=>x.length>2000))throw Object.assign(Error('一次最多处理 200 个单元格、共 8000 字以内。'),{status:400});
@@ -263,7 +262,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
       }
       if(url.pathname==='/api/workflows'&&req.method==='POST'){
         const supplied=Buffer.from(String(req.headers['x-coach-token']||'')),expected=Buffer.from(token);if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))return json(res,403,{code:'AUTH_EXPIRED',error:'本机连接校验失败。'});
-        let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)return json(res,413,{error:'流程内容太大。'});chunks.push(chunk);}useResultLanguage(isJapanese((await settings.get()).settings));try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
+        let size=0,chunks=[];for await(const chunk of req){size+=chunk.length;if(size>1024*1024)return json(res,413,{error:'流程内容太大。'});chunks.push(chunk);}useResultLanguage(languageOf((await settings.get()).settings));try{const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));let result;
         if(input.action==='list')result={workflows:await workflows.list()};
         else if(input.action==='save')result={workflow:await workflows.save(input.workflow)};
         else if(input.action==='delete')result=await workflows.remove(input.id);
@@ -285,7 +284,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
         const name=url.pathname.slice('/api/tools/'.length);if(!['ocr','pdf-to-word','extract-images','compress-images','history','reveal','auto-backup','exists','mail-merge','pdf','codes','stitch','rename','ja-style','mask','postal','file-dialog','export-prepare','export-cleanup','open-result'].includes(name))return json(res,404,{error:'没有这个功能。'});
         let chunks=[],size=0;for await(const chunk of req){size+=chunk.length;if(size>120*1024*1024)return json(res,413,{error:'文件太大了（上传最多约 80 MB）。'});chunks.push(chunk);}
         let input;try{input=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{return json(res,400,{error:'提交内容格式不正确。'});}
-        const saved=(await settings.get()).settings,backupDir=saved.backups.directory;useResultLanguage(isJapanese(saved));
+        const saved=(await settings.get()).settings,backupDir=saved.backups.directory;useResultLanguage(languageOf(saved));
         try{
           if(name==='file-dialog')return json(res,200,await chooseFiles({folder:!!input.folder}));
           if(name==='export-prepare')return json(res,200,await exportJobs.prepare(input.paths,await outputDir()));
@@ -320,12 +319,12 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
             if(act==='update')return json(res,200,{info:await postal.update()});
             if(act==='import'){const f=String(input.path||'');if(!path.isAbsolute(f))return json(res,400,{error:'请选择 utf_ken_all.zip 文件。'});return json(res,200,{info:await postal.importFile(f)});}
             return json(res,404,{error:'没有这个功能。'});}
-          if(name==='mask'){const act=String(input.action||'state'),lang=input.lang==='ja'?'ja':'zh',id=String(input.id||'');
+          if(name==='mask'){const act=String(input.action||'state'),lang=knownLanguage(input.lang),id=String(input.id||'');
             if(act==='state')return json(res,200,await maskVault.state());
             if(act==='profiles')return json(res,200,await maskVault.saveProfiles(input));
             if(act==='prefs')return json(res,200,{prefs:await maskVault.savePrefs(input.prefs||{})});
             if(act==='target'){const source=String(input.source||''),fileName=String(input.name||'文档').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(0,120),m=fileName.match(/^(.*?)(\.[A-Za-z0-9]{1,5})?$/),ext=(m[2]||String(input.ext||'')).toLowerCase();
-              const tag=input.suffix==='restore'?(lang==='ja'?'-復元':'-还原'):(lang==='ja'?'-マスキング':'-脱敏');let stem=(m[1]||'文档').replace(/-(脱敏|还原|マスキング|復元)(-\d+)?$/,'');
+              const tag=input.suffix==='restore'?pick(lang,'-还原','-復元','-restored'):pick(lang,'-脱敏','-マスキング','-masked');let stem=(m[1]||'文档').replace(/-(脱敏|还原|マスキング|復元|masked|restored)(-\d+)?$/,'');
               const dir=path.isAbsolute(source)&&/[\\/]/.test(source)?path.dirname(source):await outputDir();await fs.mkdir(dir,{recursive:true});
               let target=path.join(dir,stem+tag+ext),n=1;while(await fs.stat(target).then(()=>true,()=>false)){if(++n>99)throw Error('同名文件太多，请清理一下文件夹。');target=path.join(dir,stem+tag+'-'+n+ext);}
               return json(res,200,{path:target,dir});}
@@ -351,7 +350,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
             const last=autoSeen.get(source)||0;if(Date.now()-last<10*60*1000)return json(res,200,{skipped:'recent'});
             const info=await fs.stat(source).catch(()=>null);if(!info||!info.isFile())return json(res,200,{skipped:'missing'});if(info.size>100*1024*1024)return json(res,200,{skipped:'large'});
             await fs.mkdir(backupDir,{recursive:true});
-            const target=path.join(backupDir,backupName(source,{japanese:isJapanese((await settings.get()).settings),auto:true}));
+            const target=path.join(backupDir,backupName(source,{language:languageOf((await settings.get()).settings),auto:true}));
             try{await fs.copyFile(source,target,fs.constants?.COPYFILE_EXCL??1);}catch(e){if(e.code!=='EEXIST')throw e;}
             autoSeen.set(source,Date.now());await docTools.pruneAuto(source,backupDir,20);return json(res,200,{backupPath:target});
           }
@@ -378,7 +377,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           if(!info||!info.isFile())throw new Error('找不到这个文件，请确认文档已经保存到电脑上。');
           if(info.size>200*1024*1024)throw new Error('文件超过 200 MB，请手动复制备份。');
           const now=(await settings.get()).settings,actualBackupDir=now.backups.directory;await fs.mkdir(actualBackupDir,{recursive:true});
-          const name=backupName(source.slice(0,-ext.length)+ext,{japanese:isJapanese(now)});
+          const name=backupName(source.slice(0,-ext.length)+ext,{language:languageOf(now)});
           let target=path.join(actualBackupDir,name),n=1;
           while(await fs.stat(target).then(()=>true,()=>false))target=path.join(actualBackupDir,name.replace(ext,'-'+(++n)+ext));
           await fs.copyFile(source,target,fs.constants?.COPYFILE_EXCL??1);
@@ -429,7 +428,7 @@ export function createCoachServer({ ollamaUrl = 'http://127.0.0.1:11434', model 
           if(url.pathname.endsWith('/import')) return json(res,200,await importFile(body.name,Buffer.from(String(body.data || ''),'base64')));
           if(url.pathname.endsWith('/check')) { const result=preflight(body.blocks,body.target); return json(res,200,{warnings:result.warnings,target:result.target,count:result.blocks.length}); }
           // Validate again at execution: the preview may have become stale.
-          const output=await exportFile(body.blocks,body.target,{japanese:isJapanese((await settings.get()).settings)});
+          const output=await exportFile(body.blocks,body.target,{language:languageOf((await settings.get()).settings)});
           res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Disposition':`attachment; filename="workspace.${body.target}"`,'Cache-Control':'no-store'}); return res.end(output);
         } catch(error) { console.error('Workspace conversion failed:',error.message); return json(res,422,{error:'转换未完成：'+(error.message || '文件可能已损坏、被加密或不受支持，请在 WPS 中检查后重试。')}); }
       }

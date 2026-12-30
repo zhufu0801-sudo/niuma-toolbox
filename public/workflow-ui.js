@@ -1,5 +1,5 @@
 (function(root){
- 'use strict';let activeRunner=null;const api=b=>LocalApi.post('/api/workflows',b),lang=()=>new URLSearchParams(location.search).get('lang')||root.OfficeI18n?.lang()||'zh',t=(zh,ja)=>lang()==='ja'?ja:zh;
+ 'use strict';let activeRunner=null;const api=b=>LocalApi.post('/api/workflows',b),lang=()=>new URLSearchParams(location.search).get('lang')||root.OfficeI18n?.lang()||'zh',t=(zh,ja)=>lang()==='ja'?ja:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);
  const label=id=>{if(id==='toPdf')return t('转 PDF','PDF 化');if(id==='dataMask')return t('数据脱敏','マスキング');if(id.startsWith('pdf.')){const a=root.PdfOptions?.find(x=>x.id===id.slice(4));return a?a[lang()==='ja'?'ja':'zh']:id;}if(id==='file.rename')return t('改名','名前を変更');if(id==='file.copy')return t('复制到文件夹','フォルダーへコピー');if(id==='copy')return t('准备副本','コピーの準備');if(id==='merge')return t('合并','結合');if(id==='close')return t('关闭文件','ファイルを閉じる');const d=root.OfficeTools?.describe?.(id,root.OfficeTools.host());return d?(lang()==='ja'?(root.OfficeI18nJa?.[d.label]||d.label):d.label):id;};
  // 服务和步骤里的话写中文，日文界面在这里换成日文。
  const say=m=>lang()==='ja'&&m?(root.OfficeI18n?.t(m,'ja')||m):m;

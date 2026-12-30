@@ -1,14 +1,16 @@
 // 押印欄 / 审批栏（2026-11-21）：在文档或表格里插入“担当・課長・部長”这类盖章格子。
 // 文字文档：插在光标处，靠右，上面一行写职位，下面是约 2 厘米见方的空格子；表格：从选中的格子开始写，不覆盖已有内容。
 (function(root){'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
 var T=root.OfficeTools,L=T.lib,cells=L.cells;
 function n(v){return Number(v)||0;}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function labels(o){var raw=String((o||{}).labels||'').trim()||(ja()?'担当,課長,部長':'经办,审核,批准');var list=raw.split(/[,，、\s\/／|]+/).map(function(s){return s.trim();}).filter(Boolean);
+function labels(o){var raw=String((o||{}).labels||'').trim()||(ja()?'担当,課長,部長':Z('经办,审核,批准'));var list=raw.split(/[,，、\s\/／|]+/).map(function(s){return s.trim();}).filter(Boolean);
   if(!list.length)throw Error('请填写至少一个职位，例如：经办,审核,批准。');if(list.length>8)throw Error('最多 8 个格子。');if(list.some(function(s){return s.length>10;}))throw Error('每个职位名称最多 10 个字。');return list;}
 var BOX=57,HEAD=18;   // 磅：盖章格约 2 厘米，职位行约 0.6 厘米
 function word(c){var a=c.a,d=c.d,list=labels(c.options),r=a.Selection.Range;if(n(r.Start)!==n(r.End)){r=a.Selection.Range.Duplicate;r.Collapse(0);}
-  var record;try{try{record=a.UndoRecord;record.StartCustomRecord(ja()?'押印欄を挿入':'插入审批盖章栏');}catch(ignore){record=null;}
+  var record;try{try{record=a.UndoRecord;record.StartCustomRecord(ja()?'押印欄を挿入':Z('插入审批盖章栏'));}catch(ignore){record=null;}
     var t=L.addWordTable(d,r,[list,list.map(function(){return '';})]);
     try{t.Rows.Alignment=2;}catch(ignore){}
     try{for(var j=1;j<=list.length;j++){t.Columns.Item(j).Width=BOX;var h=t.Cell(1,j).Range;h.ParagraphFormat.Alignment=1;h.Font.Size=9;}}catch(ignore){}

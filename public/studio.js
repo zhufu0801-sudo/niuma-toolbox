@@ -1,4 +1,7 @@
-(()=>{'use strict';const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';let token='',plan=null,revision=0,readyRevision=-1,sequence=0,timer,exporting=false,pending=null;
+(()=>{'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';let token='',plan=null,revision=0,readyRevision=-1,sequence=0,timer,exporting=false,pending=null;
 const LIMIT={session:8000,preview:20000,export:60000,open:90000};
 const TIMEOUT={preview:'整理版式用时过长，已停止等待。请稍后点击“生成预览”重试。',export:'生成 PPTX 用时过长，已停止等待。请稍后重试；内容较多时可先拆分大纲。',open:'等待 WPS 启动的时间较长，已停止等待。请先看看 WPS 中是否已出现新演示；没有的话再点击重试。',session:'本地服务没有响应，请重新打开办公工具箱后再试。'};
 // 企业品牌（主色、Logo）和图文页图片：只保存在这台电脑的浏览器存储里，随请求发给本机服务。
@@ -63,7 +66,7 @@ const requestedTheme=new URLSearchParams(location.search).get('theme');if(reques
 syncThemes();
 function changed(){syncThemes();revision++;readyRevision=-1;ready();stale(true);if(plan){status('内容已修改，正在更新预览…',false,true);clearTimeout(timer);timer=setTimeout(preview,650);}else status('内容已更新，点击“生成预览”查看版式。');}
 $('studioForm').onsubmit=e=>{e.preventDefault();preview();};document.querySelectorAll('input,textarea').forEach(el=>el.addEventListener(el.type==='radio'?'change':'input',changed));
-$('example').onclick=()=>{const jp=window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='ja';$('deckTitle').value=jp?'プロジェクト進捗報告':'项目阶段工作汇报';$('subtitle').value=jp?'成果と次の計画':'阶段成果与下一步计划';$('outline').value=jp?'成果\n初版の機能開発を完了\nユーザーの声を集めて操作を改善\nテストと課題管理の仕組みを整備\n\n主な数値\n35% 処理時間の短縮\n1200 人のアクティブユーザー\n98% 満足度\n\n今後の計画\n2026年1月：要件確定\n2026年3月：試験導入\n2026年6月：全社展開\n\n役割分担\n企画：要件と優先度の整理\n開発：毎週使える版を提供\n品質：品質の最終確認\n運用：現場の声を収集\n\nまとめ\n複雑なことをシンプルに、シンプルなことを極限まで。':'阶段成果\n完成第一版功能开发\n收集用户反馈并优化使用流程\n建立测试与问题跟踪记录\n\n关键数据\n35% 处理效率提升\n1200 位活跃用户\n98% 用户满意度\n\n推进计划\n2026年1月：需求确认\n2026年3月：上线试点\n2026年6月：全面推广\n\n团队分工\n产品：整理需求与优先级\n研发：按周交付可用版本\n测试：守住质量底线\n运营：收集一线反馈\n\n一句话总结\n把复杂的事情做简单，把简单的事情做到极致。';changed();preview();};
+$('example').onclick=()=>{const jp=window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='ja';$('deckTitle').value=jp?'プロジェクト進捗報告':Z('项目阶段工作汇报');$('subtitle').value=jp?'成果と次の計画':Z('阶段成果与下一步计划');$('outline').value=jp?'成果\n初版の機能開発を完了\nユーザーの声を集めて操作を改善\nテストと課題管理の仕組みを整備\n\n主な数値\n35% 処理時間の短縮\n1200 人のアクティブユーザー\n98% 満足度\n\n今後の計画\n2026年1月：要件確定\n2026年3月：試験導入\n2026年6月：全社展開\n\n役割分担\n企画：要件と優先度の整理\n開発：毎週使える版を提供\n品質：品質の最終確認\n運用：現場の声を収集\n\nまとめ\n複雑なことをシンプルに、シンプルなことを極限まで。':Z('阶段成果\n完成第一版功能开发\n收集用户反馈并优化使用流程\n建立测试与问题跟踪记录\n\n关键数据\n35% 处理效率提升\n1200 位活跃用户\n98% 用户满意度\n\n推进计划\n2026年1月：需求确认\n2026年3月：上线试点\n2026年6月：全面推广\n\n团队分工\n产品：整理需求与优先级\n研发：按周交付可用版本\n测试：守住质量底线\n运营：收集一线反馈\n\n一句话总结\n把复杂的事情做简单，把简单的事情做到极致。');changed();preview();};
 async function deliver(action){
   if(exporting||readyRevision!==revision)return;
   clearTimeout(timer);if(pending){pending.abort();pending=null;}sequence++;
@@ -77,13 +80,13 @@ async function deliver(action){
 }
 // 用 AI 写大纲：服务端用客户自己设置的 AI 服务生成，填进左侧表单后自动预览。
 async function aiState(){const box=$('aiState');try{const r=await fetch('/api/ai/config');const d=await r.json();const c=d.config||{},p=(d.providers||[]).find(x=>x.id===c.provider);
-  box.replaceChildren();if(c.ready){box.textContent=tr('将使用：')+(p?(window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='ja'&&p.nameJa?p.nameJa:p.name):c.provider)+' · '+c.model+'。'+(p&&p.region==='local'?'内容只在这台电脑上处理。':'主题会发送给该服务商；'+({mask:'个人信息会先自动隐藏。',remind:'含个人信息时会先问你。',off:'隐私保护已关闭。'}[(d.privacy&&d.privacy.mode)||'mask']));$('aiGo').disabled=false;return;}
+  box.replaceChildren();if(c.ready){box.textContent=tr('将使用：')+(p?(window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()!=='zh'&&p.nameJa?p.nameJa:p.name):c.provider)+' · '+c.model+'。'+(p&&p.region==='local'?'内容只在这台电脑上处理。':'主题会发送给该服务商；'+({mask:'个人信息会先自动隐藏。',remind:'含个人信息时会先问你。',off:'隐私保护已关闭。'}[(d.privacy&&d.privacy.mode)||'mask']));$('aiGo').disabled=false;return;}
   $('aiGo').disabled=true;box.append(tr('还没有接入 AI。')+' ');const a=document.createElement('a');a.href='settings.html#ai';a.textContent=tr('去设置');const g=document.createElement('a');g.href='ai-guide.html';g.textContent=tr('不会申请 API Key？看教程');box.append(a,' · ',g);}
   catch(e){box.textContent=tr('无法读取 AI 设置，请确认办公工具箱仍在运行。');}}
 $('aiGo').onclick=async()=>{const topic=$('aiTopic').value.trim();if(!topic){status('请先写下演示主题。',true);return;}
   $('aiGo').disabled=true;status('AI 正在写大纲，通常需要 10～60 秒…',false,true);
   try{if(!token){const s=await fetch('/api/session').then(r=>r.json());token=s.token;}
-    const lang=(window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='ja')||/[぀-ヿ]/.test(topic)?'ja':'zh';
+    const lang=(window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='ja')||/[぀-ヿ]/.test(topic)?'ja':window.OfficeI18n&&window.OfficeI18n.lang&&window.OfficeI18n.lang()==='en'&&!/[一-鿿]/.test(topic)?'en':'zh';
     const body={topic,audience:$('aiAudience').value,pages:$('aiPages').value,lang};
     const outline=b=>fetch('/api/ai/ppt-outline',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':token},body:JSON.stringify(b)});
     let r=await outline(body);if(r.status===403){token=(await fetch('/api/session').then(x=>x.json())).token;r=await outline(body);}let d=await r.json().catch(()=>({}));

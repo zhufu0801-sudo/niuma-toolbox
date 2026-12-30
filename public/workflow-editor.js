@@ -1,7 +1,7 @@
 (async function(){
  const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
  // 网址里没写语言时（收藏夹、直接输入网址），跟着工具箱设置里的语言走；以前一律当中文，日文电脑上会一半中文一半日文。
- if(!['ja','zh'].includes(params.get('lang'))&&window.OfficeI18n&&window.WorkbenchSettings){try{OfficeI18n.bindSettings();await WorkbenchSettings.ready();}catch{}}
+ if(!['ja','zh','en'].includes(params.get('lang'))&&window.OfficeI18n&&window.WorkbenchSettings){try{OfficeI18n.bindSettings();await WorkbenchSettings.ready();}catch{}}
  const lang=(params.get('lang')||window.OfficeI18n?.lang())==='ja'?'ja':'zh',t=(a,b)=>lang==='ja'?b:a;let workflow={type:'niuma-workflow',version:1,name:'',host:params.get('host')||'pdf',mode:'current',steps:[],builtin:false};const office=params.get('office')==='1',action=params.get('action')||'',id=action.replace(/^run:/,'');
  document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);document.title=t('工作流','ワークフロー');for(const [id,zh,ja]of [['workflowName','流程名','フロー名'],['workflowHost','程序','ホスト'],['workflowMode','模式','モード'],['stepSearch','搜索步骤','ステップを検索']]){const el=$(id);el.setAttribute('aria-label',t(zh,ja));if(el.hasAttribute('placeholder'))el.setAttribute('placeholder',t(zh,ja));}
  for(const [id,labels]of [['workflowHost',['Writer','Spreadsheets','Presentation','PDF']],['workflowMode',['現在の文書','一括ファイル']]])if(lang==='ja')Array.from($(id).options).forEach((o,i)=>o.textContent=labels[i]);

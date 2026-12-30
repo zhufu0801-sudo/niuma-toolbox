@@ -42,7 +42,7 @@
       sel.onchange=function(){K.set(host,k,sel.value).then(function(){status('已保存：'+K.keyOf(k));});};lab.append(key,sel);li.append(lab);ul.append(li);});}
   function onKey(id){if(id==='openPane')return showPane();return go(id,{},true);}
   $('keyReset').onclick=function(){if(root.OfficeKeys)root.OfficeKeys.reset(host).then(function(){keyRender();status('快捷键已恢复默认。');});};
-  function show(){var l=I?I.lang():'zh';document.documentElement.lang=l==='ja'?'ja':'zh-CN';document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});render();keyRender();}
+  function show(){var l=I?I.lang():'zh';document.documentElement.lang=l==='zh'?'zh-CN':l;document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});render();keyRender();}
   function setLang(l){if(I)I.set(l);show();}
   $('replaceGo').onclick=function(){go('replaceText',{find:$('findText').value,replace:$('replaceText').value});};
   $('outlineGo').onclick=function(){go('makeSlides',{text:$('outlineText').value});};
@@ -57,7 +57,7 @@
   $('cardSave').onclick=async function(){await go('saveCard',{});loadCards();};
   $('cardReload').onclick=loadCards;
   document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){setLang(b.dataset.lang);};});
-  function init(info){host=hostKey(info&&info.host);if(root.OfficeShim)root.OfficeShim.setHost(host);try{var dl=String(root.Office.context.displayLanguage||'').toLowerCase();if(I&&I.hint)I.hint(dl.indexOf('ja')===0?'ja':'zh');}catch(e){}
+  function init(info){host=hostKey(info&&info.host);if(root.OfficeShim)root.OfficeShim.setHost(host);try{var dl=String(root.Office.context.displayLanguage||'').toLowerCase();if(I&&I.hint)I.hint(dl.indexOf('ja')===0?'ja':dl.indexOf('zh')===0?'zh':'en');}catch(e){}
     if(root.OfficeKeys&&keysSupported())root.OfficeKeys.associate(root.Office,host,onKey);if(I&&I.start)I.start();if(I&&I.onChange)I.onChange(show);show();loadPanels();loadCards();}
   root.OfficeToolboxPane={go:go};
   if(root.Office&&root.Office.onReady)root.Office.onReady(init);else init({});

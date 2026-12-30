@@ -33,10 +33,13 @@ function parse(input,opts){opts=opts||{};
   return null;}
 
 // ---- 格式 ----
+var MONTH=['January','February','March','April','May','June','July','August','September','October','November','December'],WEEK_EN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 var WEEK_JA='日月火水木金土',WEEK_ZH='日一二三四五六';
 var FORMATS=[
   {id:'slash',label:'2026/11/21',excel:'yyyy/mm/dd'},
   {id:'iso',label:'2026-11-21',excel:'yyyy-mm-dd'},
+  {id:'en',label:'November 21, 2026',excel:'[$-409]mmmm d, yyyy'},
+  {id:'enWeek',label:'Sat, Nov 21, 2026',excel:'[$-409]ddd, mmm d, yyyy'},
   {id:'cn',label:'2026年11月21日',excel:'yyyy"年"m"月"d"日"'},
   {id:'cnWeek',label:'2026年11月21日 星期六'},
   {id:'ja',label:'2026年11月21日（土）'},
@@ -46,6 +49,8 @@ var FORMATS=[
 function format(d,id){var y=d.getFullYear(),m=d.getMonth()+1,dd=d.getDate(),w;
   switch(id){
     case 'iso':return y+'-'+pad(m)+'-'+pad(dd);
+    case 'en':return MONTH[m-1]+' '+dd+', '+y;
+    case 'enWeek':return WEEK_EN[d.getDay()]+', '+MONTH[m-1].slice(0,3)+' '+dd+', '+y;
     case 'cn':return y+'年'+m+'月'+dd+'日';
     case 'cnWeek':return y+'年'+m+'月'+dd+'日 星期'+WEEK_ZH[d.getDay()];
     case 'ja':return y+'年'+m+'月'+dd+'日（'+WEEK_JA[d.getDay()]+'）';
@@ -99,7 +104,7 @@ function countWorkdays(a,b,region,opts){if(a>b){var t=a;a=b;b=t;}var n=0,holiday
   return {workdays:n,weekend:weekend,holidays:holidays,makeup:makeup,missingYears:Object.keys(missing).map(Number)};}
 // 从 d 往后数 n 个工作日（不含 d 当天）；n 为负数时往前数。
 function addWorkdays(d,n,region,opts){var step=n<0?-1:1,left=Math.abs(n),x=d;while(left>0){x=day(x.getFullYear(),x.getMonth()+1,x.getDate()+step);if(isWorkday(x,region,opts))left--;}return x;}
-function period(d,kind,lang){var y=d.getFullYear(),m=d.getMonth()+1;if(kind==='year')return {key:String(y),label:y+'年'};if(kind==='quarter'){var q=Math.ceil(m/3);return {key:y+'-Q'+q,label:lang==='ja'?y+'年 第'+q+'四半期':y+'年第'+q+'季度'};}return {key:y+'-'+pad(m),label:y+'年'+m+'月'};}
+function period(d,kind,lang){var y=d.getFullYear(),m=d.getMonth()+1;if(lang==='en')return kind==='year'?{key:String(y),label:String(y)}:kind==='quarter'?{key:y+'-Q'+Math.ceil(m/3),label:'Q'+Math.ceil(m/3)+' '+y}:{key:y+'-'+pad(m),label:MONTH[m-1].slice(0,3)+' '+y};if(kind==='year')return {key:String(y),label:y+'年'};if(kind==='quarter'){var q=Math.ceil(m/3);return {key:y+'-Q'+q,label:lang==='ja'?y+'年 第'+q+'四半期':y+'年第'+q+'季度'};}return {key:y+'-'+pad(m),label:y+'年'+m+'月'};}
 
 var api={parse:parse,format:format,FORMATS:FORMATS,toSerial:toSerial,fromSerial:fromSerial,warekiYear:warekiYear,jpHolidays:jpHolidays,dayInfo:dayInfo,isWorkday:isWorkday,countWorkdays:countWorkdays,addWorkdays:addWorkdays,cnYears:function(){return Object.keys(CN).map(Number);},period:period,ymd:ymd};
 root.OfficeDates=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
