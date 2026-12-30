@@ -24,16 +24,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第二十一轮（第十九轮卡在“打开文件 - 安全警告”，第二十轮认不出安装窗口的按钮，这轮两样都改了）：下载页上的安装包，照普通人的做法装（带“来自网络”标记、资源管理器解压、双击 Start.cmd、回答证书提示），再打开三个程序，最后双击 Uninstall.cmd。
-          - name: 下载页的日文包
-            office: ja-jp
+          # 第二十二轮：下载页上的英文包，英文版 Office，照普通人的做法装，再打开三个程序看英文的那一栏和侧栏，最后卸载。
+          - name: 下载页的英文包
+            office: en-us
             edition: 64
-            suffix: '-ja'
-            plan: env,click:1,w-plain-1,x-plain-1,p-plain-1
-          - name: 下载页的中文包
-            office: zh-cn
-            edition: 64
-            suffix: ''
+            suffix: '-en'
             plan: env,click:1,w-plain-1,x-plain-1,p-plain-1
     env:
       GH_TOKEN: ${{ github.token }}
@@ -70,7 +65,7 @@ jobs:
           if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') { throw 'The Office setup program is not signed by Microsoft.' }
           $xml = [IO.File]::ReadAllText((Resolve-Path scripts\ci\office-lab\office-config.xml).Path).Replace('OfficeClientEdition="64"', 'OfficeClientEdition="${{ matrix.edition }}"').Replace('zh-cn', '${{ matrix.office }}')
           [IO.File]::WriteAllText("$dir\config.xml", $xml)
-          if ('${{ matrix.office }}' -eq 'ja-jp') { Set-Culture ja-JP } else { Set-Culture zh-CN }
+          Set-Culture @{ 'ja-jp' = 'ja-JP'; 'zh-cn' = 'zh-CN'; 'en-us' = 'en-US' }['${{ matrix.office }}']
           $t = Get-Date
           $p = Start-Process "$dir\setup.exe" -ArgumentList '/configure', "$dir\config.xml" -Wait -PassThru
           'setup exit code ' + $p.ExitCode + ' after ' + [int]((Get-Date) - $t).TotalMinutes + ' min'

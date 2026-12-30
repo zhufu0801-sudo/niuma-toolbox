@@ -117,7 +117,7 @@ $moreInfo = @('More info', '更多信息', '詳細情報')
 $runAnyway = @('Run anyway', '仍要运行', '実行')
 $run = @('Run', '运行(R)', '実行(R)')
 $yes = @('Yes', '是(Y)', 'はい(Y)')
-$install = @('安装', 'インストール')
+$install = @('安装', 'インストール', 'Install')
 $certWords = @('certificate', '证书', '証明書')
 
 Log ('mode ' + $Mode + ' / folder ' + $Folder + ' / zip ' + $Zip)
