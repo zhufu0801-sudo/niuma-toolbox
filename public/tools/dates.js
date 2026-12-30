@@ -6,8 +6,11 @@ var T=root.OfficeTools,L=T.lib,D=root.OfficeDates,cells=L.cells,active=L.active;
 function n(v){return Number(v)||0;}
 function EN(){return !!(root.OfficeI18n&&root.OfficeI18n.lang()==='en');}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-var FORMAT_FIELD={key:'format',label:'日期格式',options:D.FORMATS.map(function(f){return {value:f.id,label:f.label};}),value:'slash'};
-function fmtOf(o){var id=String((o||{}).format||'slash');return D.FORMATS.find(function(f){return f.id===id;})||D.FORMATS[0];}
+// 选项直接用今天的日期写给人看；英文界面先选英文写法。
+function sample(f){return D.format(today(),f.id);}
+function firstFormat(){return EN()?'en':'slash';}
+var FORMAT_FIELD={key:'format',label:'日期格式',get options(){return D.FORMATS.map(function(f){return {value:f.id,label:sample(f)};});},get value(){return firstFormat();}};
+function fmtOf(o){var id=String((o||{}).format||firstFormat());return D.FORMATS.find(function(f){return f.id===id;})||D.FORMATS[0];}
 function today(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate());}
 // 表格里写日期：能用数字格式表示的写真正的日期（可以排序、计算），和暦、带星期的写成文字。
 function writeDate(cell,d,f){if(f.excel){cell.Value2=D.toSerial(d);cell.NumberFormat=f.excel;}else{cell.NumberFormat='@';cell.Value2=D.format(d,f.id);}}
@@ -21,22 +24,22 @@ T.register({id:'insertToday',label:'插入今天日期',desc:'中文、日文、
   wpp:function(c){var f=fmtOf(c.options),text=D.format(today(),f.id),sel=c.a.ActiveWindow.Selection;if(n(sel.Type)!==3)throw Error('请先把光标放在幻灯片的文本框里。');sel.TextRange.InsertAfter?sel.TextRange.InsertAfter(text):(sel.TextRange.Text=String(sel.TextRange.Text||'')+text);return '已插入“'+text+'”。';}}});
 
 // ---- 统一日期格式 ----
-var IN_TEXT=/(?:令和|平成|昭和|[RH](?=\d))(?:元|\d{1,2})(?:年\d{1,2}月\d{1,2}日|\.\d{1,2}\.\d{1,2})|\d{4}(?:年\d{1,2}月\d{1,2}日|\/\d{1,2}\/\d{1,2}|-\d{1,2}-\d{1,2}|\.\d{1,2}\.\d{1,2})(?:[（(][日月火水木金土][）)]| ?星期[一二三四五六日天])?/g;
+var IN_TEXT=/(?:令和|平成|昭和|[RH](?=\d))(?:元|\d{1,2})(?:年\d{1,2}月\d{1,2}日|\.\d{1,2}\.\d{1,2})|\d{4}(?:年\d{1,2}月\d{1,2}日|\/\d{1,2}\/\d{1,2}|-\d{1,2}-\d{1,2}|\.\d{1,2}\.\d{1,2})(?:[（(][日月火水木金土][）)]| ?星期[一二三四五六日天])?|\b(?:(?:Mon|Tues?|Wed(?:nes)?|Thu(?:rs)?|Fri|Sat(?:ur)?|Sun)(?:day)?\.?, ?)?(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? \d{1,2}(?:st|nd|rd|th)?, ?\d{4}|\d{1,2}(?:st|nd|rd|th)? (?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?,? \d{4})\b/g;
 function sheetUnify(c){var a=c.a,f=fmtOf(c.options),r=cells(a),rows=n(r.Rows.Count),cols=n(r.Columns.Count);if(rows*cols>20000)throw Error('选区太大（超过 2 万个格子），请缩小范围。');
   var year=today().getFullYear(),todo=[],skipped=0;
   for(var i=1;i<=rows;i++)for(var j=1;j<=cols;j++){var cell=r.Cells.Item(i,j),v=cell.Value2,d=null;if(v==null||v==='')continue;
     if(typeof v==='number'){if(looksDateFormat(cell.NumberFormat))d=D.fromSerial(v);else{var s=String(v);if(/^\d{8}$/.test(s))d=D.parse(s);}}else d=D.parse(v,{defaultYear:year});
     if(d)todo.push([cell,d]);else skipped++;}
   if(!todo.length)throw Error('选区里没有认得出的日期。支持 2026/11/21、2026-11-21、2026年11月21日、20261121、令和8年11月21日、R8.11.21 等写法。');
-  if(!L.ask('选区里认出 '+todo.length+' 个日期，统一成“'+f.label+'”'+(skipped?'；另有 '+skipped+' 个格子不是日期，保持不变':'')+'。\nWPS 表格里这一步无法撤销，执行前会自动备份已保存的文件。继续吗？'))return '已取消。';
+  if(!L.ask('选区里认出 '+todo.length+' 个日期，统一成“'+sample(f)+'”这种写法'+(skipped?'；另有 '+skipped+' 个格子不是日期，保持不变':'')+'。\nWPS 表格里这一步无法撤销，执行前会自动备份已保存的文件。继续吗？'))return '已取消。';
   todo.forEach(function(x){writeDate(x[0],x[1],f);});
-  return '已统一 '+todo.length+' 个日期为“'+f.label+'”'+(skipped?'，'+skipped+' 个不是日期的格子没动':'')+'。';}
+  return '已统一 '+todo.length+' 个日期为“'+sample(f)+'”这种写法'+(skipped?'，'+skipped+' 个不是日期的格子没动':'')+'。';}
 function wordUnify(c){var a=c.a,d=c.d,f=fmtOf(c.options),s=L.wordSelection(a),start=n(s.Start),text=String(s.Text),hits=[],m;IN_TEXT.lastIndex=0;
   while((m=IN_TEXT.exec(text))){var p=D.parse(m[0]);if(p){var out=D.format(p,f.id);if(out!==m[0])hits.push({at:start+m.index,len:m[0].length,out:out});}}
-  if(!hits.length)throw Error('选中的文字里没有需要改的日期（已经是“'+f.label+'”的不会再改）。');
+  if(!hits.length)throw Error('选中的文字里没有需要改的日期（已经是“'+sample(f)+'”这种写法的不会再改）。');
   var record;try{try{record=a.UndoRecord;record.StartCustomRecord('统一日期格式');}catch(ignore){record=null;}
     for(var i=hits.length-1;i>=0;i--){var h=hits[i];d.Range(h.at,h.at+h.len).Text=h.out;}}finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}
-  return '已把 '+hits.length+' 处日期改成“'+f.label+'”。可以用 WPS 的撤销恢复。';}
+  return '已把 '+hits.length+' 处日期改成“'+sample(f)+'”这种写法。可以用 WPS 的撤销恢复。';}
 T.register({id:'unifyDates',label:'统一日期格式',desc:'2026/11/21、令和8年…、20261121 等写法统一成一种',icon:'calendar',group:'date',undo:false,ownConfirm:['et','wps'],keywords:'日期 格式 统一 日付 統一 和暦 西暦 年月日 乱',fields:[FORMAT_FIELD],hosts:{et:sheetUnify,wps:wordUnify}});
 
 // ---- 算工作日 ----

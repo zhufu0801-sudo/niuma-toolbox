@@ -3,18 +3,21 @@
   var RIBBON=window.OfficeRibbonText||{};
   var statusOwner='',statusLanguage='';
   function documentKey(){try{var a=OfficeTools.app(),h=OfficeTools.host(),d=h==='et'?a.ActiveWorkbook:h==='wpp'?a.ActivePresentation:a.ActiveDocument;return h+'|'+String(d.FullName||d.Name);}catch(ignore){return '';}}
-  function clearStaleStatus(){if(statusOwner&&(statusOwner!==documentKey()||statusLanguage!==lang())){try{OfficeTools.app().StatusBar=false;}catch(ignore){}statusOwner='';}}
+  function quiet(){return !!(window.RibbonQuiet&&RibbonQuiet.active());}
+  function clearStaleStatus(){if(quiet())return;if(statusOwner&&(statusOwner!==documentKey()||statusLanguage!==lang())){try{OfficeTools.app().StatusBar=false;}catch(ignore){}statusOwner='';}}
   if(typeof setInterval==='function')setInterval(clearStaleStatus,500);
   if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(clearStaleStatus);
   // WPS 功能区主页面里 window.alert 是只读的，翻译不能靠改写它，提示统一走 say()。
   function say(message){var i=window.OfficeI18n;return i&&typeof i.alert==='function'?i.alert(message):alert(message);}
+  // 小窗口宽 460，正文一行约 416 像素：先按显示出来的那种语言算会折成几行，再定高度，不用滚动才看得完。
+  function noticeHeight(shown){var lines=0;String(shown).split('\n').forEach(function(s){var w=0;for(var i=0;i<s.length;i++)w+=s.charCodeAt(i)>255?14:7.6;lines+=Math.max(1,Math.ceil(w/400));});return Math.min(460,Math.round(172+lines*22.4));}
   // 成功提示：WPS 的 alert 只有黄色警告图标（2026-11-20 客户体验 P3），改用带绿色对勾的小窗口；打不开时再用 alert。
-  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');if(/^已取消/.test(source(text)))return;try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var lines=text.split('\n').length,h=Math.min(460,170+lines*22);a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
+  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');if(/^已取消/.test(source(text)))return;try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var h=noticeHeight(t(text));a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
   // 英文提示要找回中文原句，下面按“没有……”“请……”判断才认得。
   function source(text){return window.OfficeI18n&&OfficeI18n.original?OfficeI18n.original(text):String(text);}
   function t(text){return window.OfficeI18n?OfficeI18n.t(text):text;}
   // TaskPane has no writable title API. Recreate only on an actual language change.
-  if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(function(){if(!pane)return;try{var visible=pane.Visible;pane.Delete();pane=null;if(visible)create(currentView);}catch(ignore){pane=null;}});
+  if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(function(){if(pane)afterRibbon(function(){if(!pane)return;try{var visible=pane.Visible;pane.Delete();pane=null;if(visible)create(currentView);}catch(ignore){pane=null;}});});
   // 「常用工具」组里按程序放的常用按钮：id 前面加 cw_（文字）/ ce_（表格）/ cp_（演示），文字、图标、动作都用原来那个按钮的（2026-11-25）。
   var COMMON_HOST={cw:'wps',ce:'et',cp:'wpp'};
   // 文字的功能区太宽，日文界面要点右箭头才看到“数据脱敏”（录视频时发现，2026-11-26）。「常用工具」里已经有的按钮，后面各组不再重复显示；
@@ -23,16 +26,24 @@
   function baseId(id){return String(id||'').replace(/^c[wep]_/,'');}
   function lang(){try{return window.OfficeI18n?OfficeI18n.lang():'zh';}catch(ignore){return 'zh';}}
   function fav(id){return /^fav[1-6]$/.test(String(id||''))&&window.QuickFavorites?QuickFavorites.slot(id):null;}
-  window.GetLabel=function(control){if(/^flow[1-6]$/.test(control&&control.Id)){var w=window.WorkflowRibbon&&WorkflowRibbon.slot(control.Id);return w?w.name:'';}var f=fav(control&&control.Id);if(f)return t(f.label);var e=RIBBON[baseId(control&&control.Id)];return e&&e.label?t(e.label):'';};
-  window.GetScreentip=function(control){var f=fav(control&&control.Id);if(f)return t(f.desc)+(f.action?'':t('（打开操作指引）'));var e=RIBBON[baseId(control&&control.Id)];var d=OfficeTools.describe&&OfficeTools.describe(baseId(control&&control.Id),OfficeTools.host());return t(e&&e.tip||d&&d.desc||e&&e.label||'');};
+  window.GetLabel=function(control){asked();if(/^flow[1-6]$/.test(control&&control.Id)){var w=window.WorkflowRibbon&&WorkflowRibbon.slot(control.Id);return w?w.name:'';}var f=fav(control&&control.Id);if(f)return t(f.label);var e=RIBBON[baseId(control&&control.Id)];return e&&e.label?t(e.label):'';};
+  window.GetScreentip=function(control){asked();var f=fav(control&&control.Id);if(f)return t(f.desc)+(f.action?'':t('（打开操作指引）'));var e=RIBBON[baseId(control&&control.Id)];var d=OfficeTools.describe&&OfficeTools.describe(baseId(control&&control.Id),OfficeTools.host());return t(e&&e.tip||d&&d.desc||e&&e.label||'');};
   // 侧栏里开关功能后，功能区按钮跟着显示或隐藏：定时比较开关的修改时间，有变化就刷新功能区。
-  var ribbon=null,prefsAt=0;
+  var ribbon=null,prefsAt=0,redraw=null;
+  function stamp(){return OfficeTools.ribbonStamp?OfficeTools.ribbonStamp():OfficeTools.prefsStamp?OfficeTools.prefsStamp():0;}
+  // 整个功能区重画一次要 2.5 秒，这段时间点什么都要等。所以只在按钮真的会变时才画，几个原因凑在一起也只画一次。
+  function invalidate(){function go(){redraw=null;if(window.RibbonQuiet)RibbonQuiet.hold(3000);try{ribbon.Invalidate();}catch(ignore){}}if(!ribbon||typeof ribbon.Invalidate!=='function'||redraw)return;if(typeof setTimeout==='function')redraw=setTimeout(go,300);else go();}
+  window.RedrawRibbon=invalidate;
+  // 等功能区画完再做（最多等 12 秒）。
+  function afterRibbon(fn){if(typeof setTimeout!=='function'||!window.RibbonQuiet)return fn();var left=24;setTimeout(function wait(){if(left-->0&&(redraw||quiet()))setTimeout(wait,500);else fn();},500);}
+  // 功能区来问文字、图标的时候，让别的窗口的定时读取先停一停。
+  function asked(){if(window.RibbonQuiet)RibbonQuiet.touch();}
   // 功能区图标只能返回不带参数的相对路径（icons/*.svg），WPS 才会到本机服务取图。
   // 实测（2026-11-08，WPS 12.1.0.29690，诊断里的 recentFiles 记录为证）：加 ?r= 参数、完整网址、本地路径、file 地址、data 地址，WPS 都不取图，按钮显示“?”。
   // getImage 只在第一次显示选项卡时调用；WPS 先于本机服务启动时图标也会是“?”，重启 WPS 即可。
-  window.OnAddinLoad=function(ui){ribbon=ui||null;if(OfficeTools.startLinkWatch)OfficeTools.startLinkWatch();try{prefsAt=OfficeTools.prefsStamp?OfficeTools.prefsStamp():0;}catch(ignore){}if(window.OfficeI18n&&ribbon&&typeof ribbon.Invalidate==='function')OfficeI18n.onChange(function(){try{ribbon.Invalidate();}catch(ignore){}});if(ribbon&&typeof ribbon.Invalidate==='function'&&typeof setInterval==='function')setInterval(function(){try{if(window.WorkflowRibbon&&!window.__workflowRibbonLoaded){window.__workflowRibbonLoaded=true;WorkflowRibbon.refresh().then(function(){ribbon.Invalidate();});}var at=OfficeTools.prefsStamp();if(at!==prefsAt){prefsAt=at;ribbon.Invalidate();}}catch(ignore){}},2000);try{OfficeTools.reportHost();}catch(ignore){}return true;};window.OnAddInLoad=window.OnAddinLoad;
-  window.GetImage=function(control){var id=control&&control.Id;if(/^fav[1-6]$/.test(String(id||''))){var f=fav(id);return f&&f.action?ToolIcons.forAction(f.action):f?'icons/cards.svg':'icons/star.svg';}return ToolIcons.forAction(baseId(id));};
-  window.GetVisible=function(control){var h=OfficeTools.host(),id=control.Id;if(id==='workflowsMenu')return true;if(/^flow[1-6]$/.test(id))return !!(window.WorkflowRibbon&&WorkflowRibbon.slot(id));if(['sheetCompactGroup','sheetDataGroup'].indexOf(id)>=0)return h==='et';var cm=/^(c[wep])_(.+)$/.exec(id);if(cm){if(COMMON_HOST[cm[1]]!==h)return false;if(cm[2]==='officialFormatCn')return lang()!=='ja';if(cm[2]==='businessFormatJa')return lang()==='ja';try{return !(OfficeTools.isHidden&&OfficeTools.isHidden(cm[2]));}catch(ignore){return true;}}if(id==='studioOpen')return h==='wpp'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(id==='printKeepRows')return h==='wps';if(id==='printSheetSetup')return h==='et';if(id==='wordGroup'||id==='docGroup')return h==='wps';if(h==='wps'&&id==='officialFormatCn')return lang()!=='ja'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(h==='wps'&&id==='businessFormatJa')return lang()==='ja'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(/^fav[1-6]$/.test(id))return !!fav(id);if(id==='favHint'){try{return !(window.QuickFavorites&&QuickFavorites.favorites(h).length);}catch(ignore){return true;}}if(id==='sheetGroup'||id==='sheetPlusGroup')return h==='et';if(id==='batchReplace'||id==='batchWatermark'||id==='splitByHeading')return h==='wps';if(id==='slideGroup'||id==='slideOutGroup')return h==='wpp';if(id==='proofGroup')return h==='wps';if(id==='sheetDataGroup')return h==='et';if(id==='mailMergeOpen')return h==='wps'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));var only={dateSummary:['et'],unifyDates:['et','wps'],approvalBox:['et','wps']}[id];if(only&&only.indexOf(h)<0)return false;try{return !(OfficeTools.isHidden&&OfficeTools.isHidden(id));}catch(ignore){return true;}};
+  window.OnAddinLoad=function(ui){ribbon=ui||null;if(OfficeTools.startLinkWatch)OfficeTools.startLinkWatch();try{prefsAt=stamp();}catch(ignore){}if(window.OfficeI18n&&ribbon&&typeof ribbon.Invalidate==='function')OfficeI18n.onChange(invalidate);if(ribbon&&typeof ribbon.Invalidate==='function'&&typeof setInterval==='function')setInterval(function(){try{if(window.WorkflowRibbon&&!window.__workflowRibbonLoaded){window.__workflowRibbonLoaded=true;WorkflowRibbon.refresh().then(function(){if(WorkflowRibbon.slot('flow1'))invalidate();});}var at=stamp();if(at!==prefsAt){prefsAt=at;invalidate();}}catch(ignore){}},2000);try{OfficeTools.reportHost();}catch(ignore){}return true;};window.OnAddInLoad=window.OnAddinLoad;
+  window.GetImage=function(control){asked();var id=control&&control.Id;if(/^fav[1-6]$/.test(String(id||''))){var f=fav(id);return f&&f.action?ToolIcons.forAction(f.action):f?'icons/cards.svg':'icons/star.svg';}return ToolIcons.forAction(baseId(id));};
+  window.GetVisible=function(control){asked();var h=OfficeTools.host(),id=control.Id;if(id==='workflowsMenu')return true;if(/^flow[1-6]$/.test(id))return !!(window.WorkflowRibbon&&WorkflowRibbon.slot(id));if(['sheetCompactGroup','sheetDataGroup'].indexOf(id)>=0)return h==='et';var cm=/^(c[wep])_(.+)$/.exec(id);if(cm){if(COMMON_HOST[cm[1]]!==h)return false;if(cm[2]==='officialFormatCn')return lang()!=='ja';if(cm[2]==='businessFormatJa')return lang()==='ja';try{return !(OfficeTools.isHidden&&OfficeTools.isHidden(cm[2]));}catch(ignore){return true;}}if(id==='studioOpen')return h==='wpp'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(id==='printKeepRows')return h==='wps';if(id==='printSheetSetup')return h==='et';if(id==='wordGroup'||id==='docGroup')return h==='wps';if(h==='wps'&&id==='officialFormatCn')return lang()!=='ja'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(h==='wps'&&id==='businessFormatJa')return lang()==='ja'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));if(/^fav[1-6]$/.test(id))return !!fav(id);if(id==='favHint'){try{return !(window.QuickFavorites&&QuickFavorites.favorites(h).length);}catch(ignore){return true;}}if(id==='sheetGroup'||id==='sheetPlusGroup')return h==='et';if(id==='batchReplace'||id==='batchWatermark'||id==='splitByHeading')return h==='wps';if(id==='slideGroup'||id==='slideOutGroup')return h==='wpp';if(id==='proofGroup')return h==='wps';if(id==='sheetDataGroup')return h==='et';if(id==='mailMergeOpen')return h==='wps'&&!(OfficeTools.isHidden&&OfficeTools.isHidden(id));var only={dateSummary:['et'],unifyDates:['et','wps'],approvalBox:['et','wps']}[id];if(only&&only.indexOf(h)<0)return false;try{return !(OfficeTools.isHidden&&OfficeTools.isHidden(id));}catch(ignore){return true;}};
   function paneKey(){return 'officeTools.paneId.'+OfficeTools.host();}
   function paneUrl(view){return location.origin+'/tools.html?host='+OfficeTools.host()+'&view='+PaneBridge.view(view);}
   function remember(p){try{OfficeTools.app().PluginStorage.setItem(paneKey(),String(p.ID));}catch(ignore){}}
@@ -57,7 +68,7 @@
     if(lastOk&&Date.now()-checkedAt<60000)return Promise.resolve(true);
     return fetch('version.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(info){
       checkedAt=Date.now();lastOk=!info||!info.version||info.version===OfficeTools.version;
-      if(!lastOk){var key='toolbox.reload.'+info.version;try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();return false;}}catch(ignore){}say('工具箱已更新，请保存文档后从启动页重新打开 WPS');}else if(ribbon&&typeof ribbon.Invalidate==='function')ribbon.Invalidate();
+      if(!lastOk){var key='toolbox.reload.'+info.version;try{if(!sessionStorage.getItem(key)){sessionStorage.setItem(key,'1');location.reload();return false;}}catch(ignore){}say('工具箱已更新，请保存文档后从启动页重新打开 WPS');}
       return lastOk;
     },function(){return true;});
   }

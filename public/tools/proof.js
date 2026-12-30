@@ -27,7 +27,7 @@ function sendCheck(c){var a=c.a,d=c.d,lines=[],comments=0,revs=0,tracking=false,
   var NAMES=ja()?{'Author':'作成者','Last Author':'最終更新者','Manager':'管理者','Company':'会社名'}:Z({'Author':'作者','Last Author':'最后修改人','Manager':'经理','Company':'单位'});
   if(comments)lines.push(M('批注 '+comments+' 条','コメント '+comments+' 件'));if(revs)lines.push(M('没有接受的修订 '+revs+' 处','未承諾の変更履歴 '+revs+' 件'));if(tracking)lines.push(M('“修订”模式还开着（对方打开会看到修改痕迹）','「変更履歴の記録」がオンのままです（相手に変更の跡が見えます）'));
   if(hidden.length)lines.push(M('隐藏文字 '+hidden.length+' 处（屏幕上看不见，但对方能显示出来）','隠し文字 '+hidden.length+' か所（画面には見えませんが、相手は表示できます）'));if(marks.length)lines.push(M('高亮标记 '+marks.length+' 处','蛍光ペン '+marks.length+' か所'));
-  if(people.length)lines.push(M('文件属性里有：','ファイルのプロパティ：')+people.map(function(p){return NAMES[p.k]+M('“'+p.v+'”','「'+p.v+'」');}).join(M('、','、')));
+  if(people.length)lines.push(M('文件属性里有：','ファイルのプロパティ：')+people.map(function(p){return NAMES[p.k]+(root.OfficeI18n&&root.OfficeI18n.lang()==='en'?' ':'')+M('“'+p.v+'”','「'+p.v+'」');}).join(M('、','、')));
   if(!lines.length)return M('检查完毕：没有批注、修订、隐藏文字和高亮，文件属性里也没有作者信息，可以放心发送。','チェック完了：コメント・変更履歴・隠し文字・蛍光ペンはなく、プロパティにも作成者情報はありません。このまま送って大丈夫です。');
   var report=M('发送前检查发现：','送付前チェックの結果：')+'\n· '+lines.join('\n· ');
   var todo=[];if(comments)todo.push(M('删除全部批注','コメントをすべて削除'));if(revs)todo.push(M('接受全部修订','変更履歴をすべて承諾'));if(tracking)todo.push(M('关闭修订模式','変更履歴の記録をオフ'));if(hidden.length)todo.push(M('删除隐藏文字','隠し文字を削除'));if(marks.length)todo.push(M('去掉高亮','蛍光ペンを解除'));if(people.length)todo.push(M('清空作者和单位信息','作成者・会社名を消去'));

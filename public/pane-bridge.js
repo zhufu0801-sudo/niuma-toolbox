@@ -38,11 +38,22 @@
       try{onView(view(message.view));}catch(ignore){return;}
       var ack={type:'ack',id:message.id,at:Date.now()};write(name('ack'),ack);if(wire)wire.postMessage(ack);
     }
-    function pull(){handle(read(name('request')));}
+    function pull(){if(root.RibbonQuiet.active())return;handle(read(name('request')));}
     if(wire)wire.onmessage=function(event){handle(event.data);};
-    try{root.addEventListener('storage',pull);}catch(ignore){}
+    function stored(event){if(!event||event.key===null||event.key===name('request'))pull();}
+    try{root.addEventListener('storage',stored);}catch(ignore){}
     poller=setInterval(pull,400);
-    return function stop(){clearInterval(poller);try{root.removeEventListener('storage',pull);}catch(ignore){}if(wire){wire.onmessage=null;wire.close();}};
+    return function stop(){clearInterval(poller);try{root.removeEventListener('storage',stored);}catch(ignore){}if(wire){wire.onmessage=null;wire.close();}};
   }
+  // WPS 重画功能区时要向功能区脚本问两百多次文字和图标。这时别的窗口再定时去读文档或 PluginStorage，双方互相等，
+  // 每问一次要 0.2 秒，整个 WPS 会卡几十秒（2026-12-30 真机量到）。所以重画期间，各窗口的定时读取先停一停。
+  // 最多停 10 秒，避免一直不读。
+  var QUIET='officeTools.ribbonQuiet',QUIET_MAX=10000,written=0;
+  function readQuiet(){try{var v=JSON.parse(root.localStorage.getItem(QUIET));return v&&typeof v.until==='number'&&typeof v.from==='number'?v:null;}catch(ignore){return null;}}
+  root.RibbonQuiet={
+    hold:function(ms){var now=Date.now(),v=readQuiet();if(!v||v.until<now||v.from>now)v={from:now,until:0};v.until=Math.max(v.until,now+ms);written=now;try{root.localStorage.setItem(QUIET,JSON.stringify(v));}catch(ignore){}},
+    touch:function(){if(Date.now()-written>=150)root.RibbonQuiet.hold(500);},
+    active:function(){var v=readQuiet(),now=Date.now();return !!v&&now>=v.from&&now<v.until&&now-v.from<QUIET_MAX;}
+  };
   root.PaneBridge={view:view,request:request,listen:listen};
 })(window);

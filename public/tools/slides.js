@@ -111,7 +111,8 @@
     try{if(shape.HasTable){var tb=shape.Table;for(var r=1;r<=tb.Rows.Count;r++)for(var c=1;c<=tb.Columns.Count;c++){var tf=tb.Cell(r,c).Shape.TextFrame;if(tf.HasText)cb(tf.TextRange);}return;}}catch(ignore){}
     try{if(shape.HasTextFrame&&shape.TextFrame.HasText)cb(shape.TextFrame.TextRange);}catch(ignore){}}
   function allText(d,cb){for(var i=1;i<=d.Slides.Count;i++){var shapes=d.Slides.Item(i).Shapes;for(var k=1;k<=shapes.Count;k++)eachText(shapes.Item(k),cb);}}
-  function fontOf(range){try{var f=range.Font;return String(f.NameFarEast||f.Name||'');}catch(e){return '';}}
+  // 只有英文、数字的文字看西文字体，有汉字假名的看中日文字体：主题没设中日文字体时 WPS 的 NameFarEast 会报 Arial，和看到的不一样（2026-12-30 实测）。
+  function fontOf(range){try{var f=range.Font,far=/[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/.test(String(range.Text||''));return String((far?f.NameFarEast||f.Name:f.Name||f.NameFarEast)||'');}catch(e){return '';}}
   var KEEP='\n建议先点“备份当前文件”：WPS 演示里这一步可能不能一次撤销。';
   function unifyDeckFont(c){var d=c.a.ActivePresentation,count={},frames=0;allText(d,function(r){frames++;var n=fontOf(r);if(n)count[n]=(count[n]||0)+1;});
     if(!frames)throw Error('演示文稿里没有文字。');
@@ -147,7 +148,7 @@
     var r0=list[0].sh,f0=r0.TextFrame.TextRange.Font;ref={l:r0.Left,t:r0.Top,w:r0.Width,h:r0.Height,name:fontOf(r0.TextFrame.TextRange),size:Number(c.options&&c.options.size)||Number(f0.Size),bold:f0.Bold,color:f0.Color.RGB,align:r0.TextFrame.TextRange.ParagraphFormat.Alignment};
     if(!(ref.size>=10&&ref.size<=96))throw Error('标题字号请填 10～96。');
     if(!L.ask('将以第 '+list[0].i+' 页的标题为准（'+(ref.name||'当前字体')+'、'+ref.size+' 磅），统一其余 '+(list.length-1)+' 页标题的位置、大小、字体、颜色和对齐。封面和节标题页不动。是否执行？'+KEEP))return '已取消。';
-    var done=0;list.forEach(function(x){var sh=x.sh,tr=sh.TextFrame.TextRange;try{sh.Left=ref.l;sh.Top=ref.t;sh.Width=ref.w;sh.Height=ref.h;if(ref.name){tr.Font.Name=ref.name;try{tr.Font.NameFarEast=ref.name;}catch(ignore){}}tr.Font.Size=ref.size;tr.Font.Bold=ref.bold;tr.Font.Color.RGB=ref.color;tr.ParagraphFormat.Alignment=ref.align;done++;}catch(ignore){}});
+    var done=0;list.forEach(function(x){var sh=x.sh,tr=sh.TextFrame.TextRange;try{sh.Left=ref.l;sh.Top=ref.t;sh.Width=ref.w;sh.Height=ref.h;if(ref.name&&fontOf(tr)!==ref.name){tr.Font.Name=ref.name;try{tr.Font.NameFarEast=ref.name;}catch(ignore){}}tr.Font.Size=ref.size;tr.Font.Bold=ref.bold;tr.Font.Color.RGB=ref.color;tr.ParagraphFormat.Alignment=ref.align;done++;}catch(ignore){}});
     return '已统一 '+done+' 页的标题（位置、字号、字体、颜色、对齐），以第 '+list[0].i+' 页为准。';}
   function slideNumbers(c){var d=c.a.ActivePresentation,n=d.Slides.Count,skip=!/^(否|不|不要|no|n|いいえ|表示)$/i.test(String(c.options&&c.options.skipFirst||'').trim());if(!n)throw Error('演示里还没有页面。');
     if(!L.ask('将给'+(skip?'除封面外的 '+(n-1):'全部 '+n)+' 页加上页码（右下角，调整页面顺序后会自动更新）。是否执行？'+KEEP))return '已取消。';

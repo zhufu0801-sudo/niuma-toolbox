@@ -21,7 +21,7 @@
     return '已修改 '+changes.length+' 个文本单元格，跳过 '+skipped+' 个公式或无法判断的单元格；数值不变。';
   }
   T.register({id:'formatHeader',label:'美化表头',desc:'突出选区第一行',icon:'header',group:'table',hosts:{et:function(c){var range=cells(c.a),header=range.Rows.Item(1);header.Font.Bold=true;var prefs=T.settings().table;function color(hex){return rgb(parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16));}header.Font.Color=color(prefs.headerColor);header.Interior.Color=color(prefs.headerBackground);try{header.Borders.Item(9).LineStyle=1;}catch(ignore){}return '已美化选区第一行。';}}});
-  T.register({id:'fitColumns',label:'自动列宽',desc:'按内容调整宽度',icon:'columns',group:'table',hosts:{et:function(c){cells(c.a).Columns.AutoFit();return '已按选区内容调整列宽。';}}});
+  T.register({id:'fitColumns',label:'自动列宽',desc:'按内容调整宽度',icon:'columns',group:'table',hosts:{et:function(c){var r=cells(c.a),one=Number(r.Rows.Count)===1&&Number(r.Columns.Count)===1,u=one&&c.a.ActiveSheet.UsedRange;if(u&&u.Columns){u.Columns.AutoFit();return '已按内容调整整张表的列宽。';}r.Columns.AutoFit();return '已按选区内容调整列宽。';}}});
   T.register({id:'wrapCells',label:'自动换行',desc:'让单元格内容完整显示',icon:'wrap',group:'table',hosts:{et:function(c){var range=cells(c.a);range.WrapText=true;range.Rows.AutoFit();return '已开启自动换行并调整行高。';}}});
   T.register({id:'filterCells',label:'筛选开关',desc:'快速筛出所需数据',icon:'filter',group:'table',hosts:{et:function(c){cells(c.a).AutoFilter();return '已切换选区筛选按钮。';}}});
   T.register({id:'trimCells',label:'清理空格',desc:'移除文本首尾空白',icon:'trim',group:'table',hosts:{et:function(c){return editSheetText(c.a,cells(c.a),'trimCells',c.options);}}});

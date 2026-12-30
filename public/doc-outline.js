@@ -15,7 +15,9 @@
     if(/^[0-9０-９]{1,2}[、．.](?![0-9０-９])\s*\S/.test(t)||/^[■●◆]\s?\S/.test(t))return 3;
     return 0;
   }
-  function shorten(t){var first=(t.match(/^[\s\S]*?[。！？!?](?=\s*\S)/)||[t])[0].trim();if(first.length<t.length&&first.length>=8)t=first;return t.length>POINT_LEN?t.slice(0,POINT_LEN-1)+'…':t;}
+  // 长度按中文字算，英文字母、数字算半个；英文不从单词中间截断。
+  function cutTo(t){var w=0,i=0;for(;i<t.length;i++){w+=t.charCodeAt(i)>255?1:.5;if(w>POINT_LEN)break;}if(i>=t.length)return t;var s=t.slice(0,i-1);if(/[A-Za-z0-9]$/.test(s)&&/[A-Za-z0-9]/.test(t.charAt(i-1)))s=s.replace(/[A-Za-z0-9.'’-]+$/,'')||s;return s.trim()+'…';}
+  function shorten(t){var first=(t.match(/^[\s\S]*?(?:[。！？!?](?=\s*\S)|[a-z)]\s?\.(?=\s+[A-Z]))/)||[t])[0].trim();if(first.length<t.length&&first.length>=8)t=first;return cutTo(t);}
   function strip(h){return h.replace(/^(第[一二三四五六七八九十百\d０-９]+[章节部分篇節]|[一二三四五六七八九十]+[、．.]|[（(][一二三四五六七八九十]+[)）]|[0-9０-９]{1,2}[、．.]|[■●◆])\s*/,'').trim()||h;}
   function build(paras,o){
     o=o||{};var list=[];(paras||[]).forEach(function(p){var t=clean(p.text);if(!t||isToc(p.style))return;var lv=Number(p.level)||10;list.push({text:t,level:lv>=1&&lv<=9?lv:10,style:String(p.style||'')});});
