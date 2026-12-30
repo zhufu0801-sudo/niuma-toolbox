@@ -37,7 +37,7 @@ if [ -z "$NODE" ]; then
   ARCH="$(uname -m)"; [ "$ARCH" = "x86_64" ] && ARCH=x64
   FILE="node-$NODE_VERSION-darwin-$ARCH.tar.gz"
   say "这台 Mac 上没有 Node.js（运行本机服务需要）。" "この Mac には Node.js（ローカルサービスに必要）がありません。"
-  say "是否从官方网站 nodejs.org 下载 $FILE（约 45 MB，免费）？[Y/n]" "公式サイト nodejs.org から $FILE（約 45 MB、無料）をダウンロードしますか？[Y/n]"
+  say "是否从官方网站 nodejs.org 下载 ${FILE}（约 45 MB，免费）？[Y/n]" "公式サイト nodejs.org から ${FILE}（約 45 MB、無料）をダウンロードしますか？[Y/n]"
   read -r ans
   case "$ans" in n|N|no|NO) say "已取消。也可以自己从 https://nodejs.org 安装 LTS 版后，再双击本文件。" "キャンセルしました。https://nodejs.org から LTS 版を入れてから、もう一度このファイルをダブルクリックしてもかまいません。"; exit 1;; esac
   TMP="$(mktemp -d)"
