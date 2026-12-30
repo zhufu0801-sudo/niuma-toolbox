@@ -10,8 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [cn, global]
-    runs-on: macos-15
+        include:
+          - {edition: cn, os: macos-26}
+          - {edition: cn, os: macos-14}
+          - {edition: global, os: macos-15}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
