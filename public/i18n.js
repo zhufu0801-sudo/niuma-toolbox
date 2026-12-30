@@ -59,7 +59,7 @@
     if(lang!=='zh'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/),done=tm[2]?own(tm[2]):null;if(done!==null)return tm[1]+(MAC?macPath(macKeys(done)):done)+tm[3];}
     if(MAC)text=macPath(String(text));
     // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
-    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,mine){if(lang==='zh'&&!MAC)return mine;paths.push(mine);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
+    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,mine){if(lang==='zh'&&!MAC)return mine;paths.push(mine);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|private|tmp|var)\/)[^\r\n<>|"⁣。]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。
     var out=translateCore(s);if(MAC)out=macKeys(out);
     return out.replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});
