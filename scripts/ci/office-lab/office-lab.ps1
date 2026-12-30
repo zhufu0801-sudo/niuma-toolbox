@@ -576,7 +576,7 @@ function Run-Fn([string]$name, [string]$appKey) {
   $ready = Write-PaneContent $main.H; Save-Shot ($name + '-pane')
   if (-not $ready) { Write-NewStarterLog $from; Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
   $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-  $lang = Invoke-Pane 'document.documentElement.lang'; $L = $(if ([string]$lang -like 'ja*') { $all.ja } else { $all.zh }); Log ('  language of the side pane: ' + $lang)
+  $lang = Invoke-Pane 'document.documentElement.lang'; $L = $(if ([string]$lang -like 'ja*') { $all.ja } elseif ([string]$lang -like 'en*') { $all.en } else { $all.zh }); Log ('  language of the side pane: ' + $lang)
   Log ('  first-run guide closed: ' + (Invoke-Pane ('__lab.press(' + (Get-Js $L.skip) + ',3000)')))
   $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
   $script:fnOk = 0; $script:fnBad = 0
@@ -782,7 +782,7 @@ function Run-Sweep([string]$name, [string]$appKey, [string]$only) {
   Log ('  ' + $said + ' (after ' + [int]((Get-Date) - $since).TotalSeconds + ' s of looking)')
   if (-not (Write-PaneContent $main.H)) { Save-Shot ($name + '-nopane'); Stop-Office; Log ('RESULT ' + $name + ': the side pane did not open'); return }
   $lang = [string](Invoke-Pane 'document.documentElement.lang'); $all = Get-Content -LiteralPath (Join-Path $LabDir 'fn-labels.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-  [void](Invoke-Pane ('__lab.press(' + (Get-Js $(if ($lang -like 'ja*') { $all.ja.skip } else { $all.zh.skip })) + ',4000)')); Start-Sleep -Seconds 2
+  [void](Invoke-Pane ('__lab.press(' + (Get-Js $(if ($lang -like 'ja*') { $all.ja.skip } elseif ($lang -like 'en*') { $all.en.skip } else { $all.zh.skip })) + ',4000)')); Start-Sleep -Seconds 2
   $app = $null; try { $app = [Runtime.InteropServices.Marshal]::GetActiveObject($a.progId) } catch { Log ('  not reachable: ' + $_.Exception.Message); Stop-Office; return }
   $plan = @((Get-Content -LiteralPath (Join-Path $LabDir 'sweep-plan.json') -Raw -Encoding UTF8 | ConvertFrom-Json).$appKey)
   $ok = 0; $bad = 0; $k = 0; $dirty = $false

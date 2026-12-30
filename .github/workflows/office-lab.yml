@@ -24,12 +24,27 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 第二十二轮：下载页上的英文包，英文版 Office，照普通人的做法装，再打开三个程序看英文的那一栏和侧栏，最后卸载。
-          - name: 下载页的英文包
+          # 第二十三轮：英文界面里，侧栏的工具在英文版 Office 里逐个点一遍（下载页上的英文包）。
+          - name: 英文 Word 逐个点
             office: en-us
             edition: 64
             suffix: '-en'
-            plan: env,click:1,w-plain-1,x-plain-1,p-plain-1
+            plan: env,w-fn,w-all
+          - name: 英文 Excel 逐个点（前半）
+            office: en-us
+            edition: 64
+            suffix: '-en'
+            plan: env,x-fn,x-all:1-43
+          - name: 英文 Excel 逐个点（后半）
+            office: en-us
+            edition: 64
+            suffix: '-en'
+            plan: env,x-all:44-200
+          - name: 英文 PowerPoint 逐个点
+            office: en-us
+            edition: 64
+            suffix: '-en'
+            plan: env,p-fn,p-all
     env:
       GH_TOKEN: ${{ github.token }}
       LAB_PLAN: ${{ matrix.plan }}

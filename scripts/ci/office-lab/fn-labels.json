@@ -12,5 +12,12 @@
     "find": "検索する文字", "replace": "置換後の文字", "replaceGo": "確認して置換", "findValue": "供应商甲", "replaceValue": "东方机床",
     "removeDuplicates": "重複行を削除", "formatHeader": "見出し行を整える", "fitColumns": "列幅を自動調整", "existing": ["このツールを実行", "ワンクリックで実行"], "back": "ツール一覧に戻る",
     "duplicateSlide": "現在のスライドを複製", "formatSlide": "このスライドのフォントをそろえる", "makeSlides": "スライドを作成"
+  },
+  "en": {
+    "skip": "Skip the guide", "run": "Run", "confirm": "Confirm",
+    "heading1": "Heading 1", "addCjkSpace": "Add spaces around Latin text", "tableBeautify": "Format tables",
+    "find": "Text to find", "replace": "Replace with", "replaceGo": "Confirm and replace", "findValue": "供应商甲", "replaceValue": "东方机床",
+    "removeDuplicates": "Remove duplicate rows", "formatHeader": "Style header row", "fitColumns": "Auto-fit columns", "existing": ["Run this tool", "Do it now"], "back": "Back to the tool list",
+    "duplicateSlide": "Duplicate this slide", "formatSlide": "One font on this slide", "makeSlides": "Create slides"
   }
 }
