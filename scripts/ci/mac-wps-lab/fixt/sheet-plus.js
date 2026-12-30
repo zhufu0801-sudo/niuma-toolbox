@@ -22,6 +22,8 @@
   function sheetNames(wb){var out=[];for(var i=1;i<=n(wb.Worksheets.Count);i++)out.push(String(wb.Worksheets.Item(i).Name));return out;}
   var cleanName=S.cleanName;
   function uniqueName(wb,base){var names=sheetNames(wb).map(function(x){return x.toLowerCase();}),name=cleanName(base),k=2;while(names.indexOf(name.toLowerCase())>=0){var tail='('+k+++')';name=cleanName(base).slice(0,31-tail.length)+tail;}return name;}
+  function dateColumn(ws,row,col){try{var f=String(ws.Cells.Item(row,col).NumberFormat||'');return /[yY]|年/.test(f)&&/[dD]|日/.test(f)||/^m{1,2}[\/.-]d{1,2}/i.test(f);}catch(e){return false;}}
+  function dayName(v){var d=new Date(Math.round((v-25569)*86400000));return isNaN(d)?v:d.toISOString().slice(0,10);}
   function newSheet(a,name){var wb=book(a),last=wb.Worksheets.Item(n(wb.Worksheets.Count)),ws;try{ws=wb.Worksheets.Add(null,last);}catch(e){ws=wb.Worksheets.Add();}ws.Name=uniqueName(wb,S.nm(name));return ws;}
   // 选区每格的数字格式。整列一样时一次就能问到；第一行多半是表头，分开问。
   function formats(range){var rows=n(range.Rows.Count),cols=n(range.Columns.Count),out=[];for(var i=0;i<rows;i++)out.push([]);for(var j=1;j<=cols;j++){out[0].push(S.special(range.Cells.Item(1,j).NumberFormat));if(rows<2)continue;var f=null;try{f=range.Offset(1,j-1).Resize(rows-1,1).NumberFormat;}catch(ignore){}
@@ -65,12 +67,15 @@
   // ---- 3. 文本数字 / 文本日期转成真正的数字和日期 ----
   var parseText=S.parseText;
   reg('textToNumber','文本转数字','左上角绿三角、不能求和的数字和日期转成真值','type',function(c){var a=c.a,r=cells(a);limit(r);if(merged(r))throw Error('选区里有合并单元格，请先取消合并。');
-    var target=position(a,'et',active(a,'et')),todo=[],kept=0;
-    for(var i=1;i<=n(r.Rows.Count);i++)for(var j=1;j<=n(r.Columns.Count);j++){var cell=r.Cells.Item(i,j),v=cell.Value2;if(typeof v!=='string'||hasFormula(cell))continue;var p=parseText(v);if(p)todo.push({cell:cell,p:p,before:v});else if(/^\s*[0-9０-９]/.test(v))kept++;}
-    if(!todo.length)return '选区里没有“看起来是数字、实际是文字”的单元格。'+(kept?'有 '+kept+' 个以 0 开头或超过 15 位的编号保留为文字。':'');
+    var target=position(a,'et',active(a,'et')),todo=[],kept=0,ids=0,isId=[];
+    // 选了好几列时，“电话、编号”这类列保留文字；只选那一列就是想转，照转。
+    if(n(r.Columns.Count)>1)for(var h=1;h<=n(r.Columns.Count);h++)isId[h]=S.idHeader(r.Cells.Item(1,h).Value2);
+    for(var i=1;i<=n(r.Rows.Count);i++)for(var j=1;j<=n(r.Columns.Count);j++){var cell=r.Cells.Item(i,j),v=cell.Value2;if(typeof v!=='string'||hasFormula(cell))continue;var p=parseText(v);if(p&&isId[j]){ids++;continue;}if(p)todo.push({cell:cell,p:p,before:v});else if(/^\s*[0-9０-９]/.test(v))kept++;}
+    var idNote=ids?'\n电话、编号等 '+ids+' 个保留为文字；要转的话请只选那一列。':'';
+    if(!todo.length)return '选区里没有“看起来是数字、实际是文字”的单元格。'+(kept?'有 '+kept+' 个以 0 开头或超过 15 位的编号保留为文字。':'')+idNote;
     if(!L.ask('将把 '+todo.length+' 个文字格式的数字或日期转成真正的数值'+(kept?'（'+kept+' 个以 0 开头或超过 15 位的编号保留不动）':'')+'。\n'+NOUNDO+'\n是否执行？'))return '已取消。';
     settle(a,target);var dates=0,wide={};todo.forEach(function(x){if(x.cell.Value2!==x.before)return;try{if(x.p.date){x.cell.NumberFormat='yyyy/m/d';dates++;wide[n(x.cell.Column)-n(r.Column)+1]=1;}else if(x.p.pct)x.cell.NumberFormat='0%';else if(String(x.cell.NumberFormat)==='@')x.cell.NumberFormat='General';}catch(ignore){}x.cell.Value2=x.p.v;});Object.keys(wide).forEach(function(j){widen(r.Columns.Item(Number(j)));});
-    return '已转换 '+todo.length+' 个单元格（其中日期 '+dates+' 个），现在可以求和、排序和计算日期了。';});
+    return '已转换 '+todo.length+' 个单元格（其中日期 '+dates+' 个），现在可以求和、排序和计算日期了。'+idNote;});
 
   // ---- 4. 提取数字 / 中文 / 英文、去掉括号内容（结果写在右边空白列）----
   function extractor(id,label,desc,fn,word,write){reg(id,label,desc,'filter',function(c){var a=c.a,r=cells(a);if(n(r.Columns.Count)!==1)throw Error('请只选一列要处理的单元格。');limit(r,20000);var out=rightColumn(a,r),v=grid(r),res=v.map(function(row){return [fn(row[0]==null?'':String(row[0]))];}),hit=res.filter(function(x){return x[0]!=='';}).length;
@@ -165,7 +170,10 @@
   // ---- 15. 按列拆分成多个表、多表合并、每个工作表另存为文件 ----
   reg('splitByColumn','按列拆分成多表','按当前列的值，每类一张新工作表','copy',function(c){var a=c.a,r=cells(a),cell=a.ActiveCell;if(n(r.Rows.Count)===1&&n(r.Columns.Count)===1){var whole=null;try{whole=cell.CurrentRegion;}catch(ignore){}if(whole&&n(whole.Rows.Count)>=3)r=whole;}if(n(r.Rows.Count)<3)throw Error('没认出表格。请先点一下表格里要按它拆分的那一列，或连同表头选中整张表再执行。');if(merged(r))throw Error('选区里有合并单元格，请先取消合并。');limit(r);
     var k=n(cell.Column)-n(r.Column);if(k<0||k>=n(r.Columns.Count))throw Error('当前单元格不在选区里。请先选表，再按 Tab 或 Enter 把白色当前格移到要拆分的列。');
-    var v=grid(r);v=[v[0]].concat(v.slice(1).filter(function(row){return row.some(function(x){return !empty(x);});}));var head=v[0],g=S.groupBy(v,k),groups=g.groups,order=g.order;
+    var v=grid(r);v=[v[0]].concat(v.slice(1).filter(function(row){return row.some(function(x){return !empty(x);});}));var head=v[0];
+    // 日期列里存的是 46327 这样的数，分出来的表名要用日期。
+    var isDate=dateColumn(sheet(a),n(r.Row)+1,n(r.Column)+k),name=function(x){return isDate&&typeof x==='number'?dayName(x):x;},keyed=v.map(function(row,i){var y=[];y[k]=i?name(row[k]):row[k];y.row=row;return y;}),g=S.groupBy(keyed,k),groups={},order=g.order;
+    order.forEach(function(x){groups[x]=g.groups[x].map(function(y){return y.row;});});
     if(order.length>60)throw Error('“'+head[k]+'”列有 '+order.length+' 种不同的值，超过 60 张表。请换一列拆分。');
     if(!L.ask('将按“'+(head[k]==null?'第 '+(k+1)+' 列':L.mark(head[k]))+'”拆成 '+order.length+' 张新工作表（每张带表头）：'+order.slice(0,6).map(function(x){return '“'+L.mark(x)+'”';}).join('、')+(order.length>6?' 等':'')+'。原表不变。是否执行？'))return '已取消。';
     var src=sheet(a),fm=colFormats(src,n(r.Row)+1,n(r.Column),n(r.Column)+n(r.Columns.Count)-1);order.forEach(function(key){var ws=newSheet(a,key);writeAt(ws,[head].concat(groups[key]));try{ws.Rows.Item(1).Font.Bold=true;}catch(ignore){}applyFormats(ws,fm,2,groups[key].length);});try{src.Activate();}catch(ignore){}
@@ -252,4 +260,6 @@
 
   // 第二批表格工具（sheet-data.js）共用这些读写函数。
   T.SheetPlus={widen:widen,uniqueName:uniqueName,grid:grid,put:put,safe:safe,empty:empty,rightColumn:rightColumn,newSheet:newSheet,writeAt:writeAt,limit:limit,addr:addr,hasFormula:hasFormula};
+  // 只在试验里：先摆好要处理的内容并选中
+  T.register({id:'probeSelect',label:'probe',desc:'probe',icon:'text',group:'format',fields:[{key:'where',label:'where'}],hosts:{et:function(c){var a=c.a,ws=a.ActiveSheet,o=JSON.parse(c.options.where);if(o.at){var z=ws.Range(o.at+'1'),C=n(z.Column);o.put.forEach(function(row,i){row.forEach(function(v,j){var x=ws.Cells.Item(i+1,C+j);if(typeof v==='object'){x.NumberFormat='yyyy/m/d';x.Value2=v[0];}else if(String(v).charAt(0)==='=')x.Formula=v;else{if(typeof v==='string')x.NumberFormat='@';x.Value2=v;}});});if(o.merge){a.DisplayAlerts=false;ws.Range(ws.Cells.Item(1,C),ws.Cells.Item(2,C)).Merge();ws.Range(ws.Cells.Item(3,C),ws.Cells.Item(5,C)).Merge();a.DisplayAlerts=true;}ws.Range(ws.Cells.Item(1,C),ws.Cells.Item(o.put.length,C+o.put[0].length-1)).Select();}else ws.Range(o.sel).Select();return 'selected '+a.Selection.Address(false,false);}}});
 })(window);

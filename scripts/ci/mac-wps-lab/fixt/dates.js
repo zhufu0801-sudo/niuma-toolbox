@@ -68,7 +68,7 @@ function dateSummary(c){var a=c.a,o=c.options||{},kind=['year','quarter','month'
   function asDate(v,i,j){if(typeof v==='number')return looksDateFormat(colFmt[j])?D.fromSerial(v):null;return v==null?null:D.parse(v,{defaultYear:y});}
   var best=-1,bestHits=0;for(var j2=0;j2<cols;j2++){var hits=0;for(var i2=0;i2<rows;i2++)if(asDate(grid[i2][j2],i2,j2))hits++;if(hits>bestHits){bestHits=hits;best=j2;}}
   if(best<0||bestHits<1)throw Error('选区里找不到日期列。日期要写在一列里，例如 2026/11/21。');
-  var val=-1;for(var j3=cols-1;j3>=0;j3--){if(j3===best)continue;var nums=0;for(var i3=0;i3<rows;i3++)if(typeof grid[i3][j3]==='number')nums++;if(nums>0){val=j3;break;}}
+  var val=-1,rank=-1,rankOf=root.OfficeSheetLogic&&root.OfficeSheetLogic.sumRank||function(){return 2;};for(var j3=cols-1;j3>=0;j3--){if(j3===best)continue;var nums=0;for(var i3=0;i3<rows;i3++)if(typeof grid[i3][j3]==='number')nums++;if(nums>0&&rankOf(grid[0][j3])>rank){val=j3;rank=rankOf(grid[0][j3]);}}
   if(val<0)throw Error('选区里找不到数字列（金额、数量等）。');
   var header=!asDate(grid[0][best],0,best),groups={},order=[],skipped=0;
   for(var i4=header?1:0;i4<rows;i4++){var d=asDate(grid[i4][best],i4,best),v=grid[i4][val];if(!d){if(grid[i4][best]!=null&&grid[i4][best]!=='')skipped++;continue;}var p=D.period(d,kind,ja()?'ja':EN()?'en':'zh');if(!groups[p.key]){groups[p.key]={label:p.label,sum:0,count:0};order.push(p.key);}groups[p.key].sum+=typeof v==='number'?v:0;groups[p.key].count++;}

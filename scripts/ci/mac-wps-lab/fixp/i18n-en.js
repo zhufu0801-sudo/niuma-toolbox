@@ -4342,6 +4342,7 @@ var TEMPLATES={
 "令和{0}年{1}月{2}日":"令和{0}年{1}月{2}日",
 "平成{0}年{1}月{2}日":"平成{0}年{1}月{2}日",
 "有 {0} 个文字框设不了，没有改动。":"{0} text boxes could not be set and were left unchanged.",
+"电话、编号等 {0} 个保留为文字；要转的话请只选那一列。":"{0} phone or ID numbers were kept as text. To convert them, select only that column.",
 "{0} 收":"To: {0}",
 "邮编 {0}":"Postal code {0}",
 "找不到这个模型或接口地址，请点“获取模型列表”重新选择模型。{0}":"This model or API address was not found. Click “Get model list” and choose a model again. {0}",
