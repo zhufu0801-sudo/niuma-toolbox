@@ -5,15 +5,14 @@
   var T=root.OfficeTools;if(!T)return;var L=T.lib;
   var MAX=100;
   var KINDS={wps:{desc:'文字文档',pattern:'*.docx;*.doc;*.wps;*.rtf;*.docm',re:/\.(docx?|wps|rtf|docm)$/i},et:{desc:'表格',pattern:'*.xlsx;*.xls;*.et;*.xlsm;*.csv',re:/\.(xlsx?|et|xlsm|csv)$/i},wpp:{desc:'演示文稿',pattern:'*.pptx;*.ppt;*.dps;*.pptm',re:/\.(pptx?|dps|pptm)$/i}};
-  function sepOf(p){return /\//.test(p)&&!/\\/.test(p)?'/':'\\';}
-  function join(folder,name){folder=String(folder).replace(/[\\\/]+$/,'');return folder+sepOf(folder)+name;}
+  function join(folder,name){folder=String(folder).replace(/[\\\/]+$/,'');return folder+L.sepOf(folder)+name;}
   function baseName(p){return String(p).split(/[\\\/]/).pop();}
   function stem(p){return baseName(p).replace(/\.[^.]+$/,'');}
   function dirOf(p){var s=String(p),i=Math.max(s.lastIndexOf('\\'),s.lastIndexOf('/'));return i>0?s.slice(0,i):'';}
   function clean(name){return String(name).replace(/[\\\/:*?"<>|\r\n\t\x07\x0b\x0c]/g,'_').replace(/\s+/g,' ').trim().slice(0,60)||'未命名';}
-  function pickFiles(a,h,title){var k=KINDS[h],dlg=a.FileDialog(3);dlg.Title=title;dlg.AllowMultiSelect=true;try{dlg.Filters.Clear();dlg.Filters.Add(k.desc,k.pattern);}catch(ignore){}if(dlg.Show()!==-1)return null;var list=[];for(var i=1;i<=dlg.SelectedItems.Count;i++)list.push(String(dlg.SelectedItems.Item(i)));
+  function pickFiles(a,h,title){var k=KINDS[h],dlg=a.FileDialog(3);dlg.Title=L.shown(title);dlg.AllowMultiSelect=true;try{dlg.Filters.Clear();dlg.Filters.Add(L.shown(k.desc),k.pattern);}catch(ignore){}if(dlg.Show()!==-1)return null;var list=[];for(var i=1;i<=dlg.SelectedItems.Count;i++)list.push(String(dlg.SelectedItems.Item(i)));
     list=list.filter(function(p){return k.re.test(p);});if(!list.length)throw Error('没有选中'+k.desc+'。');if(list.length>MAX)throw Error('一次最多处理 '+MAX+' 个文件，请分批。');list.sort(function(x,y){return baseName(x).localeCompare(baseName(y),'zh-Hans-CN',{numeric:true});});return list;}
-  function pickFolder(a,title,start){var dlg=a.FileDialog(4);dlg.Title=title;try{if(start)dlg.InitialFileName=start+sepOf(start);}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1)).replace(/[\\\/]+$/,'');}
+  function pickFolder(a,title,start){var dlg=a.FileDialog(4);dlg.Title=L.shown(title);try{if(start)dlg.InitialFileName=start+L.sepOf(start);}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1)).replace(/[\\\/]+$/,'');}
   // 核对磁盘和本批次名称；服务不可用时停止，避免覆盖。
   async function freeNames(paths){
     if(!paths.length)return [];

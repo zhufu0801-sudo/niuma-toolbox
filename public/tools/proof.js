@@ -45,7 +45,7 @@ function sendCheck(c){var a=c.a,d=c.d,lines=[],comments=0,revs=0,tracking=false,
 T.register({id:'sendCheck',label:'发送前检查',desc:'查批注、修订、隐藏文字、高亮和作者信息，可一键清理',icon:'check',group:'proof',undo:false,ownConfirm:['wps'],keywords:'发送前 检查 批注 修订 隐藏文字 作者 属性 清理 痕迹 外发 送付前 チェック コメント 変更履歴 作成者 個人情報',hosts:{wps:sendCheck}});
 
 // ---- 错别字与标点检查 ----
-function scopeOf(a,d){var s=a.Selection,t=text(s&&s.Text).replace(/[\r\n\u0007\s]/g,'');if(t.length>1)return {r:s.Range,all:false};return {r:d.Content,all:true};}
+function scopeOf(a,d){var s=a.Selection,t=L.selText(s).replace(/[\r\n\u0007\s]/g,'');if(t.length>1)return {r:s.Range,all:false};return {r:d.Content,all:true};}
 function paraPiece(r,t){var s=n(r.Start),e=n(r.End),body=t.replace(/[\r\u0007]+$/,'');if(body!==t)e-=1;return {text:body,start:s,end:e,exact:!(e>s)||e-s===body.length};}
 function proofCheck(c){var a=c.a,d=c.d,mode=['comment','fix','clear'].indexOf(text((c.options||{}).mode))>=0?c.options.mode:'comment';
   if(mode==='clear'){var gone=0;undoable(a,'清除检查批注',function(){for(var i=n(d.Comments.Count);i>=1;i--){var cm=d.Comments.Item(i);var ct=text(cm.Range.Text);if(MARKS.some(function(m){return ct.indexOf(m)===0;})){try{cm.Delete();gone++;}catch(ignore){}}}});return gone?M('已删除工具加的 '+gone+' 条检查批注，你自己的批注没有动。','ツールが付けたチェック用コメント '+gone+' 件を削除しました。ご自分のコメントはそのままです。'):M('没有找到工具加的检查批注。','ツールが付けたチェック用コメントはありません。');}

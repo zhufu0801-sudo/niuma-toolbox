@@ -32,7 +32,7 @@ function wpsWord(a){var d=a.ActiveDocument;if(!d)throw Error(M('请先打开一�
  return {host:'wps',exact:false,
   info:function(){return {name:txt(d.Name),path:txt(d.FullName),saved:!(d.Saved===false||d.Saved===0),hasPath:/[\\\/]/.test(txt(d.FullName))};},
   segments:function(scope){var out=[],LIMIT=30000;
-   if(scope==='selection'){var s=a.Selection&&a.Selection.Range;if(!s||!txt(s.Text).replace(/[\r\n\u0007\s]/g,''))throw Error(M('请先选中要脱敏的文字。','マスキングする文字を選択してください。'));var type=n(s.StoryType)||1;wordParas(s,'st'+type+'#*',n(s.Start),n(s.End),out,LIMIT);return out;}
+   if(scope==='selection'){var s=a.Selection&&a.Selection.Range;if(!s||(typeof s.Start==='number'&&s.Start===s.End)||!txt(s.Text).replace(/[\r\n\u0007\s]/g,''))throw Error(M('请先选中要脱敏的文字。','マスキングする文字を選択してください。'));var type=n(s.StoryType)||1;wordParas(s,'st'+type+'#*',n(s.Start),n(s.End),out,LIMIT);return out;}
    wordStories(d).forEach(function(st){wordParas(st.range,'st'+st.type+'#'+st.idx,null,null,out,LIMIT);});return out;},
   // 选中范围以外的不改（段落比选区大时）
   inside:function(seg,h){return seg.lo==null||(seg.start+h.start>=seg.lo&&seg.start+h.end<=seg.hi);},

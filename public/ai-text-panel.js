@@ -21,7 +21,7 @@
     return {kind:'cells',items:items,rows:r.Rows.Count,cols:r.Columns.Count,address:r.Address(false,false)};}
    if(h==='wpp'){var s=a.ActiveWindow&&a.ActiveWindow.Selection,tr=null;try{tr=s.TextRange;}catch(e){}if(!tr||!String(tr.Text||'').trim()){try{tr=s.ShapeRange.Item(1).TextFrame.TextRange;}catch(e){tr=null;}}
     if(!tr||!String(tr.Text||'').trim())throw Error('请先选中文本框，或在文本框里选中文字。');return {kind:'text',text:String(tr.Text).replace(/\r/g,'\n'),target:tr};}
-   var sel=a.Selection,text=sel?String(sel.Text||''):'';if(!text.replace(/[\r\n\s]/g,''))throw Error('请先选中要处理的文字。');
+   var sel=a.Selection,text=sel&&!(typeof sel.Start==='number'&&sel.Start===sel.End)?String(sel.Text||''):'';if(!text.replace(/[\r\n\s]/g,''))throw Error('请先选中要处理的文字。');
    return {kind:'text',text:text.replace(/\r$/,'').replace(/\r/g,'\n'),target:sel.Range};},
   write:function(src,result,mode){var a=T.app(),h=T.host();
    if(src.kind==='cells'){var r=a.Selection;if(r.Address(false,false)!==src.address)throw Error('选区已改变，请重新读取。');
