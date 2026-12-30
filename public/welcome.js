@@ -13,9 +13,11 @@ var PAGES=[
 function t(s){var i=root.OfficeI18n;return i?i.t(s):s;}
 function button(text,primary){var b=document.createElement('button');b.type='button';b.textContent=t(text);b.style.cssText='display:block;width:100%;margin:10px 0 0;padding:10px 12px;font-size:15px;line-height:1.4;border-radius:8px;cursor:pointer;'+(primary?'background:#2466ab;color:#fff;border:1px solid #2466ab;font-weight:600':'background:#fff;color:#2466ab;border:1px solid #858f9c');return b;}
 function setBeginner(on){try{if(root.WorkbenchSettings)root.WorkbenchSettings.update({ui:{beginner:!!on}}).catch(function(){});}catch(e){}}
-function show(){var old=document.getElementById('toolboxWelcome');if(old)old.remove();var n=0,last=PAGES.length-1,box=document.createElement('section');box.id='toolboxWelcome';box.setAttribute('role','dialog');box.setAttribute('aria-label',t('首次使用引导'));
+// 引导开着时先不画下面的内容：Mac 版 WPS 的侧栏会把后来才载入的内容画到引导上面，字叠在一起（12-31 在真的 Mac 版 WPS 里看到）。
+function cover(on){var id='toolboxWelcomeCover',s=document.getElementById(id);if(!on){if(s)s.remove();return;}if(s)return;s=document.createElement('style');s.id=id;s.textContent='body>*:not(#toolboxWelcome){visibility:hidden!important}';document.head.append(s);}
+function show(){var old=document.getElementById('toolboxWelcome');if(old)old.remove();cover(true);var n=0,last=PAGES.length-1,box=document.createElement('section');box.id='toolboxWelcome';box.setAttribute('role','dialog');box.setAttribute('aria-label',t('首次使用引导'));
  box.style.cssText='position:fixed;top:12px;left:12px;right:12px;max-height:calc(100% - 24px);z-index:10000;background:#fff;color:#16263b;padding:24px 20px;border:2px solid #2466ab;border-radius:14px;overflow:auto;box-shadow:0 8px 40px #0004;font-size:15px;line-height:1.7';
- function close(){try{localStorage.setItem(KEY,'1');}catch(e){}box.remove();}
+ function close(){try{localStorage.setItem(KEY,'1');}catch(e){}box.remove();cover(false);}
  function draw(){box.textContent='';var h=document.createElement('h2'),p=document.createElement('p'),count=document.createElement('p');h.textContent=t(PAGES[n][0]);h.style.cssText='font-size:20px;margin:0 0 12px';p.textContent=t(PAGES[n][1]);p.style.cssText='margin:0 0 8px';count.textContent=(n+1)+' / '+PAGES.length;count.style.cssText='color:#5b6675;font-size:13px;margin:0 0 6px';box.append(h,p,count);
   if(n===last){var easy=button('只显示常用工具（推荐新手）',true),all=button('显示全部工具',false);easy.onclick=function(){setBeginner(true);close();};all.onclick=function(){setBeginner(false);close();};box.append(easy,all);easy.focus();return;}
   var next=button('下一页',true),skip=button('跳过引导',false);next.onclick=function(){n++;draw();};skip.onclick=close;box.append(next,skip);next.focus();}

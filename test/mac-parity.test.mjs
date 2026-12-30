@@ -66,6 +66,9 @@ test('Mac 上显示 Mac 的按键和打开办法，Windows 上不变，用户自
   assert.match(macJa.t(undo),/Command\+Z/);assert.doesNotMatch(macJa.t(undo),/Ctrl/);assert.match(winJa.t(undo),/Ctrl\+Z/);
   assert.equal(mac.t('连不上本机服务：请双击桌面“Office Toolbox”后再试。'),'连不上本机服务：请双击桌面“办公工具箱”后再试。');
   assert.match(macJa.t('连不上本机服务：请双击桌面“Office Toolbox”后再试。'),/「オフィスツールボックス」/);
+  // 英文版在 Mac 上：WPS 里那一栏就叫 Office Toolbox，不能换成中文名字。
+  const e={localStorage:{getItem:()=>'en',setItem(){}},navigator:{language:'en-US',platform:'MacIntel'},setTimeout(){},setInterval(){}};e.window=e;for(const f of ['i18n-ja.js','i18n-ja-extra.js','i18n-en.js','i18n.js'])vm.runInNewContext(readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),e);
+  assert.match(e.OfficeI18n.t(tour),/find the “Office Toolbox” tab/);assert.doesNotMatch(e.OfficeI18n.t(tour),/[一-鿿]/);
   // Excel 的快速填充、定位在 Mac 上也是 Control，不能换成 Command。
   assert.match(mac.t('在右侧插入辅助列，按 Ctrl+E。'),/Ctrl\+E/);
   // 用户自己写的内容（卡片名字、文件名）原样显示。
