@@ -1,0 +1,22 @@
+# 试验用（不合并）：在 GitHub 的 Mac 上装金山官网的 Mac 版 WPS（不登录），看“办公工具箱”在里面能不能用。用户 2026-12-30 同意了接受金山的使用条款。
+name: Mac WPS lab
+on:
+  push:
+    branches: [claude/mac-wps-lab]
+permissions:
+  contents: read
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [cn, global]
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lab
+        run: bash scripts/ci/mac-wps-lab/lab.sh ${{ matrix.edition }}
