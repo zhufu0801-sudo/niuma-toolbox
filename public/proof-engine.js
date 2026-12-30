@@ -23,10 +23,11 @@ var HALF_KANA=/[ｦ-ﾟ]+/g;
 var PAIRS=[['（','）'],['“','”'],['《','》'],['【','】'],['「','」'],['『','』'],['‘','’']];
 function hasKana(t){return /[぀-ヿ]/.test(t);}
 function hasCjk(t){return /[㐀-鿿]/.test(t);}
-function push(out,start,end,kind,text,fix,msg){if(Array.isArray(msg))msg=msg[LANG==='ja'?1:0];out.push({start:start,end:end,kind:kind,text:text,fix:fix,msg:msg});}
+function push(out,start,end,kind,text,fix,msg){if(Array.isArray(msg))msg=LANG==='en'?EN(msg[0]):msg[LANG==='ja'?1:0];else if(LANG==='en')msg=EN(msg);out.push({start:start,end:end,kind:kind,text:text,fix:fix,msg:msg});}
 var LANG='zh';
+function EN(s){return root.OfficeI18nEn?root.OfficeI18nEn.translate(s):s;}
 // opts.lang='ja' 时提示写成日文（写进批注给日本客户看）。
-function check(text,opts){LANG=opts&&opts.lang==='ja'?'ja':'zh';text=String(text||'');var out=[],m,ja=hasKana(text);
+function check(text,opts){LANG=opts&&(opts.lang==='ja'||opts.lang==='en')?opts.lang:'zh';text=String(text||'');var out=[],m,ja=hasKana(text);
   TYPOS.forEach(function(p){var i=0;while((i=text.indexOf(p[0],i))>=0){push(out,i,i+p[0].length,'typo',p[0],p[1],['“'+p[0]+'”应为“'+p[1]+'”','「'+p[0]+'」は「'+p[1]+'」の誤りではありませんか']);i+=p[0].length;}});
   REPEAT.lastIndex=0;while((m=REPEAT.exec(text))){var ctx=text.slice(Math.max(0,m.index-2),m.index+4);if(REPEAT_OK.test(ctx))continue;push(out,m.index,m.index+2,'repeat',m[0],m[1],['“'+m[0]+'”多打了一个字','「'+m[0]+'」：同じ文字が重なっています']);}
   WORD_REPEAT.lastIndex=0;while((m=WORD_REPEAT.exec(text)))push(out,m.index,m.index+m[0].length,'repeat',m[0],m[1],['“'+m[0]+'”重复写了两次','「'+m[0]+'」：同じ語が重なっています']);
@@ -46,6 +47,6 @@ function check(text,opts){LANG=opts&&opts.lang==='ja'?'ja':'zh';text=String(text
 // 按问题自动改：只改有 fix 的，从后往前改，返回新文字。
 function apply(text,issues){text=String(text||'');issues.filter(function(x){return x.fix!=null;}).sort(function(a,b){return b.start-a.start;}).forEach(function(x){text=text.slice(0,x.start)+x.fix+text.slice(x.end);});return text;}
 var KIND_NAMES={typo:'错别字',repeat:'重复字',punct:'标点',bracket:'括号引号不成对',width:'全角半角'},KIND_JA={typo:'誤字',repeat:'文字の重複',punct:'句読点',bracket:'かっこの対応',width:'全角・半角'};
-function summary(issues,lang){var c={},J=lang==='ja';issues.forEach(function(x){c[x.kind]=(c[x.kind]||0)+1;});return Object.keys(KIND_NAMES).filter(function(k){return c[k];}).map(function(k){return (J?KIND_JA:KIND_NAMES)[k]+' '+c[k]+(J?' 件':' 处');}).join('、');}
+function summary(issues,lang){var c={},J=lang==='ja',E=lang==='en',KE={typo:'typos',repeat:'repeated characters',punct:'punctuation',bracket:'unmatched brackets or quotes',width:'full/half width'};issues.forEach(function(x){c[x.kind]=(c[x.kind]||0)+1;});return Object.keys(KIND_NAMES).filter(function(k){return c[k];}).map(function(k){return E?KE[k]+' '+c[k]:(J?KIND_JA:KIND_NAMES)[k]+' '+c[k]+(J?' 件':' 处');}).join(E?', ':'、');}
 root.OfficeProof={check:check,apply:apply,summary:summary,TYPOS:TYPOS,KIND_NAMES:KIND_NAMES};
 })(typeof window!=='undefined'?window:globalThis);

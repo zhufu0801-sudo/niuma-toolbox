@@ -17,7 +17,7 @@ test('WPS 演示：加页码只问一次，取消就不动',async()=>{
  const yes=bridge(app,'wpp');assert.match(await yes.T.runFromUi('slideNumbers',{}),/2 页/);assert.equal(yes.asked.length,1,'只问一次');assert.match(yes.asked[0],/备份当前文件/,'提醒不能一次撤销');assert.deepEqual(slides.map(s=>s.HeadersFooters.SlideNumber.Visible),[false,true,true]);
 });
 test('WPS 演示没有状态栏：改幻灯片的工具做完要弹出结果，取消不弹',()=>{
- const main=read('main.js');assert.match(main,/h==='wpp'&&\(x\.group==='slide'\|\|x\.group==='slideout'\)/);assert.match(main,/if\(\/\^已取消\/\.test\(text\)\)return;/);
+ const main=read('main.js');assert.match(main,/h==='wpp'&&\(x\.group==='slide'\|\|x\.group==='slideout'\)/);assert.match(main,/if\(\/\^已取消\/\.test\(source\(text\)\)\)return;/);
 });
 test('WPS 表格按列拆分：只点一格时认出整张表，只问一次',async()=>{
  const values=[['品号','名称'],['001','轴承'],['002','皮带'],['001','轴承']];

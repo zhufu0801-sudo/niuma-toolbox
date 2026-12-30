@@ -4,7 +4,7 @@ var T=root.OfficeTools,L=T.lib;
 function n(v){return Number(v)||0;}
 function text(v){return String(v==null?'':v);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 function tt(s){return root.OfficeI18n?root.OfficeI18n.t(s):s;}
 var CANCEL=function(){return M('已取消。','キャンセルしました。');};
 async function tool(name,body){var s=await L.localFetch('/api/session',{}).then(function(r){return r.json();});var r=await L.localFetch('/api/tools/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('本机服务没有完成，请重试。','ローカルサービスで処理できませんでした。もう一度お試しください。'));return d;}
@@ -37,7 +37,9 @@ function saved(){try{var v=JSON.parse(storage().getItem(KEY)||'[]');return Array
 function save(list){try{storage().setItem(KEY,JSON.stringify(list.slice(0,30)));}catch(ignore){}}
 function short(t){t=t.replace(/\n/g,' ⏎ ');return t.length>40?t.slice(0,40)+'…':t;}
 // 选项每次打开表单时重新生成：先列自己保存的，再列内置的（按界面语言）。
-var PHRASE_FIELD={key:'phrase',label:'选一句常用语',required:true,get options(){var mine=saved().map(function(t){return {value:t,label:'★ '+short(t)};}),built=(ja()?JP:ZH).map(function(t){return {value:t,label:short(t)};});return mine.concat(built).concat(mine.length?[{value:'__clear',label:'（清空我保存的常用语）'}]:[]);},get value(){var m=saved();return m[0]||(ja()?JP[0]:ZH[0]);}};
+var EP=['Best regards,','Thank you for your support.','Please review and let me know your comments.','If you have any questions, please contact me.','Please reply by the end of this week.','I look forward to your reply.','Please find the document attached.','Attachment: ','Sincerely,','(This page is intentionally left blank)'];
+function builtIn(){return ja()?JP:root.OfficeI18n&&root.OfficeI18n.lang()==='en'?EP:ZH;}
+var PHRASE_FIELD={key:'phrase',label:'选一句常用语',required:true,get options(){var mine=saved().map(function(t){return {value:t,label:'★ '+short(t)};}),built=builtIn().map(function(t){return {value:t,label:short(t)};});return mine.concat(built).concat(mine.length?[{value:'__clear',label:'（清空我保存的常用语）'}]:[]);},get value(){var m=saved();return m[0]||builtIn()[0];}};
 function pickPhrase(o){var custom=text(o.custom).replace(/\r\n?/g,'\n').trim();if(custom){if(custom.length>500)throw Error(M('一句常用语最多 500 字。','定型文は 1 つ 500 文字までです。'));var list=saved().filter(function(x){return x!==custom;});list.unshift(custom);save(list);return {text:custom,saved:true};}
   var p=text(o.phrase);if(p==='__clear')return {clear:true};if(!p)throw Error(M('请选一句常用语，或者自己写一句。','定型文を選ぶか、自分で入力してください。'));return {text:p};}
 function insertPhrase(c){var a=c.a,h=c.h,x=pickPhrase(c.options||{});if(x.clear){save([]);return M('已清空你保存的常用语（内置的还在）。','保存した定型文を消しました（最初から入っているものは残ります）。');}

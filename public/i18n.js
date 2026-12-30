@@ -1,18 +1,23 @@
-// 办公工具箱 · 界面语言（中文 / 日文）。
+// 办公工具箱 · 界面语言（中文 / 日文 / 英文）。
 // 代码里的文字仍写中文；日文模式下按词典把界面文字、提示和对话框翻译成日文。
-// 词典在 i18n-ja.js：键是代码里的中文原文（整句或拼接用的片段），值是日文。
+// 英文的词典和句式在 i18n-en.js（整句换，不逐词拼）。日文的词典在 i18n-ja.js：键是代码里的中文原文（整句或拼接用的片段），值是日文。
 (function(root){
   'use strict';
   var JA=root.OfficeI18nJa||{},RULES=root.OfficeI18nJaRules||[],KEY='officeTools.lang',MARK='⁣',listeners=[];
   var has=Object.prototype.hasOwnProperty,pref='auto',lang='zh',pattern=null;
   function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
-  function system(){var list=[];try{list=root.navigator.languages&&root.navigator.languages.length?root.navigator.languages:[root.navigator.language];}catch(ignore){}for(var i=0;i<list.length;i++){var l=String(list[i]||'').toLowerCase();if(l.indexOf('ja')===0)return 'ja';if(l.indexOf('zh')===0)return 'zh';}return 'zh';}
+  // 和 lib/settings.mjs 里的同名设置一样：中文安装包打包时改成 'zh'。
+  var ENGLISH_SYSTEM='en';
+  function system(){var list=[];try{list=root.navigator.languages&&root.navigator.languages.length?root.navigator.languages:[root.navigator.language];}catch(ignore){}for(var i=0;i<list.length;i++){var l=String(list[i]||'').toLowerCase();if(l.indexOf('ja')===0)return 'ja';if(l.indexOf('zh')===0)return 'zh';if(l.indexOf('en')===0)return ENGLISH_SYSTEM;}return 'zh';}
+  // 英文词典没加载的页面（旧缓存）退回中文，不会半中半英。
+  function EN(){return root.OfficeI18nEn;}
+  function known(p){return p==='ja'||p==='zh'||p==='en';}
   var hinted=null,pageLanguage=null;
   // 独立窗口的语言由入口明确传入；设置同步不能把半个窗口切回另一种语言。
-  try{var requested=new URLSearchParams(root.location.search).get('lang');if(requested==='ja'||requested==='zh')pageLanguage=requested;}catch(ignore){}
-  function resolve(p){return pageLanguage||(p==='ja'||p==='zh'?p:(hinted||system()));}
+  try{var requested=new URLSearchParams(root.location.search).get('lang');if(known(requested))pageLanguage=requested;}catch(ignore){}
+  function resolve(p){return pageLanguage||(known(p)?p:(hinted||system()));}
   try{pref=root.localStorage.getItem(KEY)||'auto';}catch(ignore){}
-  if(['auto','zh','ja'].indexOf(pref)<0)pref='auto';lang=resolve(pref);
+  if(['auto','zh','ja','en'].indexOf(pref)<0)pref='auto';lang=resolve(pref);
   function fragments(){if(pattern===null){var keys=Object.keys(JA).filter(function(k){return k&&JA[k]!==undefined;}).sort(function(a,b){return b.length-a.length;});pattern=keys.length?new RegExp(keys.map(esc).join('|'),'g'):false;}return pattern;}
   // 用户自己的内容（卡片标题、文件名等）用 MARK 包起来，翻译时原样保留。
   // ---- Mac 上的说法 ----
@@ -27,20 +32,21 @@
     '可在 PDF 文件上点右键（Windows 11：显示更多选项），双击桌面 PDF 工具，或从 WPS 的 PDF 与流程组打开。':'可在访达里的 PDF 文件上点右键 → 快速操作，打开“应用程序”文件夹里的 PDF 工具，或从 WPS 的 PDF 与流程组打开。'
   };
   // 提示里举的文件位置，例如 C:\资料\合同.pdf，换成 /Users/…/文稿/合同.pdf。只换提示句里“例如 / 例：”后面的，用户自己的位置不动。
-  function macPath(s){return s.replace(/((?:例如 ?|例：|（))C:\\((?:[^\\\s（）。]+\\)*)([^\\\s（）。]+)/g,function(m,lead,dirs,name){return lead+'/Users/'+(lang==='ja'?'ユーザー名':'你的用户名')+'/Documents/'+name;});}
+  function macPath(s){return s.replace(/((?:例如 ?|例：|（|e\.g\. ?|For example: ?))C:\\((?:[^\\\s（）。]+\\)*)([^\\\s（）。]+)/g,function(m,lead,dirs,name){return lead+'/Users/'+(lang==='ja'?'ユーザー名':lang==='en'?'you':'你的用户名')+'/Documents/'+name;});}
   function macSentence(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(MAC_TEXT,m[2])?m[1]+MAC_TEXT[m[2]]+m[3]:s;}
   // 复制、粘贴、撤销、保存这些在 Mac 上是 Command；Excel 的 Ctrl+E（快速填充）、Ctrl+G（定位）等在 Mac 上仍是 Control，不换。
   function macKeys(s){return s.replace(/Ctrl\+([CVXZSA])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
+  function own(k){return lang==='ja'?(has.call(JA,k)?JA[k]:null):lang==='en'&&EN()&&has.call(EN().words,k)?EN().words[k]:null;}
   function mark(text){return MARK+String(text==null?'':text)+MARK;}
   function piece(s){var re=fragments();if(re)s=s.replace(re,function(m){return JA[m];});return s.replace(/“/g,'「').replace(/”/g,'」').replace(/，/g,'、');}
   function translate(text){
     if(text===null||text===undefined)return text;
     if(MAC)text=macSentence(String(text));
     // 词典里整句就有的（例如带示例路径的提示），直接用，不先把路径抽走。
-    if(lang==='ja'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/);if(tm[2]&&has.call(JA,tm[2]))return tm[1]+(MAC?macPath(macKeys(JA[tm[2]])):JA[tm[2]])+tm[3];}
+    if(lang!=='zh'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/),done=tm[2]?own(tm[2]):null;if(done!==null)return tm[1]+(MAC?macPath(macKeys(done)):done)+tm[3];}
     if(MAC)text=macPath(String(text));
     // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
-    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,own){if(lang!=='ja'&&!MAC)return own;paths.push(own);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
+    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,mine){if(lang==='zh'&&!MAC)return mine;paths.push(mine);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。
     var out=translateCore(s);if(MAC)out=macKeys(out);
     return out.replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});
@@ -48,6 +54,7 @@
   var FILE_NAME=/^[^\r\n：，。；！？“”「」]{1,120}\.(?:pdf|docx?|docm|wps|xlsx?|xlsm|et|csv|pptx?|dps|txt|md|png|jpe?g|gif|webp|zip|json)$/i,SENTENCE=/^(?:已|正在|请|没|找不到|未|无法|不|打开|保存|生成|导出|导入|选择|例|如|把|将|从|用)/;
   function translateCore(text){
     if(text===null||text===undefined)return text;var s=String(text);
+    if(lang==='en'&&EN())return EN().translate(s.split(MARK).join(''));
     if(lang!=='ja')return s.split(MARK).join('');
     var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),lead=m[1],body=m[2],tail=m[3];
     if(!body)return s;var plain=body.split(MARK).join('');
@@ -62,17 +69,24 @@
   function extend(entries){Object.keys(entries).forEach(function(k){if(!has.call(JA,k))JA[k]=entries[k];});pattern=null;rev=null;}
   // 有的脚本把已经翻成日文的提示直接写进页面（t(...) 之后再赋值）。记原文时反查回中文，切回中文界面才能跟着变。
   // 2026-11-20 测试：设置页切到中文后「バージョン情報の URL が未設定です。」仍是日文。
-  var rev=null;function source(v){if(typeof v!=='string')return v;var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m[2]||!/[぀-ヿ]/.test(m[2]))return v;if(!rev){rev={};Object.keys(JA).forEach(function(k){var j=JA[k];if(typeof j==='string'&&j&&!has.call(rev,j))rev[j]=k;});}return has.call(rev,m[2])?m[1]+rev[m[2]]+m[3]:v;}
+  var rev=null,revEn=null;function source(v){if(typeof v!=='string')return v;
+    if(lang==='en'&&EN()&&/[A-Za-z] [A-Za-z]/.test(v)&&!/[一-鿿]/.test(v)){if(!revEn){revEn={};var W=EN().words;Object.keys(W).forEach(function(k){if(!has.call(revEn,W[k]))revEn[W[k]]=k;});}var e=v.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(revEn,e[2])?e[1]+revEn[e[2]]+e[3]:v;}
+    var m=v.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m[2]||!/[぀-ヿ]/.test(m[2]))return v;if(!rev){rev={};Object.keys(JA).forEach(function(k){var j=JA[k];if(typeof j==='string'&&j&&!has.call(rev,j))rev[j]=k;});}return has.call(rev,m[2])?m[1]+rev[m[2]]+m[3]:v;}
   // ---- 页面文字：保存中文原文，切换语言时从原文重新翻译 ----
   var originals=typeof WeakMap==='function'?new WeakMap():null,written=typeof WeakMap==='function'?new WeakMap():null,ATTRS=['placeholder','title','aria-label','alt','label'];
   // 只认 body 里面元素上的 translate="no"：有的宿主会在 <html>/<body> 上加 translate="no"（防止浏览器自动翻译），不能因此整页不翻。
-  function skip(node){var doc=root.document,top=doc&&doc.body;for(var el=node.nodeType===1?node:node.parentNode;el&&el.nodeType===1&&el!==top&&el!==(doc&&doc.documentElement);el=el.parentNode){var tag=el.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='TEXTAREA')return true;if(el.getAttribute&&el.getAttribute('translate')==='no')return true;}return false;}
-  function textNode(node){if(!originals||skip(node))return;var value=node.nodeValue;if(written.get(node)!==value)originals.set(node,source(value));var next=translate(originals.get(node));if(next!==value){written.set(node,next);node.nodeValue=next;}else written.set(node,value);}
+  function skip(node){var doc=root.document,top=doc&&doc.body;for(var el=node.nodeType===1?node:node.parentNode;el&&el.nodeType===1&&el!==top&&el!==(doc&&doc.documentElement);el=el.parentNode){var tag=el.tagName;if(tag==='SCRIPT'||tag==='STYLE'||tag==='NOSCRIPT'||tag==='TEXTAREA')return true;if(el.getAttribute&&el.getAttribute('translate')==='no')return true;}return false;}
+  function textNode(node){if(!originals||skip(node))return;var value=node.nodeValue;if(written.get(node)!==value)originals.set(node,source(value));var next=gap(node,translate(originals.get(node)));if(next!==value){written.set(node,next);node.nodeValue=next;}else written.set(node,value);}
+  // 英文里，一句话中间有加粗或链接时，两边要空一格（中文不用）。
+  var INLINE=/^(?:A|B|STRONG|EM|I|CODE|SMALL|SPAN|KBD)$/;
+  function gap(node,text){if(lang!=='en'||!/[A-Za-z]/.test(text))return text;var p=node.previousSibling,n=node.nextSibling;
+    if(p&&INLINE.test(p.tagName||'')&&p.textContent&&/^[A-Za-z0-9“(]/.test(text))text=' '+text;
+    if(n&&INLINE.test(n.tagName||'')&&n.textContent&&/[A-Za-z0-9.,;:!?”)]$/.test(text))text+=' ';return text;}
   // 输入框里的文字是用户写的，不翻译；但输入框自己的 placeholder、title 要翻。
   function element(el){if(!originals||(el.tagName==='TEXTAREA'?(el.parentNode&&el.parentNode.nodeType===1&&skip(el.parentNode)):skip(el)))return;var saved=originals.get(el)||{};ATTRS.forEach(function(name){if(!el.hasAttribute||!el.hasAttribute(name))return;var value=el.getAttribute(name),last=written.get(el)||{};if(last[name]!==value)saved[name]=source(value);var next=translate(saved[name]);last[name]=next;written.set(el,last);if(next!==value)el.setAttribute(name,next);});originals.set(el,saved);}
   function walk(rootNode){if(!rootNode)return;if(rootNode.nodeType===3){textNode(rootNode);return;}if(rootNode.nodeType!==1&&rootNode.nodeType!==9&&rootNode.nodeType!==11)return;if(rootNode.nodeType===1)element(rootNode);var doc=rootNode.ownerDocument||rootNode;if(!doc.createTreeWalker)return;var w=doc.createTreeWalker(rootNode,5,null),n;while((n=w.nextNode())){if(n.nodeType===3)textNode(n);else element(n);}}
   var observer=null,titleSource=null;
-  function applyDocument(){var doc=root.document;if(!doc||!doc.documentElement)return;doc.documentElement.lang=lang==='ja'?'ja':'zh-CN';if(titleSource===null)titleSource=doc.title;doc.title=translate(titleSource);if(doc.body)walk(doc.body);}
+  function applyDocument(){var doc=root.document;if(!doc||!doc.documentElement)return;doc.documentElement.lang=lang==='zh'?'zh-CN':lang;if(titleSource===null)titleSource=doc.title;doc.title=translate(titleSource);if(doc.body)walk(doc.body);}
   function watch(){var doc=root.document;if(observer||!doc||!doc.body||typeof MutationObserver!=='function')return;observer=new MutationObserver(function(list){list.forEach(function(m){if(m.type==='characterData')textNode(m.target);else if(m.type==='attributes')element(m.target);else m.addedNodes.forEach(walk);});});observer.observe(doc.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});}
   function start(){applyDocument();watch();}
   // ---- 语言选择：本机缓存一份，正式保存在设置里 ----
@@ -83,14 +97,19 @@
   function share(p){var item=JSON.stringify({p:p,at:Date.now()}),ps=plugin();applied=Date.now();try{if(ps)ps.setItem(SHARED,item);}catch(ignore){}try{root.localStorage.setItem(SHARED,item);}catch(ignore){}}
   function shared(){var best=null;[function(){return plugin().getItem(SHARED);},function(){return root.localStorage.getItem(SHARED);}].forEach(function(get){try{var v=JSON.parse(get());if(v&&typeof v.p==='string'&&(!best||v.at>best.at))best=v;}catch(ignore){}});return best;}
   // mode：save 保存到设置并通知其他窗口；sync 来自设置或其他窗口；preview 只改当前页面（设置页里试看）。
-  function setPreference(p,mode){if(['auto','zh','ja'].indexOf(p)<0)p='auto';var before=lang,oldPref=pref;pref=p;lang=resolve(p);if(mode!=='preview')try{root.localStorage.setItem(KEY,p);}catch(ignore){}if(mode==='save'){share(p);if(root.WorkbenchSettings)root.WorkbenchSettings.update({ui:{language:p}}).catch(function(){});}var prefChanged=before!==lang||mode==='save'||oldPref!==pref;applyDocument();if(prefChanged)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});return lang;}
+  function setPreference(p,mode){if(['auto','zh','ja','en'].indexOf(p)<0)p='auto';var before=lang,oldPref=pref;pref=p;lang=resolve(p);if(mode!=='preview')try{root.localStorage.setItem(KEY,p);}catch(ignore){}if(mode==='save'){share(p);if(root.WorkbenchSettings)root.WorkbenchSettings.update({ui:{language:p}}).catch(function(){});}var prefChanged=before!==lang||mode==='save'||oldPref!==pref;applyDocument();if(prefChanged)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});return lang;}
   function pollShared(){var v=shared();if(v&&v.at>applied){applied=v.at;if(v.p!==pref)setPreference(v.p,'sync');}}
   if(typeof setInterval==='function')setInterval(function(){try{pollShared();}catch(ignore){}},2000);
+  // 没有 WPS 时，用本机服务报的系统语言；
   // WPS 自己的界面语言比浏览器语言更准：日文版 WPS 在“跟随系统”时显示日文。
-  function hint(l){if(l!=='ja'&&l!=='zh'||hinted===l)return;hinted=l;if(pref==='auto'){var before=lang;lang=resolve(pref);applyDocument();if(before!==lang)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});}}
-  function bindSettings(){var s=root.WorkbenchSettings;if(!s||bindSettings.done)return;bindSettings.done=true;function sync(data){var p=data&&data.settings&&data.settings.ui&&data.settings.ui.language;if(p&&p!==pref)setPreference(p,'sync');}s.subscribe(sync);sync(s.snapshot());}
-  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,mark:mark,keys:function(s){return MAC?macKeys(String(s)):s;},lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
+  function hint(l){if(l==='en')l=ENGLISH_SYSTEM;if(!known(l)||hinted===l)return;hinted=l;if(pref==='auto'){var before=lang;lang=resolve(pref);applyDocument();if(before!==lang)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});}}
+  function bindSettings(){var s=root.WorkbenchSettings;if(!s||bindSettings.done)return;bindSettings.done=true;function sync(data){if(hinted===null&&data&&known(data.systemLanguage))hint(data.systemLanguage);var p=data&&data.settings&&data.settings.ui&&data.settings.ui.language;if(p&&p!==pref)setPreference(p,'sync');}s.subscribe(sync);sync(s.snapshot());}
+  // 英文提示是从哪句中文来的：代码里要按“没有……”“已取消”判断时，用 original() 找回中文再判断。
+  var made=Object.create(null),madeCount=0;
+  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,zh:function(s){if(lang!=='en')return s;var out=translate(s);if(out!==s){if(++madeCount>3000){made=Object.create(null);madeCount=0;}made[out]=s;}return out;},original:function(s){s=String(s==null?'':s);return made[s]||s;},mark:mark,keys:function(s){return MAC?macKeys(String(s)):s;},lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
   root.OfficeI18n.extend=extend;
+  // 卡片里装的是表格还是文字。中文、日文和 WPS 表格、WPS 文字同一个词，英文要分开：Table / Text，不是 Spreadsheets / Writer。
+  root.OfficeI18n.block=function(type){return lang==='en'?(type==='table'?'Table':'Text'):type==='table'?'表格':'文字';};
   // 浏览器里的提示框也跟随语言。
   // 实测 WPS 的功能区主页面：改写 window.alert 会报错，报错会让后面的初始化全部跳过，所以每一步都单独兜住。
   var wrapNote=[],natives={};['alert','confirm'].forEach(function(name){try{var original=root[name];if(typeof original!=='function'){wrapNote.push(name+':none');return;}natives[name]=original;var fn=function(message){return original.call(root,translate(message));};try{root[name]=fn;}catch(e){wrapNote.push(name+':set:'+e.message);}if(root[name]!==fn)try{Object.defineProperty(root,name,{value:fn,configurable:true,writable:true});}catch(e){wrapNote.push(name+':def:'+e.message);}if(root[name]!==fn)wrapNote.push(name+':kept');}catch(e){wrapNote.push(name+':'+e.message);}});

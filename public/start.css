@@ -25,8 +25,8 @@ button:focus-visible,a:focus-visible{outline:2px solid #2b5797;outline-offset:3p
 .tile img{width:30px;height:30px;filter:brightness(0) invert(1)}
 .version{margin:4px 0 0;font-variant-numeric:tabular-nums}
 .promise{max-width:250px;margin:16px 0 22px;color:var(--ink-soft)}
-.lang-switch{display:inline-flex;margin:0 0 18px;padding:2px;background:var(--paper);border:1px solid var(--rule);border-radius:5px}
-.lang-switch button{white-space:nowrap;padding:4px 10px;border:0;border-radius:3px;background:none;font-size:13px;color:var(--muted);cursor:pointer}
+.lang-switch{display:inline-flex;flex-wrap:wrap;max-width:100%;margin:0 0 18px;padding:2px;background:var(--paper);border:1px solid var(--rule);border-radius:5px}
+.lang-switch button{white-space:nowrap;padding:4px 9px;border:0;border-radius:3px;background:none;font-size:13px;color:var(--muted);cursor:pointer}
 .lang-switch button:hover{color:var(--ink)}
 .lang-switch button[aria-pressed=true]{background:var(--mark);color:var(--ink);font-weight:600}
 .start-box{display:block}

@@ -25,7 +25,7 @@
  // Localize only untouched defaults; never translate the user's cell contents.
  var defaultFields={Fallback:['未找到','見つかりません'],Yes:['是','はい'],No:['否','いいえ']},defaultEdited={};
  Object.keys(defaultFields).forEach(function(k){$(k).addEventListener('input',function(){defaultEdited[k]=true;});});
- function localDefaults(){var ja=window.OfficeI18n&&OfficeI18n.lang()==='ja';Object.keys(defaultFields).forEach(function(k){if(!defaultEdited[k])$(k).value=defaultFields[k][ja?1:0];});}
+ function localDefaults(){var l=window.OfficeI18n?OfficeI18n.lang():'zh',ja=l==='ja',en=l==='en',EN={Fallback:'Not found',Yes:'Yes',No:'No'};Object.keys(defaultFields).forEach(function(k){if(!defaultEdited[k])$(k).value=en?EN[k]:defaultFields[k][ja?1:0];});}
  localDefaults();if(window.OfficeI18n)OfficeI18n.onChange(localDefaults);
  fields();renderHistory();
 })();

@@ -16,6 +16,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const [PKG, LANG = 'ja', MODE = ''] = process.argv.slice(2);
+const PDF_LINK = { zh: 'PDF 工具.lnk', ja: 'PDF ツール.lnk', en: 'PDF Tools.lnk' };
 const APP = path.join(PKG, 'app'), BASE = 'http://127.0.0.1:39127';
 const PUBLISH = path.join(process.env.APPDATA, 'kingsoft', 'wps', 'jsaddons', 'publish.xml');
 const DESKTOP = path.join(process.env.USERPROFILE, 'Desktop');
@@ -75,7 +76,7 @@ if (MODE === 'seed') {
 } else if (MODE === 'older-moved') {
   const old = path.join(process.env.OLD_DIR, 'app');
   await step('以前那一份的服务停了，跑着的是新版', async () => { await health(); const list = await serverFolders(); assert.ok(list.length && list.every(f => sameText(f, APP + path.sep)), list.join(' | ')); });
-  await step('卡片和设置搬过来了，界面语言没变', async () => { const headers = { 'X-Coach-Token': await token() }; assert.ok((await (await fetch(BASE + '/api/cards', { headers })).json()).cards.some(c => JSON.stringify(c).includes('以前存的卡片'))); const s = (await (await fetch(BASE + '/api/settings', { headers })).json()).settings; assert.equal(s.text.size, 13); assert.equal(s.ui.language, LANG === 'ja' ? 'ja' : 'auto'); });
+  await step('卡片和设置搬过来了，界面语言没变', async () => { const headers = { 'X-Coach-Token': await token() }; assert.ok((await (await fetch(BASE + '/api/cards', { headers })).json()).cards.some(c => JSON.stringify(c).includes('以前存的卡片'))); const s = (await (await fetch(BASE + '/api/settings', { headers })).json()).settings; assert.equal(s.text.size, 13); assert.equal(s.ui.language, LANG === 'zh' ? 'auto' : LANG); });
   await step('以前那一份的数据还在原处', async () => { assert.ok((await fs.readFile(path.join(old, 'generated', 'cards.json'), 'utf8')).includes('以前存的卡片')); });
   await step('Office：只剩新版的登记，沿用同一个编号和证书', async () => {
     const id = (await fs.readFile(path.join(APP, 'generated', 'office-id.txt'), 'utf8')).trim(); assert.equal(id, (await fs.readFile(path.join(old, 'generated', 'office-id.txt'), 'utf8')).trim());
@@ -94,20 +95,20 @@ if (MODE === 'seed') {
 } else if (MODE === 'uninstall') {
   await step('卸载后：服务停了', async () => { await sleep(2000); let up = true; try { await fetch(BASE + '/api/health'); } catch { up = false; } assert.equal(up, false, '服务还在运行'); });
   await step('卸载后：WPS 登记里没有办公工具箱了，设置保留', async () => { assert.doesNotMatch(await fs.readFile(PUBLISH, 'utf8'), /WpsCoach/); assert.ok(await exists(path.join(APP, 'generated', 'settings.json'))); });
-  await step('卸载后：桌面快捷方式删掉了', async () => { for (const n of ['Office Toolbox.lnk', 'PDF ツール.lnk', 'PDF 工具.lnk']) assert.equal(await exists(path.join(DESKTOP, n)), false, n); });
+  await step('卸载后：桌面快捷方式删掉了', async () => { for (const n of ['Office Toolbox.lnk', ...Object.values(PDF_LINK)]) assert.equal(await exists(path.join(DESKTOP, n)), false, n); });
   await step('卸载后：开机启动里工具箱那一条删掉了', async () => { assert.equal(await regValue(RUN, 'OfficeToolbox'), null); });
   await step('卸载后：别的程序的开机启动项还在', otherStartupKept);
   await step('卸载后：右键菜单删掉了', async () => { for (const m of MENUS) assert.equal(await regValue(menuKey(m), ''), null, m.join(' ')); });
 } else {
-  await step('安装包里的说明文件名没有乱码', async () => { for (const f of LANG === 'ja' ? ['はじめにお読みください.txt', '操作ガイド.pdf', '操作ガイド.docx', '機能リファレンス.pdf', '企業向け一括導入ガイド.md'] : ['README.txt', '使用说明书.pdf', '使用说明书.docx', '详细功能参考.pdf', '验收记录.md', '企业批量部署说明.md']) assert.ok(await exists(path.join(PKG, f)), f); for (const f of ['Start.cmd', 'Uninstall.cmd', 'Initialize.ps1']) assert.ok(await exists(path.join(PKG, f)), f); });
+  await step('安装包里的说明文件名没有乱码', async () => { for (const f of LANG === 'en' ? ['README.txt', 'User Guide.pdf', 'User Guide.docx', 'Feature Reference.pdf', 'Deployment Guide.md'] : LANG === 'ja' ? ['はじめにお読みください.txt', '操作ガイド.pdf', '操作ガイド.docx', '機能リファレンス.pdf', '企業向け一括導入ガイド.md'] : ['README.txt', '使用说明书.pdf', '使用说明书.docx', '详细功能参考.pdf', '验收记录.md', '企业批量部署说明.md']) assert.ok(await exists(path.join(PKG, f)), f); for (const f of ['Start.cmd', 'Uninstall.cmd', 'Initialize.ps1']) assert.ok(await exists(path.join(PKG, f)), f); });
   await step('本机服务已启动，版本号和安装包一致', async () => { const h = await health(); const pkg = JSON.parse(await fs.readFile(path.join(APP, 'package.json'), 'utf8')); assert.equal(h.version, pkg.version); assert.equal(h.app, 'wps-ai-coach'); });
   await step('WPS 登记：publish.xml 里有文字、表格、演示三条', wpsRegistered);
-  await step('桌面快捷方式建好了（工具箱和 PDF 工具）', async () => { assert.ok(await exists(path.join(DESKTOP, 'Office Toolbox.lnk'))); assert.ok(await exists(path.join(DESKTOP, LANG === 'ja' ? 'PDF ツール.lnk' : 'PDF 工具.lnk')), (await fs.readdir(DESKTOP)).join(' | ')); });
+  await step('桌面快捷方式建好了（工具箱和 PDF 工具）', async () => { assert.ok(await exists(path.join(DESKTOP, 'Office Toolbox.lnk'))); assert.ok(await exists(path.join(DESKTOP, PDF_LINK[LANG])), (await fs.readdir(DESKTOP)).join(' | ')); });
   await step('开机启动：加了工具箱自己的一条，指向这个安装目录', async () => { const own = await regValue(RUN, 'OfficeToolbox'); assert.ok(own && sameText(own, path.join(APP, 'Launch.ps1')), String(own)); });
   await step('开机启动：别的程序的开机启动项还在（没有被清掉）', otherStartupKept);
   await step('右键菜单：PDF 的三项和图片的三项登记了，指向这个安装目录', menusRegistered);
-  await step('WPS 加载项文件和各个页面都能取到', async () => { for (const host of ['wps', 'et', 'wpp']) for (const f of ['index.html', 'main.js', 'ribbon.xml']) assert.equal((await fetch(`${BASE}/addon/${host}/${f}`)).status, 200, host + '/' + f); for (const f of ['/tools.html', '/start.html', '/settings.html', '/studio.html', '/workspace.html', '/workflow.html', '/pdf.html', '/ai-guide.html', '/i18n-ja.js', '/i18n-ja-extra.js', '/icons/toolbox.svg']) assert.equal((await fetch(BASE + f)).status, 200, f); });
-  await step('默认界面语言', async () => { const s = await (await fetch(BASE + '/api/settings', { headers: { 'X-Coach-Token': await token() } })).json(); assert.equal(s.settings.ui.language, LANG === 'ja' ? 'ja' : 'auto'); });
+  await step('WPS 加载项文件和各个页面都能取到', async () => { for (const host of ['wps', 'et', 'wpp']) for (const f of ['index.html', 'main.js', 'ribbon.xml']) assert.equal((await fetch(`${BASE}/addon/${host}/${f}`)).status, 200, host + '/' + f); for (const f of ['/tools.html', '/start.html', '/settings.html', '/studio.html', '/workspace.html', '/workflow.html', '/pdf.html', '/ai-guide.html', '/i18n-ja.js', '/i18n-ja-extra.js', '/i18n-en.js', '/icons/toolbox.svg']) assert.equal((await fetch(BASE + f)).status, 200, f); });
+  await step('默认界面语言（中文包在英文 Windows 上也是中文）', async () => { const s = await (await fetch(BASE + '/api/settings', { headers: { 'X-Coach-Token': await token() } })).json(); assert.equal(s.settings.ui.language, LANG === 'zh' ? 'auto' : LANG); if (LANG === 'zh') assert.equal(s.systemLanguage, 'zh'); });
   await step('日文分词（kuromoji 词典在安装包里）', async () => { const d = await post('/api/tools/ja-style', { paragraphs: ['本を読みます。'], to: 'plain' }); assert.ok(d.edits >= 1, JSON.stringify(d)); });
   await step('日本邮编数据在安装包里，能查', async () => { const d = await post('/api/tools/postal', { action: 'zip', items: ['100-0001'] }); assert.ok(d.results[0].candidates.length >= 1, JSON.stringify(d).slice(0, 200)); });
   await step('数据脱敏的对照表用 Windows 加密保存', async () => { const st = await post('/api/tools/mask', { action: 'state' }); assert.notEqual(st.protection, 'none', JSON.stringify(st).slice(0, 200)); console.log('   protection = ' + st.protection); });

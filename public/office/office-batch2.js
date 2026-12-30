@@ -1,9 +1,11 @@
 // 办公工具箱 · Microsoft Office 版的第二批新功能（2026-11-24）。规则和 WPS 版一样；Office.js 做不到的给出操作步骤。
 // 挂在 OfficeAddinTools 上：list 里多出这些工具，run 先找这里的实现。2026-12-28 在 Windows 版 Microsoft 365 里逐个点过（见 docs/验收记录-0.17.0.md），Mac 版和旧版 Office 没试。
 (function(root){'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
 var base=root.OfficeAddinTools;if(!base)return;
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 function need(c,msg){if(!c)throw Error(msg);}
 function empty(v){return v===''||v===null||v===undefined;}
 async function post(f,url,data){need(typeof f==='function',M('本机服务没有连接，请重新打开侧栏。','ローカルサービスに接続できません。サイドバーを開き直してください。'));var s=await f('/api/session').then(function(r){return r.json();}),r=await f(url,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(data)}),d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('操作失败。','処理できませんでした。'));return d;}
@@ -19,7 +21,7 @@ function rightBlank(c,r){var out=r.getOffsetRange(0,r.columnCount).getResizedRan
 async function idCheck(api,o){var I=root.OfficeIdCheck;need(I,M('校验组件没有加载，请刷新侧栏。','チェック機能が読み込まれていません。サイドバーを更新してください。'));
   return api.Excel.run(async function(c){var r=c.workbook.getSelectedRange();r.load('values,text,rowCount,columnCount');await c.sync();need(r.columnCount===1,M('请只选一列号码。','番号の列を 1 列だけ選んでください。'));need(r.rowCount<=20000,M('选区太大，请缩小范围。','選択範囲が大きすぎます。'));
     var out=rightBlank(c,r);await c.sync();need(out.values.every(function(x){return empty(x[0]);}),M('结果要写在右边一列，但那里已有内容。请先插入空白列。','結果は右隣の列に書きますが、そこに内容があります。先に空の列を挿入してください。'));
-    var good=0,bad=0,res=r.values.map(function(row,i){var v=row[0];if(empty(v))return [''];var msg;if(typeof v==='number'&&Math.abs(v)>=1e15)msg=M('✗ 这个号码按数字保存，超过 15 位的部分已经丢失。','✗ 数値として保存され、15 桁を超える部分が失われています。');else{var k=I.check(typeof v==='number'?String(r.text[i][0]||v):String(v),o.type==='auto'?'':o.type,{lang:ja()?'ja':'zh'});msg=k?k.msg:'';}if(/^✓/.test(msg))good++;else if(msg)bad++;return [msg];});
+    var good=0,bad=0,res=r.values.map(function(row,i){var v=row[0];if(empty(v))return [''];var msg;if(typeof v==='number'&&Math.abs(v)>=1e15)msg=M('✗ 这个号码按数字保存，超过 15 位的部分已经丢失。','✗ 数値として保存され、15 桁を超える部分が失われています。');else{var k=I.check(typeof v==='number'?String(r.text[i][0]||v):String(v),o.type==='auto'?'':o.type,{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'});msg=k?k.msg:'';}if(/^✓/.test(msg))good++;else if(msg)bad++;return [msg];});
     need(good+bad,M('选区里没有号码。','選択範囲に番号がありません。'));out.values=res;out.format.columnWidth=260;await c.sync();
     return M('已在右边一列写出校验结果：通过 '+good+' 个，有问题 '+bad+' 个。只按编码规则检查校验位，不能证明号码真实存在。','右隣の列に結果を書きました：OK '+good+' 件、問題あり '+bad+' 件。規則とチェックデジットだけの確認で、実在するかは分かりません。');});}
 function normMark(v){var t=String(v==null?'':v).trim();if(/^[√✓✔☑]$/.test(t))return '√';if(/^[○〇◯]$/.test(t))return '○';if(/^[×✗✘xX]$/.test(t))return '×';return t;}
@@ -30,9 +32,9 @@ async function attendanceStats(api){return api.Excel.run(async function(c){var r
   need(days.length,M('姓名右边没有找到记考勤的列。','氏名の右に勤怠の列が見つかりません。'));var people=[],by={},tot={};
   for(var i3=1;i3<v.length;i3++){var nm=String(v[i3][nameCol]||'').trim();if(!nm)continue;var p=by[nm]||(by[nm]={name:nm,c:{}});if(people.indexOf(p)<0)people.push(p);days.forEach(function(j){var m=normMark(v[i3][j]);if(!m)return;p.c[m]=(p.c[m]||0)+1;tot[m]=(tot[m]||0)+1;});}
   var marks=Object.keys(tot).sort(function(a,b){return tot[b]-tot[a];});need(marks.length,M('考勤列里都是空的。','勤怠の列がすべて空です。'));
-  var J=ja(),out=[[J?'氏名':'姓名'].concat(marks).concat([J?'記録日数':'记录天数'])];people.forEach(function(p){var s=0,l=[p.name];marks.forEach(function(m){var n=p.c[m]||0;s+=n;l.push(n);});l.push(s);out.push(l);});
-  var tl=[J?'合計':'合计'];marks.forEach(function(m){tl.push(tot[m]);});tl.push(marks.reduce(function(s,m){return s+tot[m];},0));out.push(tl);
-  var sheets=c.workbook.worksheets;sheets.load('items/name');await c.sync();var names=sheets.items.map(function(s){return s.name;}),title=J?'勤怠集計':'考勤统计',name=title,k2=2;while(names.indexOf(name)>=0)name=title+'('+(k2++)+')';
+  var J=ja(),out=[[J?'氏名':Z('姓名')].concat(marks).concat([J?'記録日数':Z('记录天数')])];people.forEach(function(p){var s=0,l=[p.name];marks.forEach(function(m){var n=p.c[m]||0;s+=n;l.push(n);});l.push(s);out.push(l);});
+  var tl=[J?'合計':Z('合计')];marks.forEach(function(m){tl.push(tot[m]);});tl.push(marks.reduce(function(s,m){return s+tot[m];},0));out.push(tl);
+  var sheets=c.workbook.worksheets;sheets.load('items/name');await c.sync();var names=sheets.items.map(function(s){return s.name;}),title=J?'勤怠集計':Z('考勤统计'),name=title,k2=2;while(names.indexOf(name)>=0)name=title+'('+(k2++)+')';
   var ws=sheets.add(name),rg=ws.getRangeByIndexes(0,0,out.length,out[0].length);rg.values=out;rg.format.autofitColumns();ws.getRangeByIndexes(0,0,1,out[0].length).format.font.bold=true;ws.activate();await c.sync();
   return M('已在新工作表“'+name+'”里统计 '+people.length+' 人、'+days.length+' 天。原表不变。','新しいシート「'+name+'」に '+people.length+' 人・'+days.length+' 日分を集計しました。元の表は変更していません。');});}
 async function codesBatch(api,o){var kind=o.kind==='barcode'?'barcode':'qr';return api.Excel.run(async function(c){var r=c.workbook.getSelectedRange();r.load('values,text,rowCount,columnCount');await c.sync();
@@ -55,7 +57,7 @@ async function proofCheck(api,o){var P=root.OfficeProof;need(P,M('检查组件�
   return api.Word.run(async function(c){var body=c.document.body;
     if(mode==='clear'){var cs=body.getComments();cs.load('items/content');await c.sync();var gone=0;cs.items.forEach(function(x){if(MARKS.some(function(m){return String(x.content||'').indexOf(m)===0;})){x.delete();gone++;}});await c.sync();return gone?M('已删除工具加的 '+gone+' 条检查批注。','チェック用コメント '+gone+' 件を削除しました。'):M('没有找到工具加的检查批注。','ツールが付けたチェック用コメントはありません。');}
     var sel=c.document.getSelection();sel.load('text');await c.sync();var scope=String(sel.text||'').replace(/\s/g,'').length>1?sel:body,ps=scope.paragraphs;ps.load('items/text');await c.sync();need(ps.items.length<=5000,M('文档太长，请选中一部分再检查。','文書が長すぎます。一部を選択してからチェックしてください。'));
-    var found=[];ps.items.forEach(function(p){var t=String(p.text||'');P.check(t,{lang:ja()?'ja':'zh'}).forEach(function(x){if(x.text.length>200)return;var nth=0,at=-1;while((at=t.indexOf(x.text,at+1))>=0&&at<x.start)nth++;found.push({p:p,x:x,nth:nth});});});
+    var found=[];ps.items.forEach(function(p){var t=String(p.text||'');P.check(t,{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'}).forEach(function(x){if(x.text.length>200)return;var nth=0,at=-1;while((at=t.indexOf(x.text,at+1))>=0&&at<x.start)nth++;found.push({p:p,x:x,nth:nth});});});
     if(!found.length)return M('没有发现常见错别字和标点问题。（只按规则检查，不能代替人工校对。）','よくある誤字や句読点の問題は見つかりませんでした。（ルールによる簡易チェックです。）');
     if(mode==='fix'&&!o.confirmed)return {confirm:M('发现 '+found.length+' 处可能的问题。能确定改法的直接改，其余加批注。可以按 Ctrl+Z 撤销。是否继续？','問題の可能性がある箇所が '+found.length+' 件あります。確実なものは直接直し、残りにはコメントを付けます。Ctrl+Z で戻せます。続行しますか？')};
     var searches=found.slice(0,300).map(function(f){var s=f.p.search(f.x.text,{matchCase:true,matchWildcards:false});s.load('items/text');return {f:f,s:s};});await c.sync();
@@ -85,7 +87,9 @@ function pptPhrase(api,o,text){return new Promise(function(resolve,reject){try{a
 // ---- 常用语（三个程序共用）----
 var ZH=['此致\n敬礼！','特此通知。','特此证明。','以上报告，请审阅。','如有疑问，请随时与我联系。','感谢您的支持与配合！'],JP=['いつもお世話になっております。','今後ともよろしくお願い申し上げます。','ご確認のほど、よろしくお願いいたします。','以上、よろしくお願いいたします。','取り急ぎご連絡まで。','記','以上'];
 function savedPhrases(){try{var a=JSON.parse(root.localStorage.getItem('officeTools.phrases')||'[]');return Array.isArray(a)?a.filter(function(t){return typeof t==='string'&&t;}).slice(0,30):[];}catch(e){return [];}}
-var PHRASE_FIELDS=[{key:'phrase',label:'选一句常用语',get options(){var mine=savedPhrases();return mine.map(function(t){return {value:t,label:'★ '+t.replace(/\n/g,' ')};}).concat((ja()?JP:ZH).map(function(t){return {value:t,label:t.replace(/\n/g,' ')};})).concat(mine.length?[{value:'__clear',label:'（清空我保存的常用语）'}]:[]);},get value(){return savedPhrases()[0]||(ja()?JP:ZH)[0];}},{key:'custom',label:'或者自己写一句（会保存下来）',required:false}];
+var EP=['Best regards,','Thank you for your support.','Please review and let me know your comments.','If you have any questions, please contact me.','Please reply by the end of this week.','I look forward to your reply.','Please find the document attached.','Attachment: ','Sincerely,','(This page is intentionally left blank)'];
+function builtIn(){return ja()?JP:root.OfficeI18n&&root.OfficeI18n.lang()==='en'?EP:ZH;}
+var PHRASE_FIELDS=[{key:'phrase',label:'选一句常用语',get options(){var mine=savedPhrases();return mine.map(function(t){return {value:t,label:'★ '+t.replace(/\n/g,' ')};}).concat(builtIn().map(function(t){return {value:t,label:t.replace(/\n/g,' ')};})).concat(mine.length?[{value:'__clear',label:'（清空我保存的常用语）'}]:[]);},get value(){return savedPhrases()[0]||builtIn()[0];}},{key:'custom',label:'或者自己写一句（会保存下来）',required:false}];
 function phrase(host){return async function(api,o){var custom=String(o.custom||'').trim(),t=custom||String(o.phrase||'');if(!custom&&t==='__clear'){root.localStorage.setItem('officeTools.phrases','[]');return M('已清空你保存的常用语（内置的还在）。','保存した定型文を消しました（最初から入っているものは残ります）。');}need(t,M('请选一句常用语，或者自己写一句。','定型文を選ぶか、自分で入力してください。'));need(t.length<=500,M('一句常用语最多 500 字。','定型文は 1 つ 500 文字までです。'));var result=await(host==='excel'?excelPhrase(api,o,t):host==='word'?wordPhrase(api,o,t):pptPhrase(api,o,t));if(custom&&typeof result==='string'){try{root.localStorage.setItem('officeTools.phrases',JSON.stringify([custom].concat(savedPhrases().filter(function(x){return x!==custom;})).slice(0,30)));}catch(e){return result+M('（常用语未能保存，请检查浏览器存储设置。）','（定型文を保存できませんでした。ブラウザーの保存設定を確認してください。）');}}return result;};}
 
 // ---- Office.js 做不到的：给出操作步骤 ----

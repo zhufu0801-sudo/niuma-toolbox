@@ -4,7 +4,7 @@ var T=root.OfficeTools,L=T.lib;
 function n(v){return Number(v)||0;}
 function text(v){return String(v==null?'':v);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 function tt(s){return root.OfficeI18n?root.OfficeI18n.t(s):s;}
 async function tool(name,body){var s=await L.localFetch('/api/session',{}).then(function(r){return r.json();});var r=await L.localFetch('/api/tools/'+name,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('本机服务没有完成，请重试。','ローカルサービスで処理できませんでした。もう一度お試しください。'));return d;}
 function deckName(p){return text(p.Name).replace(/\.[^.]+$/,'').replace(/[\\\/:*?"<>|]/g,'_')||M('演示','プレゼン');}

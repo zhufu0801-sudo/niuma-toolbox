@@ -4,7 +4,7 @@
  function row(id,value,ok,sub){$('row-'+id).dataset.state=ok?'ok':'warn';$('val-'+id).textContent=value;var icon=$('row-'+id).querySelector('use');if(icon)icon.setAttribute('href',ok?'#i-ok':'#i-warn');if(sub){$('sub-'+id).hidden=false;$('sub-'+id).textContent=sub;}}
  // WPS 版本与兼容情况：区分个人版/按电脑安装（专业版、企业版常见），中国版/海外版/日本版。
  var REGION={cn:'中国版',intl:'海外版',jp:'日本版'},SCOPE={user:'个人版（当前用户安装）',machine:'按电脑安装（专业版、企业版常见）'},HOST={wps:'文字',et:'表格',wpp:'演示'},CAPS={taskPane:'侧栏',dialog:'对话框',storage:'插件存储',fileDialog:'选择文件夹'};
- function hostName(h){var I=window.OfficeI18n;return I&&I.lang()==='ja'?I.mark({wps:'Writer',et:'Spreadsheets',wpp:'Presentation'}[h]):HOST[h];}
+ function hostName(h){var I=window.OfficeI18n;return I&&I.lang()!=='zh'?I.mark({wps:'Writer',et:'Spreadsheets',wpp:'Presentation'}[h]):HOST[h];}
  function describeWps(env,found){var hosts=env.hosts||{},loaded=Object.keys(hosts),install=(env.installs||[])[0],notes=[],ok=found;
   var report=loaded.length?hosts[loaded[0]]:{},full=function(v){return /^\d+\.\d+\.\d+\.\d+$/.test(String(v||''));};
   // Application.Version 只给出“12.0”，完整版本号在 Build 里；都没有时用安装目录里的版本。

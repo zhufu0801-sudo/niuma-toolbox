@@ -1,6 +1,6 @@
 # Office Toolbox Detailed User Manual
 
-Updated: 2026-12-28. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.
+Updated: 2026-12-30. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / English.
 
 ## Contents
 
@@ -27,7 +27,7 @@ Updated: 2026-12-28. A4, 11-point body. [中文](zh.md) / [日本語](ja.md) / E
 <a id="intro"></a>
 ## 1 Introduction and reading guide
 
-This manual is for first-time Office Toolbox users. Start with the chapter for WPS Writer, Spreadsheets, or Presentation, or search for a button in the contents. Each feature has five parts: purpose, steps, options, limits, and recovery. The English manual does not imply an English product interface; the current UI languages are Chinese and Japanese.
+This manual is for first-time Office Toolbox users. Start with the chapter for WPS Writer, Spreadsheets, or Presentation, or search for a button in the contents. Each feature has five parts: purpose, steps, options, limits, and recovery. Button names in this manual are the ones you see in the English interface. To change the language, use Settings > Interface language.
 
 Ordinary formatting, data cleanup, templates, PDF tools, and masking run locally without AI. Content is sent to an AI provider only when you configure a service and actively use it. External agents and web AI have separate data paths, explained in the masking chapter. Postal-data updates, version checks, and initial runtime downloads can use the network without uploading documents.
 
@@ -80,7 +80,7 @@ Search the navigator by a task, such as postal lookup, masking, or a wide table.
 
 ### Settings and a first trial
 
-1. Open Settings and choose Chinese, Japanese, or follow system.
+1. Open Settings and choose Chinese, Japanese, English, or follow system.
 2. Review default body font, size, spacing, table-header colours, and card count. These affect the relevant tool output.
 3. Check the backup directory and automatic-backup setting. Save the document and run Back up current file to confirm the location.
 4. Enter an AI endpoint, model, and Key only if you want AI. Ordinary tools do not require it.
@@ -101,14 +101,14 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 | Feature and purpose | Steps and options | Limits and recovery |
 |---|---|---|
-| <a id="tool-addCjkSpace"></a>Add CJK spacing · 中英文间加空格 — Insert a half-width space between Chinese text and Latin letters or digits. | 1. Select the text to normalize. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer。 Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
-| <a id="tool-removeCjkSpace"></a>Remove CJK spacing · 去掉中英文空格 — Remove spaces between Chinese text and Latin letters or digits. | 1. Select the text to normalize. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer。 Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
-| <a id="tool-heading1"></a>Heading 1 · 一级标题 — Apply the first heading level to selected paragraphs. | 1. Select the chapter heading paragraphs. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
-| <a id="tool-heading2"></a>Heading 2 · 二级标题 — Apply the second heading level to selected paragraphs. | 1. Select the section heading paragraphs. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
+| <a id="tool-addCjkSpace"></a>Add spaces around Latin text — Insert a half-width space between Chinese text and Latin letters or digits. | 1. Select the text to normalize. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
+| <a id="tool-removeCjkSpace"></a>Remove spaces around Latin text — Remove spaces between Chinese text and Latin letters or digits. | 1. Select the text to normalize. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
+| <a id="tool-heading1"></a>Heading 1 — Apply the first heading level to selected paragraphs. | 1. Select the chapter heading paragraphs. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer. The shared text-selection limit is 50,000 characters. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
+| <a id="tool-heading2"></a>Heading 2 — Apply the second heading level to selected paragraphs. | 1. Select the section heading paragraphs. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Writer. The shared text-selection limit is 50,000 characters. Undo and recovery: Try Ctrl+Z and verify; otherwise restore a backup. |
 
 
 <a id="tool-deleteBlankPages"></a>
-### Remove blank pages · 删除空白页
+### Delete blank pages
 
 **Purpose** Remove pages that contain no content after confirmation.
 
@@ -120,13 +120,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-officialFormatCn"></a>
-### Chinese official document layout · 公文格式（国标）
+### Chinese official document layout
 
 **Purpose** Apply the supported margins, fonts, lines, and page numbers for Chinese official documents.
 
@@ -138,13 +138,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-businessFormatJa"></a>
-### Japanese business document layout · 日文商务文书格式
+### Japanese business letter layout
 
 **Purpose** Apply A4 paper, 10.5-point Mincho text, a centred title, and supported Japanese closing conventions.
 
@@ -156,13 +156,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-fixPageJump"></a>
-### Fix unexpected page jumps · 段落乱跳页修复
+### Fix paragraph page jumps
 
 **Purpose** Clear paragraph settings that force unexpected page breaks.
 
@@ -174,13 +174,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-landscapePages"></a>
-### Landscape selection · 选中内容改横向
+### Make the selection landscape
 
 **Purpose** Place selected content in a landscape section while keeping surrounding pages portrait.
 
@@ -192,13 +192,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-tableBeautify"></a>
-### Format Word tables · 表格一键美化
+### Format tables
 
 **Purpose** Apply borders, header formatting, alignment, and supported picture fitting.
 
@@ -210,13 +210,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-pictureFix"></a>
-### Stabilize pictures · 图片不乱跑
+### Keep pictures in place
 
 **Purpose** Convert supported floating pictures to inline placement and correct clipped display.
 
@@ -228,13 +228,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-boldInlineHeads"></a>
-### Bold inline headings · 加粗行内标题
+### Bold inline titles
 
 **Purpose** Bold the heading portion before a colon in recognized numbered lines.
 
@@ -246,13 +246,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-alignOptions"></a>
-### Align answer choices · 选项 ABCD 对齐
+### Align A/B/C/D options
 
 **Purpose** Use tab stops to align multiple-choice options.
 
@@ -264,13 +264,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-noBreakLatin"></a>
-### Keep Latin text together · 数字英文不断行
+### Keep numbers and words whole
 
 **Purpose** Prevent supported Latin words, URLs, and digit strings from breaking across lines.
 
@@ -282,13 +282,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-removeWatermark"></a>
-### Remove watermarks · 一键去水印
+### Remove watermark
 
 **Purpose** Remove supported header watermarks and page backgrounds.
 
@@ -300,13 +300,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-wordToPpt"></a>
-### Word to presentation · Word 转 PPT
+### Word to slides
 
 **Purpose** Create a presentation from document heading levels.
 
@@ -318,13 +318,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-sendCheck"></a>
-### Pre-send document check · 发送前检查
+### Check before sending
 
 **Purpose** Report comments, revisions, hidden text, highlighting, and author information.
 
@@ -336,13 +336,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-proofCheck"></a>
-### Spelling and punctuation checks · 错别字与标点检查
+### Typo and punctuation check
 
 **Purpose** Flag supported rule-based errors and punctuation problems.
 
@@ -354,13 +354,13 @@ Quick replacement, blank-paragraph cleanup, and prose conversion operate only on
 
 **Options** Mode：add comments / safe fixes and comments / remove checker comments; default add comments
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-jaStyle"></a>
-### Japanese prose style · 日文文体转换
+### Japanese writing style
 
 **Purpose** Convert supported sentence endings between polite and plain Japanese.
 
@@ -376,13 +376,13 @@ Plain-style ending：dearu / da; default dearu
 
 **Limits** Local rules and tokenization change supported sentence endings, not meaning. Quoted text inside Japanese corner brackets is preserved. Review ambiguous sentences, unusual honorifics, and literary expressions.
 
-Hosts: WPS Writer。
+Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-compareDocs"></a>
-### Compare two versions · 比较两个文档
+### Compare two documents
 
 **Purpose** Create a document showing changes between two versions.
 
@@ -394,13 +394,13 @@ Hosts: WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-exportComments"></a>
-### Export comments and revisions · 批注修订汇总导出
+### Export comments and changes
 
 **Purpose** Summarize comments and revisions in a new document table.
 
@@ -412,13 +412,13 @@ Hosts: WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-captionNumbers"></a>
-### Automatic figure and table captions · 图表自动编号
+### Number figures and tables
 
 **Purpose** Insert supported automatic figure and table captions.
 
@@ -430,13 +430,13 @@ Hosts: WPS Writer。
 
 **Options** Caption targets：pictures and tables / pictures / tables; default pictures and tables
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-fixListNumbering"></a>
-### Repair heading numbering · 修复多级编号
+### Repair multilevel numbering
 
 **Purpose** Rebuild automatic numbering from heading levels.
 
@@ -450,13 +450,13 @@ Hosts: WPS Writer。
 
 Remove typed prefixes：yes / no; default yes
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-diagonalHeader"></a>
-### Diagonal header · 斜线表头
+### Diagonal header cell
 
 **Purpose** Create a supported diagonal table header.
 
@@ -468,13 +468,13 @@ Remove typed prefixes：yes / no; default yes
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets / WPS Writer。
+**Limits** Hosts: WPS Spreadsheets / WPS Writer.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. 
 
 
 <a id="tool-replaceText"></a>
-### Replace selected text · 查找替换
+### Find and replace
 
 **Purpose** Replace supported matching text in the current selection.
 
@@ -488,13 +488,13 @@ Remove typed prefixes：yes / no; default yes
 
 **Limits** Writer supports normal body selections without tracked changes, tables, fields, headers, or footers, up to 500 matches. Find text is limited to 200 characters and replacement text to 1,000; neither may contain paragraph or table separators.
 
-Hosts: WPS Spreadsheets / WPS Writer。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Spreadsheets / WPS Writer. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. 
 
 
 <a id="tool-insertTable"></a>
-### Insert a table · 快速插入表格
+### Insert a table quickly
 
 **Purpose** Create a table from tab-separated columns and newline-separated rows.
 
@@ -508,13 +508,13 @@ Hosts: WPS Spreadsheets / WPS Writer。 Spreadsheet range: continuous and editab
 
 **Limits** Maximum 20 rows, 10 columns, and 10,000 characters. Writer inserts after the selection; Presentation adds table slides after the current slide.
 
-Hosts: WPS Presentation / WPS Writer。
+Hosts: WPS Presentation / WPS Writer.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-paraNormalize"></a>
-### Normalize paragraphs · 段落规范化
+### Clean up paragraphs
 
 **Purpose** Replace space-based indents and manual breaks with paragraph formatting.
 
@@ -526,13 +526,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-tableOnePage"></a>
-### Fit a table on one page · 表格压到一页
+### Fit a table on one page
 
 **Purpose** Try to pull a table that spills onto the next page back to one page.
 
@@ -544,13 +544,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-fitOneLine"></a>
-### Fit text on one line · 文字挤成一行
+### Pull text back to one line
 
 **Purpose** Tighten character spacing to bring a slightly overlong line back together.
 
@@ -562,13 +562,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-photoToPrint"></a>
-### Clean a document photo · 照片转打印稿
+### Photo to printable page
 
 **Purpose** Reduce the grey background of a photographed document for printing.
 
@@ -580,13 +580,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-signatureClean"></a>
-### Remove a signature background · 签名去白底
+### Signature without background
 
 **Purpose** Make the white background of a signature image transparent.
 
@@ -598,13 +598,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-removeHeaderLine"></a>
-### Remove the header rule · 删除页眉横线
+### Remove the header line
 
 **Purpose** Remove the line below a header while preserving header text.
 
@@ -616,13 +616,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-deleteAnswers"></a>
-### Clear bracketed answers · 删除括号里的答案
+### Remove answers in brackets
 
 **Purpose** Clear supported answer characters inside exam brackets.
 
@@ -634,13 +634,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-contractSign"></a>
-### Align contract signatures · 甲乙双方落款对齐
+### Align two signature blocks
 
 **Purpose** Use tab stops to place two parties' signature blocks side by side.
 
@@ -652,13 +652,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-tablePictureFit"></a>
-### Fit table pictures · 表格插图不变形
+### Keep tables from stretching
 
 **Purpose** Fix table column widths and proportionally shrink pictures to fit.
 
@@ -670,13 +670,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-superSubscript"></a>
-### Chemical and unit scripts · 化学式和单位上下标
+### Chemical formulas and units
 
 **Purpose** Apply supported superscripts and subscripts to units and chemical expressions.
 
@@ -688,13 +688,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-alignSignature"></a>
-### Right-align signature lines · 落款靠右
+### Signature block on the right
 
 **Purpose** Right-align selected closing lines and remove alignment spaces.
 
@@ -706,13 +706,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-bodyFormat"></a>
-### Format selected body text · 正文排版
+### Format body text
 
 **Purpose** Unify body font and spacing while skipping recognized headings.
 
@@ -726,13 +726,13 @@ Hosts: WPS Presentation / WPS Writer。
 
 **Limits** Recognized headings are skipped. Kana in the text also affects the font choice. Ordinary blank paragraphs may be removed; blanks inside tables are excluded. The shared text-selection limit is 50,000 characters.
 
-Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
+Hosts: WPS Writer. The shared text-selection limit is 50,000 characters.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-toc"></a>
-### Insert or update a contents table · 插入 / 更新目录
+### Insert / update contents
 
 **Purpose** Build a table of contents from heading levels one to three.
 
@@ -744,13 +744,13 @@ Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-textTable"></a>
-### Text to table · 文字转表格
+### Text to table
 
 **Purpose** Convert tab-separated text into a Word table.
 
@@ -762,13 +762,13 @@ Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
+**Limits** Hosts: WPS Writer. The shared text-selection limit is 50,000 characters.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-removeBlankParas"></a>
-### Remove empty paragraphs · 清理空段落
+### Clean up empty paragraphs
 
 **Purpose** Remove complete empty paragraphs inside the selection.
 
@@ -780,13 +780,13 @@ Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
+**Limits** Hosts: WPS Writer. The shared text-selection limit is 50,000 characters.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-unifyPictures"></a>
-### Unify picture width · 图片统一大小
+### Same width for pictures
 
 **Purpose** Use the first inline picture's width for the other selected pictures.
 
@@ -800,13 +800,13 @@ Hosts: WPS Writer。 The shared text-selection limit is 50,000 characters.
 
 **Limits** Only 2–500 inline pictures in the selection. Width follows the first picture. Convert floating pictures to inline first.
 
-Hosts: WPS Writer。
+Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-fitPictures"></a>
-### Fit pictures within margins · 图片不超出页面
+### Keep pictures inside the page
 
 **Purpose** Shrink inline pictures that exceed the available text width.
 
@@ -820,13 +820,13 @@ Hosts: WPS Writer。
 
 **Limits** Up to 500 inline pictures; oversized images shrink to the section text width. Table column width still needs review.
 
-Hosts: WPS Writer。
+Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-idCardSize"></a>
-### Set card dimensions · 证件照按实际尺寸
+### ID card at real size
 
 **Purpose** Set one or two card images to 8.56 by 5.4 centimetres.
 
@@ -840,7 +840,7 @@ Hosts: WPS Writer。
 
 **Limits** Only one or two inline pictures, with an aspect ratio within 6% of 1.59:1. Print at actual size and measure a trial copy.
 
-Hosts: WPS Writer。
+Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
@@ -858,21 +858,21 @@ WPS spreadsheet tool writes cannot be undone with Ctrl+Z. Automatic backup copie
 
 | Feature and purpose | Steps and options | Limits and recovery |
 |---|---|---|
-| <a id="tool-extractNumbers"></a>Extract digits · 提取数字 — Write extracted digits in the empty column to the right. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-extractChinese"></a>Extract CJK text · 提取中文 — Keep Chinese and Japanese characters in a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-extractLetters"></a>Extract Latin letters · 提取英文 — Keep Latin letters and spaces in a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-removeBrackets"></a>Remove bracketed text · 去掉括号内容 — Remove supported brackets and their contents into a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-formatHeader"></a>Format a header row · 美化表头 — Emphasize the first row of the selected range. | 1. Select the range including its header. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-fitColumns"></a>Auto-fit column widths · 自动列宽 — Adjust column widths to their contents. | 1. Select the columns or cells to fit. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-wrapCells"></a>Wrap cell text · 自动换行 — Enable wrapping so cell text can display on several lines. | 1. Select the target cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-filterCells"></a>Toggle filter · 筛选开关 — Enable or remove filtering on the selected data. | 1. Select the data range including headers. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-trimCells"></a>Trim cell whitespace · 清理空格 — Remove leading and trailing whitespace from text cells. | 1. Select the text cells to clean. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-centerAcross"></a>Centre across selection · 跨列居中 — Centre a title across cells without merging them. | 1. Select the title and adjacent cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
-| <a id="tool-shrinkToFit"></a>Shrink text to fit · 缩小字体填充 — Reduce displayed text size without changing column width. | 1. Select the target cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-extractNumbers"></a>Extract numbers — Write extracted digits in the empty column to the right. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-extractChinese"></a>Extract Chinese text — Keep Chinese and Japanese characters in a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-extractLetters"></a>Extract Latin text — Keep Latin letters and spaces in a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-removeBrackets"></a>Remove bracketed text — Remove supported brackets and their contents into a new output column. | 1. Select one column and reserve a blank output column. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-formatHeader"></a>Style header row — Emphasize the first row of the selected range. | 1. Select the range including its header. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-fitColumns"></a>Auto-fit columns — Adjust column widths to their contents. | 1. Select the columns or cells to fit. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-wrapCells"></a>Wrap text — Enable wrapping so cell text can display on several lines. | 1. Select the target cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-filterCells"></a>Filter on / off — Enable or remove filtering on the selected data. | 1. Select the data range including headers. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-trimCells"></a>Clean up spaces — Remove leading and trailing whitespace from text cells. | 1. Select the text cells to clean. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-centerAcross"></a>Center across selection — Centre a title across cells without merging them. | 1. Select the title and adjacent cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
+| <a id="tool-shrinkToFit"></a>Shrink to fit — Reduce displayed text size without changing column width. | 1. Select the target cells. 2. Open this tool from the ribbon or navigator, review its options, and confirm. 3. Inspect the result and its location before saving. Options: No extra parameters. | Limits: Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. Undo and recovery: No Ctrl+Z recovery; restore a backup or remove a newly created result sheet. |
 
 
 <a id="tool-idCardInfo"></a>
-### ID card details · 身份证提取生日性别
+### Birthday and gender from Chinese ID
 
 **Purpose** Validate a Chinese ID number and extract its birth date and sex fields.
 
@@ -884,13 +884,13 @@ WPS spreadsheet tool writes cannot be undone with Ctrl+Z. Automatic backup copie
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-phoneCheck"></a>
-### Check mobile numbers · 检查手机号
+### Check mobile numbers
 
 **Purpose** Check mobile number length and supported prefixes.
 
@@ -902,13 +902,13 @@ WPS spreadsheet tool writes cannot be undone with Ctrl+Z. Automatic backup copie
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-furigana"></a>
-### Show phonetic readings · 加注假名（读音）
+### Add furigana (reading)
 
 **Purpose** Use PHONETIC to display readings stored with cell input.
 
@@ -922,13 +922,13 @@ WPS spreadsheet tool writes cannot be undone with Ctrl+Z. Automatic backup copie
 
 **Limits** PHONETIC reads phonetic metadata stored during input. It cannot reliably invent readings for pasted Kanji.
 
-Hosts: WPS Spreadsheets。
+Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-sheetCheck"></a>
-### Spreadsheet diagnostic · 表格体检
+### Sheet checkup
 
 **Purpose** Explain common lookup, sum, and numeric-display problems without changing data.
 
@@ -940,13 +940,13 @@ Hosts: WPS Spreadsheets。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** The check makes no edits; review any subsequent cleanup separately.
 
 
 <a id="tool-wanUnit"></a>
-### Display large-number units · 万元显示
+### Show in thousands
 
 **Purpose** Display amounts in selected units without changing their stored values.
 
@@ -958,13 +958,13 @@ Hosts: WPS Spreadsheets。
 
 **Options** Display unit：ten thousand / hundred million / thousand / million / thousand yen / normal numbers; default ten thousand
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-idCheck"></a>
-### Validate identifiers · 号码校验
+### Number check
 
 **Purpose** Check supported identifier lengths, formats, and checksums.
 
@@ -978,13 +978,13 @@ Hosts: WPS Spreadsheets。
 
 **Limits** Checks implemented formats, lengths, and check digits only. It does not verify existence, validity, or ownership online. Store long IDs as text.
 
-Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-mergeWorkbooks"></a>
-### Merge workbooks · 合并多个工作簿
+### Combine workbooks
 
 **Purpose** Stack data aligned by headers or copy complete worksheets into a result workbook.
 
@@ -996,13 +996,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** Mode：stack data by headers / copy sheets; default stack data by headers
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-codesBatch"></a>
-### Batch QR codes and barcodes · 批量二维码 / 条形码
+### QR codes / barcodes in bulk
 
 **Purpose** Generate a code image for each selected value and place it to the right.
 
@@ -1014,13 +1014,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** Code type：QR code / Code 128; default QR code
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-attendanceStats"></a>
-### Attendance counts · 考勤统计
+### Attendance summary
 
 **Purpose** Count attendance marks for each person.
 
@@ -1032,13 +1032,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-spotlight"></a>
-### Row and column spotlight · 聚光灯
+### Spotlight
 
 **Purpose** Highlight the current row and column.
 
@@ -1050,13 +1050,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-bandRows"></a>
-### Alternating row colours · 隔行填色
+### Banded rows
 
 **Purpose** Apply an alternating-row conditional format.
 
@@ -1068,13 +1068,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-textToNumber"></a>
-### Convert numeric text · 文本转数字
+### Text to numbers
 
 **Purpose** Convert eligible numeric and date text into real values.
 
@@ -1088,13 +1088,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Limits** Formulas and non-text cells are skipped. Leading-zero IDs and IDs longer than 15 digits remain text. Digits lost by previous numeric conversion cannot be recovered.
 
-Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-compareRanges"></a>
-### Compare two ranges · 两表核对
+### Compare two tables
 
 **Purpose** Colour differences between two selected ranges.
 
@@ -1106,13 +1106,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-payrollSlips"></a>
-### Payslip layout · 工资条
+### Payslips
 
 **Purpose** Create a new sheet with a header and data row for each person.
 
@@ -1124,13 +1124,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-mergedNumbering"></a>
-### Number merged cells · 合并单元格编号
+### Number merged cells
 
 **Purpose** Fill differently sized merged cells with consecutive numbers.
 
@@ -1142,13 +1142,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-rankKeepOrder"></a>
-### Rank without sorting · 排名不打乱顺序
+### Rank without reordering
 
 **Purpose** Write descending RANK formulas to the right without moving source rows.
 
@@ -1160,13 +1160,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-dueReminder"></a>
-### Due-date highlighting · 到期提醒
+### Expiry reminder
 
 **Purpose** Mark past dates red and dates within 30 days yellow.
 
@@ -1178,13 +1178,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-progressBar"></a>
-### In-cell progress bars · 进度条
+### Progress bars
 
 **Purpose** Display numeric values as conditional-format data bars.
 
@@ -1196,13 +1196,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-joinColumns"></a>
-### Join columns · 多列合一格
+### Join columns
 
 **Purpose** Join each row into one cell to the right.
 
@@ -1214,13 +1214,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** Separator
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-splitToRows"></a>
-### Split a list into rows · 一格拆成多行
+### Split a cell into rows
 
 **Purpose** Create rows from delimited cell contents and copy the remaining row fields.
 
@@ -1232,13 +1232,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-stackColumns"></a>
-### Stack columns · 多列堆成一列
+### Stack columns into one
 
 **Purpose** Create a new sheet containing selected columns stacked into one column.
 
@@ -1250,13 +1250,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-deleteBlankRows"></a>
-### Delete blank rows · 删除空白行
+### Delete empty rows
 
 **Purpose** Remove rows that are blank within the selected range.
 
@@ -1268,13 +1268,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-sheetIndex"></a>
-### Worksheet index · 工作表目录
+### Sheet contents page
 
 **Purpose** Create a linked index sheet for the workbook.
 
@@ -1286,13 +1286,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-renameSheets"></a>
-### Rename worksheets · 批量改工作表名
+### Rename sheets in bulk
 
 **Purpose** Replace text and add prefixes or suffixes in worksheet names.
 
@@ -1310,13 +1310,13 @@ Prefix
 
 Suffix
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-splitByColumn"></a>
-### Split by category · 按列拆分成多表
+### Split into sheets by column
 
 **Purpose** Create one worksheet for each value in the current column.
 
@@ -1328,13 +1328,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-mergeSheets"></a>
-### Merge sheets · 多表合并
+### Combine tables
 
 **Purpose** Stack worksheets with matching headers in a new sheet.
 
@@ -1346,13 +1346,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-quickChart"></a>
-### Create a chart · 一键图表
+### Quick chart
 
 **Purpose** Choose a column or line chart from the selected data.
 
@@ -1364,13 +1364,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-swapColumns"></a>
-### Swap two columns · 两列互换
+### Swap two columns
 
 **Purpose** Exchange the contents of two selected columns.
 
@@ -1382,13 +1382,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-transposeRange"></a>
-### Transpose rows and columns · 行列转置
+### Transpose
 
 **Purpose** Create a transposed copy in a new sheet.
 
@@ -1400,13 +1400,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-alignNames"></a>
-### Align names · 姓名对齐
+### Align names
 
 **Purpose** Use distributed alignment without inserting spaces into names.
 
@@ -1418,13 +1418,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-colorSumCount"></a>
-### Summarize by fill colour · 按颜色求和计数
+### Sum and count by color
 
 **Purpose** Count cells and sum values by their fill colour.
 
@@ -1436,13 +1436,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-addPrefixSuffix"></a>
-### Add prefixes and suffixes · 批量加前后缀
+### Add prefix / suffix
 
 **Purpose** Add text before or after selected cell contents.
 
@@ -1456,13 +1456,13 @@ Suffix
 
 Suffix
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-wrapIferror"></a>
-### Hide formula errors · 公式错误显示为空
+### Show formula errors as blank
 
 **Purpose** Wrap selected formulas in IFERROR with a blank fallback.
 
@@ -1474,13 +1474,13 @@ Suffix
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-maskData"></a>
-### Mask cell values · 敏感信息打码
+### Mask sensitive data
 
 **Purpose** Replace the middle of supported sensitive values with asterisks.
 
@@ -1494,31 +1494,31 @@ Suffix
 
 **Limits** This shortcut writes asterisks into cells; it is not the encrypted mapping workflow in the masking panel. Use that panel and retain the original if restoration is needed.
 
-Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-unitSum"></a>
-### Sum text with units · 带单位求和
+### Sum with units
 
 **Purpose** Sum supported numeric text that includes unit suffixes.
 
 **Steps**
 
-1. Select values such as 12元 or 3.5kg and inspect the output units.
+1. Select values such as 12 yuan or 3.5kg and inspect the output units.
 2. Open this tool from the ribbon or navigator, review its options, and confirm.
 3. Inspect the result and its location before saving.
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-listToTable"></a>
-### Turn a list into a table · 一列整理成表格
+### Turn one column into a table
 
 **Purpose** Arrange a repeated vertical list into one record per row.
 
@@ -1530,13 +1530,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** Lines per record
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-picturesByName"></a>
-### Insert pictures by filename · 按名称批量插入图片
+### Insert pictures by name
 
 **Purpose** Match selected names to image filenames and insert pictures to the right.
 
@@ -1548,13 +1548,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-removeDuplicates"></a>
-### Remove duplicate rows · 删除重复行
+### Remove duplicate rows
 
 **Purpose** Keep the first row of each duplicate set.
 
@@ -1566,13 +1566,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-fillBlanks"></a>
-### Fill from above · 空白填上一格
+### Fill blanks from above
 
 **Purpose** Fill blank cells from the preceding cell in the same column.
 
@@ -1584,13 +1584,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-fitPicturesToCells"></a>
-### Fit pictures to cells · 图片适应单元格
+### Fit pictures to cells
 
 **Purpose** Resize and centre supported pictures within selected cells.
 
@@ -1602,13 +1602,13 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-autoBorder"></a>
-### Automatic row borders · 输入后自动加边框
+### Borders as you type
 
 **Purpose** Add conditional borders to rows when they contain data.
 
@@ -1620,7 +1620,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
@@ -1646,7 +1646,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-selectionStats"></a>
-### Copy selection statistics · 复制选区合计
+### Copy totals of the selection
 
 **Purpose** Copy selection statistics.
 
@@ -1666,7 +1666,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-filterValues"></a>
-### Multi-keyword filter · 按关键词多选筛选
+### Filter by several values
 
 **Purpose** Multi-keyword filter.
 
@@ -1685,7 +1685,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-unmergeFill"></a>
-### Unmerge and fill · 拆开合并并补齐
+### Unmerge and fill
 
 **Purpose** Unmerge and fill.
 
@@ -1703,7 +1703,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-mergeSame"></a>
-### Merge adjacent equal values · 连续同名合并
+### Merge equal neighbors
 
 **Purpose** Merge adjacent equal values.
 
@@ -1721,7 +1721,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-dropdown"></a>
-### Create dropdown choices · 制作下拉选项
+### Make a drop-down list
 
 **Purpose** Create dropdown choices.
 
@@ -1739,7 +1739,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-preventDuplicates"></a>
-### Prevent duplicate entry · 不许重复录入
+### Prevent duplicates
 
 **Purpose** Prevent duplicate entry.
 
@@ -1757,7 +1757,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-cleanInvisible"></a>
-### Clean invisible characters · 清理看不见的字符
+### Remove invisible characters
 
 **Purpose** Clean invisible characters.
 
@@ -1775,7 +1775,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-groupSummary"></a>
-### Summarize by category · 按分类汇总
+### Subtotals by category
 
 **Purpose** Summarize by category.
 
@@ -1793,7 +1793,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-clearConstants"></a>
-### Clear values but keep formulas · 清空数据，保留公式
+### Clear data, keep formulas
 
 **Purpose** Clear values but keep formulas.
 
@@ -1811,7 +1811,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-uniqueCount"></a>
-### Count unique values · 去重并统计次数
+### Unique values and counts
 
 **Purpose** Count unique values.
 
@@ -1829,7 +1829,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-textIds"></a>
-### Enter long IDs as text · 长编号按文本录入
+### Enter long numbers as text
 
 **Purpose** Enter long IDs as text.
 
@@ -1847,7 +1847,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-readingGuide"></a>
-### Native reading highlight · 阅读时高亮行列
+### Highlight row and column
 
 **Purpose** Native reading highlight.
 
@@ -1865,7 +1865,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-renameGuide"></a>
-### Rename an open file · 文件不用关闭就改名
+### Rename a file without closing it
 
 **Purpose** Rename an open file.
 
@@ -1882,7 +1882,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 
 
 <a id="quick-pivotGuide"></a>
-### Find pivot fields · 快速找到透视表字段
+### Find PivotTable fields fast
 
 **Purpose** Find pivot fields.
 
@@ -1907,7 +1907,7 @@ Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1
 Current-slide formatting and duplication use the active slide. Unifying all fonts, removing animations, and removing notes affect the whole deck: save a copy first. Applying a template does not guarantee every text block will fit. Inspect titles, tables, images, and overflowing text. Image and PDF exports are sharing formats, not editable presentation originals.
 
 <a id="tool-slidesToImages"></a>
-### Export slide images · 每页导出图片 / 长图
+### Export slides as pictures / one long picture
 
 **Purpose** Export visible slides as PNGs and optionally a long image.
 
@@ -1921,13 +1921,13 @@ Current-slide formatting and duplication use the active slide. Unifying all font
 
 **Limits** At most 200 slides; hidden slides are skipped. Images are 1,920 pixels wide with proportional height and contain no editable objects. Long-image stitching needs the local image component.
 
-Hosts: WPS Presentation。
+Hosts: WPS Presentation.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-handoutPdf"></a>
-### Handout PDF · 讲义打印
+### Print handouts
 
 **Purpose** Export several slides per page as a handout PDF where supported.
 
@@ -1941,13 +1941,13 @@ Hosts: WPS Presentation。
 
 **Limits** Some WPS versions only set handout print options and instruct you to use Ctrl+P. The tool does not automatically print.
 
-Hosts: WPS Presentation。
+Hosts: WPS Presentation.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-slimDeck"></a>
-### Remove unused layouts · PPT 瘦身
+### Shrink a presentation
 
 **Purpose** Remove unused layouts and masters without deleting slide content.
 
@@ -1959,13 +1959,13 @@ Hosts: WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-makeSlides"></a>
-### Create slides from an outline · 按大纲制作 PPT
+### Slides from an outline
 
 **Purpose** Insert new slides after the current slide using a text outline.
 
@@ -1977,13 +1977,13 @@ Hosts: WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-formatSlide"></a>
-### Format the current slide · 统一本页字体
+### One font on this slide
 
 **Purpose** Unify body text formatting while preserving title size.
 
@@ -1995,13 +1995,13 @@ Hosts: WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-duplicateSlide"></a>
-### Duplicate the current slide · 复制当前页
+### Duplicate this slide
 
 **Purpose** Create a copy of the current slide.
 
@@ -2013,13 +2013,13 @@ Hosts: WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-unifyDeckFont"></a>
-### Unify presentation fonts · 全部页统一字体
+### One font for all slides
 
 **Purpose** Apply one font to text boxes and tables while preserving font sizes.
 
@@ -2031,13 +2031,13 @@ Hosts: WPS Presentation。
 
 **Options** Font
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-removeAnimations"></a>
-### Remove animations · 删除全部动画
+### Delete all animations
 
 **Purpose** Remove supported animations and slide transitions throughout the deck.
 
@@ -2049,13 +2049,13 @@ Hosts: WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-unifyTitles"></a>
-### Unify slide titles · 统一各页标题
+### Unify slide titles
 
 **Purpose** Match supported title position, size, and colour to the reference title.
 
@@ -2067,13 +2067,13 @@ Hosts: WPS Presentation。
 
 **Options** Title font size
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-slideNumbers"></a>
-### Slide numbers · 加页码
+### Add page numbers
 
 **Purpose** Add slide numbers at the lower right.
 
@@ -2085,13 +2085,13 @@ Hosts: WPS Presentation。
 
 **Options** Skip cover number
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-bodySpacing"></a>
-### Unify body line spacing · 统一正文行距
+### Unify line spacing
 
 **Purpose** Apply one body-text line-spacing multiplier across slides.
 
@@ -2103,13 +2103,13 @@ Hosts: WPS Presentation。
 
 **Options** Line-spacing multiplier
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-arrangeVisuals"></a>
-### Arrange pictures and charts · 图片图表自动排版
+### Arrange pictures and charts
 
 **Purpose** Arrange supported visual objects in a proportional grid.
 
@@ -2123,13 +2123,13 @@ Hosts: WPS Presentation。
 
 Number of columns
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-applyDesign"></a>
-### Apply a presentation template · 套用模板
+### Apply a template
 
 **Purpose** Apply another presentation's supported design, colours, and layouts.
 
@@ -2141,13 +2141,13 @@ Number of columns
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
 
 <a id="tool-removeNotes"></a>
-### Remove speaker notes · 删除全部备注
+### Delete all notes
 
 **Purpose** Clear supported speaker-note text throughout the presentation.
 
@@ -2159,7 +2159,7 @@ Number of columns
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Presentation。
+**Limits** Hosts: WPS Presentation.
 
 **Undo and recovery** Some operations have no undo; recover from the original saved before processing.
 
@@ -2176,7 +2176,7 @@ Number of columns
 3. Optionally add brand colour, a logo, and image-page pictures
 4. Generate preview, inspect every page, then download PPTX or open in WPS
 
-**Options** Optional layout tags follow section titles: [卡片], [数据], [时间线], [引言], [对比], [图表], [图文], [要点]. Lines starting with > become speaker notes. Logo: PNG/JPG up to 2 MB; up to eight image-page pictures; outline up to 20,000 characters. AI outline generation is a separate optional action.
+**Options** Optional layout tags follow section titles: [grid], [stat], [timeline], [quote], [compare], [chart], [image], [bullets]. Lines starting with > become speaker notes. Logo: PNG/JPG up to 2 MB; up to eight image-page pictures; outline up to 20,000 characters. AI outline generation is a separate optional action.
 
 **Limits** Local layout does not expand content or fact-check. Split long text and match image order to image sections. Inspect fonts and slideshow playback after export.
 
@@ -2193,7 +2193,7 @@ File tools read content saved on disk. Save first and provide a full path to an 
 PDF page tools allow up to 50 merge inputs, 200 MB per PDF, 500 MB total, and 2,000 pages. Image-to-PDF accepts up to 200 images at 40 MB each. Rendering PDF pages to images is limited to 100 pages per operation. An authorized person must handle password or editing restrictions in the source application; the toolbox does not bypass protection.
 
 <a id="tool-batchPdf"></a>
-### Batch PDF export · 批量转 PDF
+### Convert many files to PDF
 
 **Purpose** Export several Office files as separate PDFs.
 
@@ -2205,13 +2205,13 @@ PDF page tools allow up to 50 merge inputs, 200 MB per PDF, 500 MB total, and 2,
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-batchReplace"></a>
-### Batch text replacement · 批量替换文字
+### Replace text in many files
 
 **Purpose** Replace text in several documents and save new copies.
 
@@ -2225,13 +2225,13 @@ PDF page tools allow up to 50 merge inputs, 200 MB per PDF, 500 MB total, and 2,
 
 Replacement text (blank deletes)
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-batchWatermark"></a>
-### Batch text watermarks · 批量加水印
+### Watermark many files
 
 **Purpose** Add the same text watermark to document copies.
 
@@ -2243,13 +2243,13 @@ Replacement text (blank deletes)
 
 **Options** Text or numbering pattern
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-splitByHeading"></a>
-### Split by heading · 按标题拆分文档
+### Split document by heading
 
 **Purpose** Create a separate document for each heading section.
 
@@ -2261,13 +2261,13 @@ Replacement text (blank deletes)
 
 **Options** Heading level (1–3)
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-sendToDoc"></a>
-### Send to another document · 发送到另一个文档
+### Send to another document
 
 **Purpose** Copy selected content, including supported formatting, to another open document.
 
@@ -2279,13 +2279,13 @@ Replacement text (blank deletes)
 
 **Options** Destination number
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-batchRename"></a>
-### Batch file renaming · 批量重命名
+### Rename files in bulk
 
 **Purpose** Add prefixes or suffixes, replace filename text, or number files.
 
@@ -2305,13 +2305,13 @@ Start date or number
 
 **Limits** Renaming can break path-based links. Avoid files held open by other programs. In a numbering pattern, # marks the number position.
 
-Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Use the last-rename recovery option and its local record, not document Ctrl+Z. Check the current state first if files have since moved or been renamed.
 
 
 <a id="tool-exportSheets"></a>
-### Export worksheets · 工作表另存为文件
+### Save sheets as files
 
 **Purpose** Save each worksheet as a separate XLSX file.
 
@@ -2323,13 +2323,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-rangeToImage"></a>
-### Export a range as an image · 选区存为图片
+### Save selection as picture
 
 **Purpose** Save a spreadsheet range as a PNG image.
 
@@ -2341,13 +2341,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-backupFile"></a>
-### Back up the current file · 备份当前文件
+### Back up current file
 
 **Purpose** Create a timestamped backup of the saved file.
 
@@ -2359,13 +2359,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-exportPdf"></a>
-### Export PDF · 导出 PDF
+### Export PDF
 
 **Purpose** Export the current supported layout as a new PDF.
 
@@ -2377,13 +2377,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** The original remains; inspect and delete unwanted output files.
 
 
 <a id="tool-insertFiles"></a>
-### Merge Word documents · 合并多个文档
+### Combine documents
 
 **Purpose** Append selected documents in filename order.
 
@@ -2395,7 +2395,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
@@ -2621,7 +2621,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 ## 8 Printing and fax preparation
 
 <a id="tool-printPreflight"></a>
-### Print preflight · 打印前检查
+### Check before printing
 
 **Purpose** Check supported font, table-break, and print-area issues.
 
@@ -2633,13 +2633,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** The check makes no edits; review any subsequent cleanup separately.
 
 
 <a id="tool-printKeepRows"></a>
-### Keep table rows together · 表格不跨页断行
+### Keep table rows on one page
 
 **Purpose** Stop a table row from splitting across pages.
 
@@ -2651,13 +2651,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
 
 <a id="tool-printSheetSetup"></a>
-### Set print area and footer · 自动打印区域与页脚
+### Set print area and footer
 
 **Purpose** Use the used range, one-page width, repeating headers, filename, and date for printing.
 
@@ -2669,13 +2669,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** Print gridlines
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-printTitles"></a>
-### Repeat print headers · 每页打印表头
+### Print header on every page
 
 **Purpose** Repeat the header rows on each printed page.
 
@@ -2687,13 +2687,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-fitOnePageWide"></a>
-### Fit to one page wide · 打印一页宽
+### Print one page wide
 
 **Purpose** Scale printing to one page wide without limiting its height.
 
@@ -2705,13 +2705,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-columnsForPrint"></a>
-### Print a narrow list in columns · 细长表格分栏打印
+### Print a long table in columns
 
 **Purpose** Rearrange a long narrow table into side-by-side groups.
 
@@ -2723,13 +2723,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** Print column groups (2–6)
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-printBigText"></a>
-### Print large characters · 打印超大字
+### Print extra-large text
 
 **Purpose** Create large-character pages for signs and labels.
 
@@ -2741,7 +2741,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer。
+**Limits** Hosts: WPS Writer.
 
 **Undo and recovery** Try Ctrl+Z and verify; otherwise restore a backup.
 
@@ -2894,7 +2894,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 ## 9 Dates and business documents
 
 <a id="tool-approvalBox"></a>
-### Approval boxes · 插入审批盖章栏
+### Insert approval boxes
 
 **Purpose** Insert labelled approval or seal boxes.
 
@@ -2906,13 +2906,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** Role labels, separated by commas
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Writer / WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. 
 
 
 <a id="tool-insertToday"></a>
-### Insert today's date · 插入今天日期
+### Insert today's date
 
 **Purpose** Insert today's date in the selected format.
 
@@ -2926,13 +2926,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Limits** Spreadsheets write only the first selected cell and ask before replacing existing content.
 
-Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-unifyDates"></a>
-### Normalize dates · 统一日期格式
+### Unify date formats
 
 **Purpose** Convert recognized date expressions to one display format.
 
@@ -2946,13 +2946,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。 Spreadsheet range: co
 
 **Limits** Writer accepts supported separated dates, Chinese dates and era dates. Eight-digit dates without separators are supported only in spreadsheets. Review ambiguous dates.
 
-Hosts: WPS Spreadsheets / WPS Writer。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. The shared text-selection limit is 50,000 characters.
+Hosts: WPS Spreadsheets / WPS Writer. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits. The shared text-selection limit is 50,000 characters.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. 
 
 
 <a id="tool-workdayCalc"></a>
-### Workday calculator · 算工作日
+### Count workdays
 
 **Purpose** Count workdays between dates or calculate a date after a workday offset.
 
@@ -2970,13 +2970,13 @@ Workday offset
 
 Holiday region：China / Japan / Japan plus 29 December–3 January; default China
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-dateSummary"></a>
-### Summarize by period · 按年 / 季度 / 月汇总
+### Total by year / quarter / month
 
 **Purpose** Sum a date-and-amount range by month, quarter, or year in a new sheet.
 
@@ -2988,13 +2988,13 @@ Holiday region：China / Japan / Japan plus 29 December–3 January; default Chi
 
 **Options** Period：month / quarter / year; default month
 
-**Limits** Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+**Limits** Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-insertPhrase"></a>
-### Insert a phrase · 常用语一键插入
+### Insert a phrase
 
 **Purpose** Insert a built-in phrase or a saved custom phrase.
 
@@ -3004,21 +3004,19 @@ Holiday region：China / Japan / Japan plus 29 December–3 January; default Chi
 2. Open this tool from the ribbon or navigator, review its options, and confirm.
 3. Inspect the result and its location before saving.
 
-**Options** Phrase：此致
-敬礼！ / 特此通知。 / 特此证明。 / 以上报告，请审阅。 / 如有疑问，请随时与我联系。 / 感谢您的支持与配合！ / 请于    年  月  日前回复。 / 附件： / （此页无正文） / （以下无正文）; default 此致
-敬礼！
+**Options** Phrase: Best regards, / Thank you for your support. / Please review and let me know your comments. / If you have any questions, please contact me. / Attachment: ; default “Best regards,”
 
 Custom phrase
 
 **Limits** Custom phrases are limited to 500 characters and saved locally. Undoing insertion does not remove saved phrases. Spreadsheets write only the first cell and confirm replacement.
 
-Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-rmbUpper"></a>
-### Uppercase RMB amount · 金额转人民币大写
+### Amount in Chinese capitals
 
 **Purpose** Convert an amount to Chinese uppercase RMB wording.
 
@@ -3032,13 +3030,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。 Spreadsheet range: co
 
 **Limits** Writer accepts at most two decimal places. It fills a following uppercase-amount blank when present, otherwise appends parentheses. Selecting a paragraph mark places output in the next paragraph. Existing uppercase text in parentheses is not overwritten.
 
-Hosts: WPS Spreadsheets / WPS Writer。
+Hosts: WPS Spreadsheets / WPS Writer.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. 
 
 
 <a id="tool-zenHan"></a>
-### Normalize character width · 全角半角统一
+### Unify full / half width
 
 **Purpose** Use half-width letters and digits and full-width Katakana.
 
@@ -3050,13 +3048,13 @@ Hosts: WPS Spreadsheets / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-toWareki"></a>
-### Convert to Japanese era dates · 西历转和历
+### Western to Japanese year
 
 **Purpose** Convert recognized Gregorian dates to Japanese era notation.
 
@@ -3068,13 +3066,13 @@ Hosts: WPS Spreadsheets / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-toSeireki"></a>
-### Convert to Gregorian dates · 和历转西历
+### Japanese to Western year
 
 **Purpose** Convert recognized Japanese era dates to Gregorian notation.
 
@@ -3086,7 +3084,7 @@ Hosts: WPS Spreadsheets / WPS Writer。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
@@ -3120,7 +3118,7 @@ The paste bar collects temporary pieces; named cards support repeated reuse. Bot
 Only linked modules record source and destination positions. Open sources and review versions and destination snapshots before updating. Blocking an overwrite after manual or structural changes protects your work. Retain manual changes before reinserting. Deleting a card or paste-bar record does not remove content already inserted into a document.
 
 <a id="tool-saveLinkedModule"></a>
-### Save a linked module · 设为联动模块
+### Save as linked module
 
 **Purpose** Save content with a reference to its source.
 
@@ -3132,13 +3130,13 @@ Only linked modules record source and destination positions. Open sources and re
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-insertLinkedModule"></a>
-### Insert a linked module · 联动插入
+### Insert linked
 
 **Purpose** Insert a saved module and record the destination for later updates.
 
@@ -3150,13 +3148,13 @@ Only linked modules record source and destination positions. Open sources and re
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-updateLinkedModules"></a>
-### Update linked content · 更新联动内容
+### Update linked content
 
 **Purpose** Refresh linked content after checking its source version.
 
@@ -3170,13 +3168,13 @@ Only linked modules record source and destination positions. Open sources and re
 
 **Limits** Sources must be readable. Changed destination snapshots, missing markers, or structural changes block overwrites and may require reinsertion. Updates are not silently applied in the background.
 
-Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-matchFormat"></a>
-### Match nearby formatting · 匹配周围格式
+### Match surrounding format
 
 **Purpose** Adapt supported inserted content to nearby text or slide formatting.
 
@@ -3188,13 +3186,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets / WPS Presentation / WPS Writer。
+**Limits** Hosts: WPS Spreadsheets / WPS Presentation / WPS Writer.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-saveCard"></a>
-### Save a content card · 设为内容模块
+### Set as content module
 
 **Purpose** Save selected text or a table for later reuse.
 
@@ -3206,13 +3204,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-insertCard"></a>
-### Insert a content card · 插入内容卡片
+### Insert content card
 
 **Purpose** Insert a saved card into the current document.
 
@@ -3224,13 +3222,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-capture"></a>
-### Capture selected content · 放入中转区
+### Put in relay
 
 **Purpose** Save selected content in the local transfer area.
 
@@ -3242,13 +3240,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-insertTransfer"></a>
-### Insert transferred content · 插入中转内容
+### Insert relayed content
 
 **Purpose** Insert content from the local transfer area.
 
@@ -3260,13 +3258,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-insertLatest"></a>
-### Insert the latest card · 插入最新卡片
+### Insert newest card
 
 **Purpose** Insert the most recently saved content card.
 
@@ -3278,13 +3276,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-pasteBarCollect"></a>
-### Collect in paste bar · 放进粘贴栏
+### Add to clipboard shelf
 
 **Purpose** Collect selected text or table content in the local paste bar.
 
@@ -3296,13 +3294,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
 
 <a id="tool-pasteBarInsert"></a>
-### Insert from paste bar · 从粘贴栏插入
+### Insert from clipboard shelf
 
 **Purpose** Insert a selected paste-bar item into the destination.
 
@@ -3314,7 +3312,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
+**Limits** Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation.
 
 **Undo and recovery** Writer: try Ctrl+Z and verify. Spreadsheets: no Ctrl+Z; restore a backup. Slides: some operations have no undo; retain the original.
 
@@ -3444,7 +3442,7 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 ## 13 Japanese postal codes and addresses
 
 <a id="tool-postalFormat"></a>
-### Format postal codes · 邮编格式统一
+### Unify postal codes
 
 **Purpose** Format Japanese seven-digit postal codes as 123-4567.
 
@@ -3456,13 +3454,13 @@ Hosts: WPS Writer / WPS Spreadsheets / WPS Presentation。
 
 **Options** No extra parameters.
 
-**Limits** Hosts: WPS Spreadsheets。
+**Limits** Hosts: WPS Spreadsheets.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
 
 <a id="tool-postalFill"></a>
-### Postal code and address lookup · 日本邮编 ↔ 地址
+### Japanese postal codes ↔ addresses
 
 **Purpose** Fill addresses from postal codes or postal codes from Japanese addresses.
 
@@ -3478,7 +3476,7 @@ Address detail：prefecture + municipality + town / town only; default prefectur
 
 **Limits** Uses the local Japan Post dataset. It cannot supply room numbers or validate recipients. Unmatched rows remain blank and are marked. Preserve leading zeros; chome ranges follow the dataset.
 
-Hosts: WPS Spreadsheets。 Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
+Hosts: WPS Spreadsheets. Spreadsheet range: continuous and editable; at most 1,000 rows and 50 columns, subject to smaller tool limits.
 
 **Undo and recovery** No Ctrl+Z recovery; restore a backup or remove a newly created result sheet.
 
@@ -3788,71 +3786,71 @@ Purpose: find instructions for host-native operations. Steps: 1. Search for a ca
 
 | Guide card | Related tool or scope |
 |---|---|
-| Fit long text · 文字太长，不改列宽也能显示 | [Detailed equivalent tool](#tool-shrinkToFit) |
-| Fill blank cells · 批量填充空白单元格 | [Detailed equivalent tool](#tool-fillBlanks) |
-| Remove bracket notes · 去掉括号里的备注 | [Detailed equivalent tool](#tool-removeBrackets) |
-| Number merged cells · 合并单元格大小不一也能编号 | [Detailed equivalent tool](#tool-mergedNumbering) |
-| Flash Fill examples · 智能填充：加后缀、提取文字 | Native instructions in this card |
-| Split a list with TEXTSPLIT · 一格里的名单拆成一列 | Native instructions in this card |
-| Return all FILTER matches · 按工号查出全部匹配记录 | Native instructions in this card |
-| Rank without sorting · 成绩排名，不打乱原表顺序 | [Detailed equivalent tool](#tool-rankKeepOrder) |
-| Extract amounts carefully · 从描述文字里提金额再求和 | Native instructions in this card |
-| Print one page wide · 超宽表格打印在一页宽 | [Detailed equivalent tool](#tool-fitOnePageWide) |
-| Repeat print headers · 每页都打印表头 | [Detailed equivalent tool](#tool-printTitles) |
-| Join text with line breaks · 几列内容合成一格并换行 | [Detailed equivalent tool](#tool-joinColumns) |
-| Transpose a copy · 横表竖表互换 | [Detailed equivalent tool](#tool-transposeRange) |
-| Lock formula references · 复制公式时固定范围 | Native instructions in this card |
-| Consolidate by labels · 多块数据按标签合并计算 | Native instructions in this card |
-| Centre without merging · 标题居中但不合并单元格 | [Detailed equivalent tool](#tool-centerAcross) |
-| Copy a range as a picture · 表格区域变成一张图片 | [Detailed equivalent tool](#tool-rangeToImage) |
-| Fit multiple pictures into cells · 批量插入图片并放进单元格 | [Detailed equivalent tool](#tool-fitPicturesToCells) |
-| Compare two data lists · 快速核对两个表格的数据 | [Detailed equivalent tool](#tool-compareRanges) |
-| Due-date conditional formatting · 合同到期自动提醒 | [Detailed equivalent tool](#tool-dueReminder) |
-| Make payslips · 批量制作工资条 | [Detailed equivalent tool](#tool-payrollSlips) |
-| Percentage data bars · 百分比进度条 | [Detailed equivalent tool](#tool-progressBar) |
-| Borders for populated rows · 输入内容后自动加边框 | [Detailed equivalent tool](#tool-autoBorder) |
-| Align names · 两字和三字姓名对齐 | [Detailed equivalent tool](#tool-alignNames) |
-| Move columns · 快速互换两列位置 | [Detailed equivalent tool](#tool-swapColumns) |
-| Stack columns with TOCOL · 多列姓名整理成一列 | [Detailed equivalent tool](#tool-stackColumns) |
-| Change photo background · 证件照换底色 | Native instructions in this card |
-| Create a QR code · 制作二维码 | [Detailed equivalent tool](#tool-codesBatch) |
-| Heading-based contents · 用标题自动生成目录 | [Detailed equivalent tool](#tool-toc) |
-| Unexpected page breaks · 表格或段落突然跳到下一页 | [Detailed equivalent tool](#tool-fixPageJump) |
-| Move table rows · 表格整行上下移动 | Native instructions in this card |
-| Landscape middle section · 只把中间一页改成横向 | [Detailed equivalent tool](#tool-landscapePages) |
-| Keep picture tables narrow · 表格里插图不把列撑宽 | [Detailed equivalent tool](#tool-tablePictureFit) |
-| Text to table · 文字按分隔符转成表格 | [Detailed equivalent tool](#tool-textTable) |
-| Distribute rows and columns · 杂乱表格统一行高列宽 | Native instructions in this card |
-| Line and character spacing · 调整行距和字间距 | Native instructions in this card |
-| Superscript and subscript · 输入上标、下标 | [Detailed equivalent tool](#tool-superSubscript) |
-| Picture positioning · 图片不乱跑 | [Detailed equivalent tool](#tool-pictureFix) |
-| Bold inline headings · 批量加粗“1、标题：”这类行内标题 | [Detailed equivalent tool](#tool-boldInlineHeads) |
-| Remove a watermark · 去掉文档水印 | [Detailed equivalent tool](#tool-removeWatermark) |
-| Vertical text labels · 竖排标签文字 | Native instructions in this card |
-| Fix a clipped picture · 插入图片只显示一条 | [Detailed equivalent tool](#tool-pictureFix) |
-| Print card fronts and backs · 打印身份证正反面 | [Detailed equivalent tool](#tool-idCardSize) |
-| Background images · 添加背景图片 | Native instructions in this card |
-| Prepare document photos · 拍照的文件不要直接打印 | [Detailed equivalent tool](#tool-photoToPrint) |
-| Remove blank pages · 删除空白页 | [Detailed equivalent tool](#tool-deleteBlankPages) |
-| Align signature blocks · 落款、乙方信息靠右对齐 | [Detailed equivalent tool](#tool-alignSignature) |
-| Align answer choices · 批量对齐 ABCD 选项 | [Detailed equivalent tool](#tool-alignOptions) |
-| Aligned underlined blanks · 文字和下划线对齐（填空线） | Native instructions in this card |
-| Diagonal header · 表格斜线表头 | [Detailed equivalent tool](#tool-diagonalHeader) |
-| Merge documents · 把多个文档合成一个 | [Detailed equivalent tool](#tool-insertFiles) |
-| Compare versions · 比对两份文件哪里不同 | [Detailed equivalent tool](#tool-compareDocs) |
-| Transparent signature image · 手写签名转电子签名 | [Detailed equivalent tool](#tool-signatureClean) |
-| Latin word wrapping · 数字、英文不自动换行 | [Detailed equivalent tool](#tool-noBreakLatin) |
-| Official document layout · 公文排版标准格式 | [Detailed equivalent tool](#tool-officialFormatCn) |
-| OCR and edit image text · 修改图片里的文字 | Native instructions in this card |
-| Arrange a seam stamp · 用单位的电子章排骑缝章 | Native instructions in this card |
-| Copy paste undo save · 复制粘贴撤销保存 | Native instructions in this card |
-| Host-specific shortcuts · 同一快捷键在不同软件意思不同 | Native instructions in this card |
-| Switch and cancel · 切换窗口、退出当前操作 | Native instructions in this card |
-| Recover from backups · 找回没保存的文件 | [Detailed equivalent tool](#docHistory) |
-| Explain one technique · 把一个技巧做成教程 | Native instructions in this card |
-| Pre-delivery checks · 交付前的检查清单 | Native instructions in this card |
-| Print labels at actual size · 按实物尺寸做文件夹侧标签 | Native instructions in this card |
-| Move the backup location · 把 WPS 备份位置改到其他盘 | Native instructions in this card |
+| Show long text without widening the column | [Detailed equivalent tool](#tool-shrinkToFit) |
+| Fill blank cells in bulk | [Detailed equivalent tool](#tool-fillBlanks) |
+| Remove notes in brackets | [Detailed equivalent tool](#tool-removeBrackets) |
+| Number merged cells of different sizes | [Detailed equivalent tool](#tool-mergedNumbering) |
+| Flash Fill: add suffixes, extract text | Native instructions in this card |
+| Split a list in one cell into a column | Native instructions in this card |
+| Find all matching records by employee number | Native instructions in this card |
+| Rank scores without changing the order | [Detailed equivalent tool](#tool-rankKeepOrder) |
+| Pull amounts out of descriptions, then add them up | Native instructions in this card |
+| Print a very wide sheet on one page width | [Detailed equivalent tool](#tool-fitOnePageWide) |
+| Print the header row on every page | [Detailed equivalent tool](#tool-printTitles) |
+| Join several columns in one cell with line breaks | [Detailed equivalent tool](#tool-joinColumns) |
+| Swap rows and columns | [Detailed equivalent tool](#tool-transposeRange) |
+| Lock ranges when copying formulas | Native instructions in this card |
+| Consolidate several blocks by label | Native instructions in this card |
+| Center a title without merging cells | [Detailed equivalent tool](#tool-centerAcross) |
+| Turn a range into a picture | [Detailed equivalent tool](#tool-rangeToImage) |
+| Insert many pictures into cells | [Detailed equivalent tool](#tool-fitPicturesToCells) |
+| Compare two tables quickly | [Detailed equivalent tool](#tool-compareRanges) |
+| Contract expiry reminder | [Detailed equivalent tool](#tool-dueReminder) |
+| Make payslips in bulk | [Detailed equivalent tool](#tool-payrollSlips) |
+| Percentage progress bars | [Detailed equivalent tool](#tool-progressBar) |
+| Add borders as you type | [Detailed equivalent tool](#tool-autoBorder) |
+| Align names of different lengths | [Detailed equivalent tool](#tool-alignNames) |
+| Swap two columns quickly | [Detailed equivalent tool](#tool-swapColumns) |
+| Put names from several columns into one | [Detailed equivalent tool](#tool-stackColumns) |
+| Change the background color of an ID photo | Native instructions in this card |
+| Make a QR code | [Detailed equivalent tool](#tool-codesBatch) |
+| Create a table of contents from headings | [Detailed equivalent tool](#tool-toc) |
+| A table or paragraph jumps to the next page | [Detailed equivalent tool](#tool-fixPageJump) |
+| Move a table row up or down | Native instructions in this card |
+| Make only one page landscape | [Detailed equivalent tool](#tool-landscapePages) |
+| Insert pictures in a table without widening columns | [Detailed equivalent tool](#tool-tablePictureFit) |
+| Turn separated text into a table | [Detailed equivalent tool](#tool-textTable) |
+| Even out rows and columns | Native instructions in this card |
+| Adjust line and character spacing | Native instructions in this card |
+| Type superscript and subscript | [Detailed equivalent tool](#tool-superSubscript) |
+| Keep pictures in place | [Detailed equivalent tool](#tool-pictureFix) |
+| Make inline titles such as “1. Title:” bold in bulk | [Detailed equivalent tool](#tool-boldInlineHeads) |
+| Remove a watermark | [Detailed equivalent tool](#tool-removeWatermark) |
+| Vertical label text | Native instructions in this card |
+| A picture shows only as a thin strip | [Detailed equivalent tool](#tool-pictureFix) |
+| Print both sides of an ID card | [Detailed equivalent tool](#tool-idCardSize) |
+| Add a background picture | Native instructions in this card |
+| Do not print photographed documents as they are | [Detailed equivalent tool](#tool-photoToPrint) |
+| Delete blank pages | [Detailed equivalent tool](#tool-deleteBlankPages) |
+| Right-align signature blocks | [Detailed equivalent tool](#tool-alignSignature) |
+| Align A/B/C/D answer options | [Detailed equivalent tool](#tool-alignOptions) |
+| Align text with underlines (fill-in lines) | Native instructions in this card |
+| Diagonal header cell | [Detailed equivalent tool](#tool-diagonalHeader) |
+| Combine several documents | [Detailed equivalent tool](#tool-insertFiles) |
+| See what differs between two files | [Detailed equivalent tool](#tool-compareDocs) |
+| Turn a handwritten signature into a picture signature | [Detailed equivalent tool](#tool-signatureClean) |
+| Long numbers or English words do not wrap | [Detailed equivalent tool](#tool-noBreakLatin) |
+| Standard layout for Chinese official documents | [Detailed equivalent tool](#tool-officialFormatCn) |
+| Edit text in a picture | Native instructions in this card |
+| Edge stamps with your organization's electronic seal | Native instructions in this card |
+| Copy, paste, undo, save | Native instructions in this card |
+| The same shortcut differs between programs | Native instructions in this card |
+| Switch windows and leave the current action | Native instructions in this card |
+| Recover an unsaved file | [Detailed equivalent tool](#docHistory) |
+| Turn a tip into a tutorial | Native instructions in this card |
+| Checklist before handing over | Native instructions in this card |
+| Make folder spine labels at real size | Native instructions in this card |
+| Move WPS backups to another drive | Native instructions in this card |
 
 
 ## 0.17.0 PDF workbench
@@ -3939,7 +3937,7 @@ Every PDF operation creates new output in the configured output folder; duplicat
 
 **Steps** PDF → Header/footer → text → Start
 
-**Options** Position, size, page range; {文件名} and {日期} tokens
+**Options** Position, size, page range; {file} and {date} tokens
 
 **Limits** Up to 500 characters; existing headers remain.
 

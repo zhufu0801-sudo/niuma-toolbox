@@ -62,10 +62,10 @@
   var LCID={1041:'ja',2052:'zh',1028:'zh',3076:'zh',4100:'zh'};
   function environment(){var a=app(),h=host(),info={host:h,version:'',build:'',name:'',language:'',caps:{}};if(!a)return info;
     try{info.version=String(a.Version||'');}catch(ignore){}try{info.build=String(a.Build||'');}catch(ignore){}try{info.name=String(a.Name||'');}catch(ignore){}
-    try{var id=a.LanguageSettings&&a.LanguageSettings.LanguageID(2);info.language=LCID[id]||(id?String(id):'');}catch(ignore){}
+    try{var id=a.LanguageSettings&&a.LanguageSettings.LanguageID(2);info.language=LCID[id]||((Number(id)&1023)===9?'en':id?String(id):'');}catch(ignore){}
     info.caps={taskPane:probe(a,'CreateTaskPane'),dialog:probe(a,'ShowDialog'),storage:!!store(),fileDialog:probe(a,'FileDialog'),undo:h==='wps'?probe(a,'UndoRecord'):null};
-    // 日文版 WPS 且语言设为“跟随系统”时，界面直接用日文。
-    var t=i18n();if(t&&t.hint&&(info.language==='ja'||info.language==='zh'))t.hint(info.language);
+    // 语言设为“跟随系统”时，界面跟着 WPS 自己的语言走：日文版用日文，英文版用英文，认不出的用中文。
+    var t=i18n();if(t&&t.hint)t.hint(info.language==='ja'||info.language==='en'?info.language:'zh');
     return info;}
   
   function reportHost(){if(typeof fetch!=='function')return Promise.resolve(false);var info=environment(),i=root.OfficeI18n;info.page=pageKind();info.ui=i?{lang:i.lang(),pref:i.preference(),probe:(i.debug?i.debug()+'|':'')+diag()}:null;info.errors=errors.slice();return localFetch('/api/session',{}).then(function(r){return r.json();}).then(function(s){return localFetch('/api/host-info',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(info)});}).then(function(r){return !!(r&&r.ok);},function(){return false;});}

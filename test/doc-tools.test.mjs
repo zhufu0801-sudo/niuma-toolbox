@@ -7,6 +7,8 @@ import JSZip from 'jszip';
 import PDFDocument from 'pdfkit';
 import {createDocTools,tidyOcr,imageType} from '../lib/doc-tools.mjs';
 import {findCjkFont} from '../lib/fonts.mjs';
+// 测试机的系统语言多半是英文；这里测的是中文界面的名字。
+process.env.OFFICE_TOOLBOX_LOCALE='zh-CN';
 const tmp=async t=>{const d=await fs.mkdtemp(path.join(os.tmpdir(),'doctools-'));t.after(()=>fs.rm(d,{recursive:true,force:true}));return d;};
 const PNG=Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4500000000049454e44ae426082','hex');
 const JPG=Buffer.concat([Buffer.from([0xff,0xd8,0xff,0xe0]),Buffer.alloc(4000,7)]);

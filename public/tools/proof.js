@@ -1,13 +1,15 @@
 // 检查与校对（2026-11-24，第二批新功能）：发送前检查、错别字与标点检查、比较两个文档、批注修订汇总导出、图表自动编号、修复多级编号。
 // 只在 WPS 文字里使用。会改文档的都先确认，并合成一步撤销。
 (function(root){'use strict';
+// 英文界面：代码里的中文在写进文档之前换成英文。
+function Z(v){var t=(typeof window!=='undefined'?window:globalThis).OfficeI18n;if(!t||!t.zh||t.lang()!=='en')return v;if(typeof v==='string')return t.zh(v);if(Array.isArray(v))return v.map(Z);var o={};Object.keys(v).forEach(function(k){o[k]=Z(v[k]);});return o;}
 var T=root.OfficeTools,L=T.lib,P=root.OfficeProof;
 function n(v){return Number(v)||0;}
 function text(v){return String(v==null?'':v);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
 // 结果提示直接按界面语言写（数字、文件名夹在中间，整句翻译比逐词翻译通顺）。
-function M(zh,jp){return ja()?jp:zh;}
-var MARKS=['【办公工具箱】','【オフィスツールボックス】'];function mark(){return MARKS[ja()?1:0];}// 工具加的批注都以这个开头，清除时只删这些
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
+var MARKS=['【办公工具箱】','【オフィスツールボックス】','[Office Toolbox] '];function mark(){return MARKS[ja()?1:root.OfficeI18n&&root.OfficeI18n.lang()==='en'?2:0];}// 工具加的批注都以这个开头，清除时只删这些
 function undoable(a,name,fn){var record;try{try{record=a.UndoRecord;record.StartCustomRecord(name);}catch(ignore){record=null;}return fn();}finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}}
 // 在正文里按格式查找全部匹配（隐藏文字、高亮等），返回 [起点, 终点]。
 function findAll(d,setup,max){var hits=[],r=d.Content,f=r.Find,last=-1;f.ClearFormatting();setup(f);f.Text='';try{f.Replacement.ClearFormatting();f.Replacement.Text='';}catch(ignore){}f.Forward=true;f.Wrap=0;f.Format=true;f.MatchWildcards=false;
@@ -22,7 +24,7 @@ function sendCheck(c){var a=c.a,d=c.d,lines=[],comments=0,revs=0,tracking=false,
   var old=showHidden(d,true);try{hidden=findAll(d,function(f){f.Font.Hidden=true;},200);}catch(ignore){}finally{if(old!==null)showHidden(d,old);}
   try{marks=findAll(d,function(f){f.Highlight=true;},200);}catch(ignore){}
   ['Author','Last Author','Manager','Company'].forEach(function(k){var v=prop(d,k);if(v)people.push({k:k,v:v});});
-  var NAMES=ja()?{'Author':'作成者','Last Author':'最終更新者','Manager':'管理者','Company':'会社名'}:{'Author':'作者','Last Author':'最后修改人','Manager':'经理','Company':'单位'};
+  var NAMES=ja()?{'Author':'作成者','Last Author':'最終更新者','Manager':'管理者','Company':'会社名'}:Z({'Author':'作者','Last Author':'最后修改人','Manager':'经理','Company':'单位'});
   if(comments)lines.push(M('批注 '+comments+' 条','コメント '+comments+' 件'));if(revs)lines.push(M('没有接受的修订 '+revs+' 处','未承諾の変更履歴 '+revs+' 件'));if(tracking)lines.push(M('“修订”模式还开着（对方打开会看到修改痕迹）','「変更履歴の記録」がオンのままです（相手に変更の跡が見えます）'));
   if(hidden.length)lines.push(M('隐藏文字 '+hidden.length+' 处（屏幕上看不见，但对方能显示出来）','隠し文字 '+hidden.length+' か所（画面には見えませんが、相手は表示できます）'));if(marks.length)lines.push(M('高亮标记 '+marks.length+' 处','蛍光ペン '+marks.length+' か所'));
   if(people.length)lines.push(M('文件属性里有：','ファイルのプロパティ：')+people.map(function(p){return NAMES[p.k]+M('“'+p.v+'”','「'+p.v+'」');}).join('、'));
@@ -48,9 +50,9 @@ function proofCheck(c){var a=c.a,d=c.d,mode=['comment','fix','clear'].indexOf(te
   if(mode==='clear'){var gone=0;undoable(a,'清除检查批注',function(){for(var i=n(d.Comments.Count);i>=1;i--){var cm=d.Comments.Item(i);var ct=text(cm.Range.Text);if(MARKS.some(function(m){return ct.indexOf(m)===0;})){try{cm.Delete();gone++;}catch(ignore){}}}});return gone?M('已删除工具加的 '+gone+' 条检查批注，你自己的批注没有动。','ツールが付けたチェック用コメント '+gone+' 件を削除しました。ご自分のコメントはそのままです。'):M('没有找到工具加的检查批注。','ツールが付けたチェック用コメントはありません。');}
   var sc=scopeOf(a,d);if(sc.all&&!L.ask(M('没有选中文字，将检查整篇文档。是否继续？','文字が選択されていないので、文書全体をチェックします。続行しますか？')))return M('已取消。','キャンセルしました。');
   var paras=sc.r.Paragraphs,count=n(paras.Count);if(count>20000)throw Error(M('文档太长（超过 2 万段），请选中一部分再检查。','文書が長すぎます（2 万段落超）。一部を選択してからチェックしてください。'));
-  var issues=[];for(var i=1;i<=count;i++){var p=paras.Item(i),r=p.Range,t=text(r.Text),start=n(r.Start);if(!t.replace(/[\r\u0007\s]/g,''))continue;P.check(t.replace(/[\r\u0007]+$/,''),{lang:ja()?'ja':'zh'}).forEach(function(x){x.start+=start;x.end+=start;x.para=i;issues.push(x);});}
+  var issues=[];for(var i=1;i<=count;i++){var p=paras.Item(i),r=p.Range,t=text(r.Text),start=n(r.Start);if(!t.replace(/[\r\u0007\s]/g,''))continue;P.check(t.replace(/[\r\u0007]+$/,''),{lang:root.OfficeI18n?root.OfficeI18n.lang():'zh'}).forEach(function(x){x.start+=start;x.end+=start;x.para=i;issues.push(x);});}
   if(!issues.length)return M('检查了 '+count+' 段，没有发现常见错别字和标点问题。（只按规则检查常见错误，不能代替人工校对。）',count+' 段落をチェックし、よくある誤字や句読点の問題は見つかりませんでした。（ルールに基づく簡易チェックです。人の校正の代わりにはなりません。）');
-  var MAX=300,fixed=0,noted=0,SUM=P.summary(issues,ja()?'ja':'zh'),MK=mark(),list=issues.slice().sort(function(x,y){return y.start-x.start;});
+  var MAX=300,fixed=0,noted=0,SUM=P.summary(issues,root.OfficeI18n?root.OfficeI18n.lang():'zh'),MK=mark(),list=issues.slice().sort(function(x,y){return y.start-x.start;});
   if(mode==='fix'&&!L.ask(M('发现 '+issues.length+' 处可能的问题（'+SUM+'）。\n能确定改法的直接改掉，其余的加批注。可以用 WPS 撤销恢复。是否继续？','問題の可能性がある箇所が '+issues.length+' 件あります（'+SUM+'）。\n直し方が決まっているものは直接修正し、残りにはコメントを付けます。WPS の「元に戻す」で戻せます。続行しますか？')))return M('已取消。','キャンセルしました。');
   undoable(a,mode==='fix'?'改正错别字和标点':'检查错别字和标点',function(){list.forEach(function(x){var r=d.Range(x.start,x.end);if(mode==='fix'&&x.fix!=null){try{r.Text=x.fix;fixed++;}catch(ignore){}return;}if(noted>=MAX)return;try{d.Comments.Add(r,MK+x.msg);noted++;}catch(ignore){}});});
   var more=issues.length-fixed-noted>0&&noted>=MAX;
@@ -99,28 +101,29 @@ function page(r){try{return n(r.Information(3))||'';}catch(e){return '';}}
 function clip(s,k){s=text(s).replace(/[\r\u0007]+/g,' ').replace(/\s+/g,' ').trim();return s.length>k?s.slice(0,k)+'…':s;}
 var REV={1:'插入',2:'删除',3:'属性',4:'段落编号',5:'域显示',6:'对照',7:'冲突',8:'样式',9:'替换',10:'段落格式',11:'表格属性',12:'节属性',13:'样式定义',14:'移出',15:'移入',16:'单元格插入',17:'单元格删除',18:'单元格合并',19:'单元格拆分'};
 function exportComments(c){var a=c.a,d=c.d,J=ja(),rows=[],k=0,nc=0,nr=0;
-  for(var i=1;i<=n(d.Comments.Count)&&rows.length<1000;i++){var cm=d.Comments.Item(i),scope=null;try{scope=cm.Scope;}catch(ignore){}rows.push([String(++k),J?'コメント':'批注',String(scope?page(scope):''),text(cm.Author),when(cm.Date),clip(scope&&scope.Text,80),clip(cm.Range.Text,300)]);nc++;}
+  for(var i=1;i<=n(d.Comments.Count)&&rows.length<1000;i++){var cm=d.Comments.Item(i),scope=null;try{scope=cm.Scope;}catch(ignore){}rows.push([String(++k),J?'コメント':Z('批注'),String(scope?page(scope):''),text(cm.Author),when(cm.Date),clip(scope&&scope.Text,80),clip(cm.Range.Text,300)]);nc++;}
   var rv=0;try{rv=n(d.Revisions.Count);}catch(ignore){}
-  for(var j=1;j<=rv&&rows.length<1000;j++){var r=d.Revisions.Item(j),type=n(r.Type);rows.push([String(++k),(J?{1:'挿入',2:'削除'}[type]:REV[type])||(J?'書式':'格式'),String(page(r.Range)),text(r.Author),when(r.Date),'',clip(r.Range.Text,300)]);nr++;}
+  for(var j=1;j<=rv&&rows.length<1000;j++){var r=d.Revisions.Item(j),type=n(r.Type);rows.push([String(++k),(J?{1:'挿入',2:'削除'}[type]:REV[type])||(J?'書式':Z('格式')),String(page(r.Range)),text(r.Author),when(r.Date),'',clip(r.Range.Text,300)]);nr++;}
   if(!rows.length)return M('这份文档里没有批注，也没有修订。','この文書にはコメントも変更履歴もありません。');
-  var nd=a.Documents.Add(),name=text(d.Name),title=(J?'コメント・変更履歴一覧：':'批注和修订汇总：')+name;
-  nd.Content.Text=title+'\r'+(J?'作成：':'导出时间：')+when(new Date())+(J?'　コメント '+nc+' 件、変更 '+nr+' 件':'　批注 '+nc+' 条、修订 '+nr+' 处')+'\r';
+  var nd=a.Documents.Add(),name=text(d.Name),title=(J?'コメント・変更履歴一覧：':Z('批注和修订汇总：'))+name;
+  nd.Content.Text=title+'\r'+(J?'作成：':Z('导出时间：'))+when(new Date())+(J?'　コメント '+nc+' 件、変更 '+nr+' 件':'　批注 '+nc+' 条、修订 '+nr+' 处')+'\r';
   try{var hp=nd.Paragraphs.Item(1).Range;hp.Font.Size=14;hp.Font.Bold=true;}catch(ignore){}
-  var at=nd.Content;at.Collapse(0);var head=J?['No.','種類','ページ','作成者','日時','対象の文章','内容']:['序号','类型','页码','作者','时间','原文','批注 / 修改内容'];
+  var at=nd.Content;at.Collapse(0);var head=J?['No.','種類','ページ','作成者','日時','対象の文章','内容']:Z(['序号','类型','页码','作者','时间','原文','批注 / 修改内容']);
   var t=L.addWordTable(nd,at,[head].concat(rows));try{t.Rows.Item(1).Range.Font.Bold=true;t.Rows.Item(1).HeadingFormat=-1;t.AutoFitBehavior(2);}catch(ignore){}
   return M('已在新文档里列出 '+nc+' 条批注、'+nr+' 处修订（共 '+rows.length+' 行）。'+(rows.length>=1000?'最多列 1000 行。':'')+'原文档没有改动；新文档需要的话请保存。','新しい文書にコメント '+nc+' 件、変更履歴 '+nr+' 件（計 '+rows.length+' 行）を一覧にしました。'+(rows.length>=1000?'一覧は最大 1000 行です。':'')+'元の文書は変更していません。必要なら新しい文書を保存してください。');}
 T.register({id:'exportComments',label:'批注修订汇总导出',desc:'把全部批注和修订列成一张表，放在新文档里',icon:'list',group:'proof',undo:false,ownConfirm:['wps'],keywords:'批注 修订 汇总 导出 列表 意见 审阅 コメント 一覧 変更履歴 エクスポート',hosts:{wps:exportComments}});
 
 // ---- 图表自动编号 ----
-var CAP=/^\s*(图|表|図)\s*(\d+)(?=\s|[.．、:：\-—–]|[^\d]|$)/;
-function capLabels(d){var sample='';try{sample=text(d.Content.Text).slice(0,5000);}catch(ignore){}var jp=/[぀-ヿ]/.test(sample);return {pic:jp?'図':'图',table:'表'};}
+var TBL=/^(表|Table)$/;
+var CAP=/^\s*(图|表|図|Figure|Table)\s*(\d+)(?=\s|[.．、:：\-—–]|[^\d]|$)/;
+function capLabels(d){var sample='';try{sample=text(d.Content.Text).slice(0,5000);}catch(ignore){}var jp=/[぀-ヿ]/.test(sample);var cjk=/[㐀-鿿]/.test(sample),en=!jp&&!cjk&&!!(root.OfficeI18n&&root.OfficeI18n.lang()==='en');return {pic:jp?'図':en?'Figure':'图',table:en?'Table':'表'};}
 function addField(d,pos,label){var r=d.Range(pos,pos);return d.Fields.Add(r,-1,'SEQ '+label+' \\* ARABIC',false);}
 function captionStyle(d,pos){try{var p=d.Range(pos,pos).Paragraphs.Item(1);try{p.Style=-35;}catch(ignore){}p.Alignment=1;}catch(ignore){}}
 function captionNumbers(c){var a=c.a,d=c.d,o=c.options||{},what=['both','pictures','tables'].indexOf(o.what)>=0?o.what:'both',lab=capLabels(d),jobs=[],renum=[],paras=d.Paragraphs,count=n(paras.Count);
   if(count>50000)throw Error(M('文档太长，暂不支持。','文書が長すぎるため対応していません。'));
   for(var i=1;i<=count;i++){var p=paras.Item(i),t=text(p.Range.Text),m=CAP.exec(t);if(!m)continue;var hasField=false;try{hasField=n(p.Range.Fields.Count)>0;}catch(ignore){}if(hasField)continue;if(t.replace(/[\r\u0007]/g,'').length>120)continue;
-    var kind=m[1]==='表'?'table':'pic';if(what==='pictures'&&kind==='table'||what==='tables'&&kind==='pic')continue;var off=m[0].length-m[2].length,s=n(p.Range.Start)+off;renum.push({s:s,e:s+m[2].length,label:m[1]});}
-  function isCaption(t,kind){var m=CAP.exec(text(t));return !!m&&(kind==='table'?m[1]==='表':m[1]!=='表');}
+    var kind=TBL.test(m[1])?'table':'pic';if(what==='pictures'&&kind==='table'||what==='tables'&&kind==='pic')continue;var off=m[0].length-m[2].length,s=n(p.Range.Start)+off;renum.push({s:s,e:s+m[2].length,label:m[1]});}
+  function isCaption(t,kind){var m=CAP.exec(text(t));return !!m&&(kind==='table'?TBL.test(m[1]):!TBL.test(m[1]));}
   if(what!=='pictures'){for(var k=1;k<=n(d.Tables.Count);k++){var tb=d.Tables.Item(k);try{if(n(tb.NestingLevel)>1)continue;}catch(ignore){}var ts=n(tb.Range.Start);if(ts<=0)continue;var prev=d.Range(ts-1,ts-1).Paragraphs.Item(1);if(isCaption(prev.Range.Text,'table'))continue;jobs.push({pos:ts,kind:'table',para:prev});}}
   if(what!=='tables'){var shapes=d.InlineShapes;for(var q=1;q<=n(shapes.Count);q++){var sh=shapes.Item(q),ty=n(sh.Type);if(ty!==3&&ty!==4)continue;var sr=sh.Range;try{if(sr.Information(12))continue;}catch(ignore){}var ip=sr.Paragraphs.Item(1),end=n(ip.Range.End),next=d.Range(end,end).Paragraphs.Item(1);if(n(next.Range.Start)===end&&isCaption(next.Range.Text,'pic'))continue;if(jobs.some(function(j){return j.kind==='pic'&&j.pos===end;}))continue;jobs.push({pos:end,kind:'pic',para:ip});}}
   if(!jobs.length&&!renum.length)return M('没有需要编号的图片或表格（已有题注的不会重复加）。','番号を付ける図や表はありません（キャプションがあるものには付けません）。');

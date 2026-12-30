@@ -5,7 +5,7 @@ var T=root.OfficeTools,L=T.lib,S=T.SheetPlus,cells=L.cells;
 function n(v){return Number(v)||0;}
 function text(v){return String(v==null?'':v);}
 function ja(){try{return root.OfficeI18n&&root.OfficeI18n.lang()==='ja';}catch(e){return false;}}
-function M(zh,jp){return ja()?jp:zh;}
+function M(zh,jp){return ja()?jp:(root.OfficeI18n&&root.OfficeI18n.zh?root.OfficeI18n.zh(zh):zh);}
 async function tool(body){var s=await L.localFetch('/api/session',{}).then(function(r){return r.json();});var r=await L.localFetch('/api/tools/postal',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(body)});var d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('本机服务没有完成，请重试。','ローカルサービスで処理できませんでした。もう一度お試しください。'));return d;}
 var P=root.OfficePostal,looksZip=P.looksZip,render=P.render;
 async function fill(c){var a=c.a,o=c.options||{},r=cells(a);if(n(r.Columns.Count)!==1)throw Error(M('请只选一列邮编或地址。','郵便番号か住所の列を 1 列だけ選んでください。'));S.limit(r,20000);

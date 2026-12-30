@@ -29,10 +29,52 @@
   jumpMask:[['隐藏个人信息','数据脱敏','给AI前打码'],['個人情報を隠す','マスキング','伏せ字にする']],
   wordToPpt:[['word做ppt','文档变幻灯片','文字转演示'],['Wordからスライド','文書をPPTに','文章からプレゼン']]
  };
+ // 英文的说法。别的工具用界面上的英文名称和说明来找。
+ var english={
+  protectedViewHelp:['buttons are gray','cannot click','cannot edit'],
+  unsupportedHostHelp:['online document no toolbox','google docs','cloud document'],
+  jumpPdfTools:['open pdf','merge pdf','combine pdf','join pdf','page numbers pdf','stamp','seal','watermark pdf','pdf too large','compress pdf','shrink pdf','rotate pdf','sign pdf','signature','blank pages pdf','split pdf','extract pages'],
+  jumpWorkflows:['workflow','run steps in order','batch steps','automate'],
+  compareRanges:['compare two tables','find differences','reconcile'],
+  deleteBlankPages:['delete blank page','remove blank page','empty page','last page'],
+  removeDuplicates:['remove duplicates','duplicate rows','dedupe','unique'],
+  textToNumber:['text to number','sum is zero','numbers stored as text','convert to number'],
+  trimCells:['extra spaces','trim spaces','clean spaces'],
+  fitColumns:['column width','####','autofit columns'],
+  jumpPostal:['postal code','zip code','japanese address'],
+  bodyFormat:['format body text','font and line spacing','document layout'],
+  ocrImage:['ocr','text from picture','image to text','screenshot to text','scan to text'],
+  pdfToWord:['pdf to word','edit pdf','convert pdf'],
+  exportPdf:['save as pdf','convert to pdf','export pdf','word to pdf'],
+  mergeSheets:['merge sheets','combine sheets','combine workbooks','merge excel files'],
+  payrollSlips:['payslip','pay slip','salary slip'],
+  sheetCheck:['check spreadsheet','find errors','sheet problems'],
+  formulaAssistant:['write a formula','formula help','sum','total','vlookup'],
+  removeBlankParas:['remove empty paragraphs','delete empty lines','blank lines'],
+  toc:['table of contents','contents','toc'],
+  rmbUpper:['chinese capitals','rmb in words'],
+  unifyDeckFont:['same font on all slides','unify fonts','slide fonts'],
+  backupFile:['backup','back up','save a copy'],
+  docHistory:['previous version','version history','restore','recover'],
+  jumpMask:['hide personal information','mask data','redact','anonymize'],
+  wordToPpt:['word to powerpoint','word to slides','document to presentation']
+ };
  function dict(s){return (root.OfficeI18nJa||{})[s]||s||'';}
  function keywords(x){var id=x.run||x.id,a=aliases[id];if(a)return {zh:a[0],ja:a[1]};var l=x.label||id,d=x.desc||x.steps||l,j=dict(l),jd=dict(d);return {zh:[l,d===l?'我想'+l:d,l+'怎么用'],ja:[j,jd===j?j+'したい':jd,j+'の使い方']};}
  function normal(s){return String(s||'').toLowerCase().replace(/[\s、，。！？!?·↔\/\\_-]+/g,'');}
- function score(x,q){var k=keywords(x),n=normal(q);if(!n)return 0;var label=[x.label,dict(x.label)].map(normal);if(label.includes(n))return 300;
+ // 英文按单词找：“remove duplicates”“duplicates”“merge pdfs”都要找得到，单复数不分。
+ var SKIP=/^(?:a|an|the|to|of|in|on|and|or|for|my|i|how|do|can|is|it|this|with|from|into|want|please)$/;
+ function stem(w){return w.length>3?w.replace(/ies$/,'y').replace(/([^s])s$/,'$1'):w;}
+ function tokens(s){return String(s||'').toLowerCase().split(/[^a-z0-9#]+/).filter(Boolean).map(stem);}
+ function toEnglish(s){var E=root.OfficeI18nEn;return s&&E?E.translate(s):'';}
+ function scoreEnglish(x,q){var raw=tokens(q),want=raw.filter(w=>!SKIP.test(w));if(!want.length)want=raw;if(!want.length)return 0;
+  var id=x.run||x.id,names=[toEnglish(x.label),toEnglish(x.runLabel)].filter(Boolean),also=english[id]||[],phrase=want.join(' ');
+  var clean=s=>tokens(s).filter(w=>!SKIP.test(w)).join(' ');if(names.some(s=>clean(s)===phrase))return 300;if(also.some(s=>clean(s)===phrase))return 290;
+  var hit=words=>want.filter(w=>words.some(h=>h===w||w.length>1&&h.indexOf(w)===0)).length,label=tokens(names.join(' ')),extra=tokens(also.join(' ')),all=label.concat(extra,tokens([toEnglish(x.desc),toEnglish(x.steps)].join(' ')));
+  if(hit(label)===want.length)return 240;if(also.some(s=>hit(tokens(s))===want.length))return 225;if(hit(all)===want.length)return 150;
+  var part=hit(all)/want.length;return part>=.5?Math.round(80*part+20*hit(label)/want.length):0;}
+ function score(x,q){var main=scoreWords(x,q);return /[a-z]/i.test(q)&&!/[\u3040-\u30ff\u4e00-\u9fff]/.test(q)?Math.max(main,scoreEnglish(x,q)):main;}
+ function scoreWords(x,q){var k=keywords(x),n=normal(q);if(!n)return 0;var label=[x.label,dict(x.label)].map(normal);if(label.includes(n))return 300;
   // 方法卡代替了同一个工具时，用工具自己的名字也要搜得到（“表格美化”“去水印”）。
   var own=x.runLabel?[x.runLabel,dict(x.runLabel)]:[],ownText=own.map(normal);if(ownText.includes(n))return 295;if(ownText.some(w=>w.includes(n)))return 235;var words=k.zh.concat(k.ja).map(normal);if(words.includes(n))return 290;if(words.some(w=>w&&w.includes(n)))return 230;
   var short=n.replace(/怎么样|怎么|帮我|一下|我想|我要|请问|能不能|的|了|どうやって|したい|たい|ください|を|に|の/g,'');if(short.length>1&&words.some(w=>w.includes(short)))return 210;

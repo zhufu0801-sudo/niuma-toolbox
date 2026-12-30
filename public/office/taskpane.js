@@ -26,13 +26,13 @@
   function lock(on){busy=on;document.querySelectorAll('main button').forEach(function(b){b.disabled=on;});}
   function showPane(){try{return root.Office.addin.showAsTaskpane();}catch(e){return Promise.resolve();}}
   async function go(id,options,fromKey){if(busy)return;lock(true);status('');var popup=false;try{var api={Excel:root.Excel,Word:root.Word,PowerPoint:root.PowerPoint,Office:root.Office};options=Object.assign({fetch:root.fetch&&root.fetch.bind(root)},options);var result;if(!options.uiApproved&&!options.confirmed&&!(T.noGeneralQuestion&&T.noGeneralQuestion(host,id))&&!(T.batch2&&T.batch2.tools[host]&&T.batch2.tools[host][id])){var why=T.precheck?await T.precheck(host,id,api):'';if(why){pending=null;$('confirmBox').hidden=true;status(why,true);popup=true;return;}var tool=T.list(host).find(function(x){return x.id===id;});result={confirm:'将执行“'+(tool?tool.label:id)+(T.canUndo&&T.canUndo(host)?'”，修改当前文档或选区。不满意可以按 Ctrl+Z 撤销。是否继续？':'”，修改当前文档或选区。部分操作可能无法撤销，建议先保存副本。是否继续？'),uiGate:true};}else result=await T.run(host,id,api,options);
-      if(result&&result.confirm){popup=true;pending=id;pendingGeneral=!!result.uiGate;pendingOptions=options;$('confirmText').textContent=t(result.confirm);$('confirmBox').hidden=false;}else{pending=null;$('confirmBox').hidden=true;status(result);popup=/^没有/.test(String(result));}}
+      if(result&&result.confirm){popup=true;pending=id;pendingGeneral=!!result.uiGate;pendingOptions=options;$('confirmText').textContent=t(result.confirm);$('confirmBox').hidden=false;}else{pending=null;$('confirmBox').hidden=true;status(result);popup=/^没有/.test(I&&I.original?I.original(result):String(result));}}
     catch(e){var msg=String(e&&e.message||e);if(e&&(e.code==='ApiNotFound'||/not supported|ApiNotFound|is not a function/i.test(msg)))msg='当前 Office 版本不支持这个功能，请更新到 Microsoft 365 或 Office 2021 以后。';else if(/^[A-Za-z]+$/.test(msg)&&e&&e.code){if(root.console)root.console.error(e,JSON.stringify(e.debugInfo||{}));msg='Office 没有做完这一步（'+msg+'）。请按 Ctrl+Z 检查文档，再试一次。';}else if(/Cannot read propert|is not defined|undefined is not an object/i.test(msg)){if(root.console)root.console.error(e);msg='这个功能出错了，没有做完。请按 Ctrl+Z 检查文档；如果每次都这样，请更新工具箱。';}status(msg,true);popup=true;}
     finally{lock(false);if(popup&&!$('confirmBox').hidden)reveal($('confirmBox'));if(fromKey&&popup)showPane();}}
   var pendingOptions={},pendingGeneral=false,cardData=[];
   function cardNote(text){var n=$('cardNote');n.hidden=!text;n.textContent=t(text||'');}
   function cardRender(){var ul=$('cardList');ul.textContent='';if(!cardData.length){cardNote('还没有卡片。选中文字或表格后点“把选区存成卡片”。');return;}cardNote('');
-    cardData.forEach(function(c){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),btn=document.createElement('button');b.textContent=c.title||'';b.setAttribute('translate','no');s.textContent=t(c.block&&c.block.type==='table'?'表格':'文字');d.append(b,s);btn.type='button';btn.textContent=t('插入');btn.onclick=function(){go('insertCard',{card:c});};li.append(d,btn);ul.append(li);});}
+    cardData.forEach(function(c){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),btn=document.createElement('button');b.textContent=c.title||'';b.setAttribute('translate','no');s.textContent=I&&I.lang()==='en'?I.block(c.block&&c.block.type):t(c.block&&c.block.type==='table'?'表格':'文字');d.append(b,s);btn.type='button';btn.textContent=t('插入');btn.onclick=function(){go('insertCard',{card:c});};li.append(d,btn);ul.append(li);});}
   async function loadCards(){if(!T.cards||!root.fetch)return;try{cardData=await T.cards(root.fetch.bind(root));cardRender();}catch(e){cardData=[];$('cardList').textContent='';cardNote(String(e&&e.message||e));}}
   // ---- 快捷键（共享运行时）----
   function keysSupported(){try{return !!(root.Office.context.requirements.isSetSupported('SharedRuntime','1.1')&&root.Office.actions);}catch(e){return false;}}
@@ -42,7 +42,7 @@
       sel.onchange=function(){K.set(host,k,sel.value).then(function(){status('已保存：'+K.keyOf(k));});};lab.append(key,sel);li.append(lab);ul.append(li);});}
   function onKey(id){if(id==='openPane')return showPane();return go(id,{},true);}
   $('keyReset').onclick=function(){if(root.OfficeKeys)root.OfficeKeys.reset(host).then(function(){keyRender();status('快捷键已恢复默认。');});};
-  function show(){var l=I?I.lang():'zh';document.documentElement.lang=l==='ja'?'ja':'zh-CN';document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});render();keyRender();}
+  function show(){var l=I?I.lang():'zh';document.documentElement.lang=l==='zh'?'zh-CN':l;document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});render();keyRender();}
   function setLang(l){if(I)I.set(l);show();}
   $('replaceGo').onclick=function(){go('replaceText',{find:$('findText').value,replace:$('replaceText').value});};
   $('outlineGo').onclick=function(){go('makeSlides',{text:$('outlineText').value});};
@@ -57,7 +57,7 @@
   $('cardSave').onclick=async function(){await go('saveCard',{});loadCards();};
   $('cardReload').onclick=loadCards;
   document.querySelectorAll('.lang button').forEach(function(b){b.onclick=function(){setLang(b.dataset.lang);};});
-  function init(info){host=hostKey(info&&info.host);if(root.OfficeShim)root.OfficeShim.setHost(host);try{var dl=String(root.Office.context.displayLanguage||'').toLowerCase();if(I&&I.hint)I.hint(dl.indexOf('ja')===0?'ja':'zh');}catch(e){}
+  function init(info){host=hostKey(info&&info.host);if(root.OfficeShim)root.OfficeShim.setHost(host);try{var dl=String(root.Office.context.displayLanguage||'').toLowerCase();if(I&&I.hint)I.hint(dl.indexOf('ja')===0?'ja':dl.indexOf('zh')===0?'zh':'en');}catch(e){}
     if(root.OfficeKeys&&keysSupported())root.OfficeKeys.associate(root.Office,host,onKey);if(I&&I.start)I.start();if(I&&I.onChange)I.onChange(show);show();loadPanels();loadCards();}
   root.OfficeToolboxPane={go:go};
   if(root.Office&&root.Office.onReady)root.Office.onReady(init);else init({});

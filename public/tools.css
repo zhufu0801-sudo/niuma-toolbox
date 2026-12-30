@@ -167,6 +167,7 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 
 /* ---- 窄侧栏：WPS 默认侧栏只有 150～200px 宽 ---- */
 @media(max-width:320px){.view-tabs button img{display:none}}
+@media(max-width:420px){html[lang=en] .view-tabs button img{display:none}}
 @media(max-width:360px){html[lang=ja] .view-tabs button img{display:none}html[lang=ja] .view-tabs button{font-size:11.5px}}
 @media(max-width:260px){
   .app-header{padding:10px 10px 8px;gap:8px}
@@ -194,6 +195,10 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 .ac-actions button{padding:4px 9px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);font-size:12px}
 .ac-actions button:hover{background:var(--hover)}
 .ac-check{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:400;margin:6px 0}
+.file-tools-panel label+select,.ai-text-panel label+select{margin-left:6px}
+.ac-check input{width:auto;flex:none;margin:0}
+.ai-chat-panel .button-pair button.primary{background:var(--ink);border-color:var(--ink);color:#fff;margin-top:0}
+.ai-chat-panel .button-pair button.primary:hover{background:#2b385a}
 .ft-paste{margin:6px 0;padding:14px 8px;border:1px dashed var(--rule);border-radius:6px;text-align:center;cursor:text;background:var(--hover)}
 .ft-paste:focus{outline:2px solid currentColor;outline-offset:1px}
 .ft-thumbs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.ft-thumbs figure{position:relative;margin:0;width:64px;height:64px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;background:#fff}

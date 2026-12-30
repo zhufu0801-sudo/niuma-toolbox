@@ -46,16 +46,19 @@ var T={
   faqH:'よくある質問',faq:[['「API Key が正しくありません」と出る','公式サイトからもう一度コピーしてください。前後の空白に注意し、Key が削除されていないか確認します。'],['「残高不足／上限に達した」と出る','サービスの公式サイトでチャージするか、無料枠を確認してください。ツールボックス自体は無料です。'],['「AI サービスに接続できません」と出る','ネットワークを確認してください。社内ネットワークで外部サイトが制限されている場合は管理者に相談してください。'],['「モデルが見つかりません」と出る','「モデル一覧を取得」をクリックし、一覧から選んでください。'],['費用はどのくらい？','PPT の構成案 1 回で使うのは数千トークン程度で、多くの場合ごく少額です。料金は各公式サイトでご確認ください。']],
   back:'‹ AI 設定に戻る'}
 };
+// 英文版由中文版整句换成英文（词典在 i18n-en.js），海外用户的那一栏排在前面。
+function en(v){var E=window.OfficeI18nEn;if(typeof v==='string')return E?E.translate(v):v;return Array.isArray(v)?v.map(en):v;}
+function english(){if(T.en)return;T.en={};Object.keys(T.zh).forEach(function(k){T.en[k]=en(T.zh[k]);});T.en.pick=[T.en.pick[1],T.en.pick[0],T.en.pick[2]];Object.keys(P).forEach(function(id){P[id].en=en(P[id].zh);});ORDER.en=ORDER.ja;}
 var ORDER={zh:['deepseek','qwen','zhipu','kimi','doubao','claude','openai','gemini','ollama'],ja:['claude','openai','gemini','deepseek','qwen','zhipu','kimi','doubao','ollama']};
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
-function lang(){var i=window.OfficeI18n;return i&&i.lang&&i.lang()==='ja'?'ja':'zh';}
-function render(){var l=lang(),t=T[l],g=document.getElementById('guide');g.textContent='';document.documentElement.lang=l==='ja'?'ja':'zh-CN';document.title=l==='ja'?'API Key の取得手順 · Office Toolbox':'申请 AI API Key 教程 · 办公工具箱';
- document.getElementById('back').textContent=t.back;var box=document.querySelector('.lang');if(box)box.setAttribute('aria-label',l==='ja'?'表示言語':'显示语言');
+function lang(){var i=window.OfficeI18n;return i&&i.lang&&i.lang()||'zh';}
+function render(){var l=lang();if(l==='en')english();var t=T[l],g=document.getElementById('guide');g.textContent='';document.documentElement.lang=l==='zh'?'zh-CN':l;document.title=l==='en'?'How to get an AI API key · Office Toolbox':l==='ja'?'API Key の取得手順 · Office Toolbox':'申请 AI API Key 教程 · 办公工具箱';
+ document.getElementById('back').textContent=t.back;var box=document.querySelector('.lang');if(box)box.setAttribute('aria-label',l==='en'?'Display language':l==='ja'?'表示言語':'显示语言');
  document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});
  g.append(el('h1','',t.title),el('p','lead',t.lead),el('h2','',t.pickH));var pk=el('div','pick');t.pick.forEach(function(x){var d=el('div');d.append(el('b','',x[0]),el('span','',x[1]));pk.append(d);});g.append(pk);
  g.append(el('h2','',t.allH));var ol=el('ol','steps');t.all.forEach(function(x){ol.append(el('li','',x));});g.append(ol,el('p','note',t.note));
  g.append(el('h2','',t.provH));
- ORDER[l].forEach(function(id){var p=P[id],box=el('section','provider');box.id=id;var top=el('div','top'),a=el('a','go',t.go);a.href=p.url;a.target='_blank';a.rel='noopener';top.append(el('h3','',l==='ja'&&p.nameJa||p.name),a);
+ ORDER[l].forEach(function(id){var p=P[id],box=el('section','provider');box.id=id;var top=el('div','top'),a=el('a','go',t.go);a.href=p.url;a.target='_blank';a.rel='noopener';top.append(el('h3','',l!=='zh'&&p.nameJa||p.name),a);
   var o=el('ol');p[l].forEach(function(x){o.append(el('li','',x));});var meta=el('p','meta',t.model);var c=el('code','',p.model||t.modelNone);meta.append(c);var u=el('p','meta',p.url);box.append(top,o,meta,u);g.append(box);});
  g.append(el('h2','',t.faqH));var dl=el('dl','faq');t.faq.forEach(function(x){dl.append(el('dt','',x[0]),el('dd','',x[1]));});g.append(dl);
  if(location.hash){var target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView();}}

@@ -13,7 +13,7 @@
 .coral .swatch{background:#2F3C7E}.coral .swatch i{right:8px;top:4px;width:26px;height:26px;border-radius:50%;background:#F96167}.coral .swatch b{right:2px;top:2px;width:11px;height:11px;border-radius:50%;background:#F9E795}
 .ai-box{margin:14px 0 12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#f7fbfc}
 .ai-box summary{cursor:pointer;font-weight:500;color:#294454;display:flex;align-items:center;gap:6px}.ai-box summary img{width:16px;height:16px}.ai-box summary small{color:#5d717e;font-weight:400}
-.ai-box textarea,.ai-box input,.ai-box select{width:100%}.ai-row{display:grid;grid-template-columns:1fr 90px;gap:8px}
+.ai-box textarea,.ai-box input,.ai-box select{width:100%}.ai-row{display:grid;grid-template-columns:1fr 90px;gap:8px}html[lang=en] .ai-row{grid-template-columns:1fr 1fr;align-items:end}
 .ai-box button{width:100%;margin:10px 0 6px}.ai-box .hint a{color:var(--accent)}
 .skills{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-radius:12px;background:white}.skills h3{margin:0 0 4px;font-size:15px;color:#294454}
 .skills ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.skills li{display:grid;gap:2px}.skills a{color:var(--accent);font-weight:500;text-decoration:none}.skills a:hover{text-decoration:underline}.skills span{font-size:12px;color:#5c717c}
@@ -23,7 +23,7 @@ select{font:inherit;padding:9px 8px;background:#fbfcfd;border:1px solid #858f9c;
 .ai-box label{display:block;font-size:12px;color:#56717f;margin:10px 0 4px}
 .skills summary{cursor:pointer;font-weight:600;font-size:14px}
 /* 日文模板名较长，不换行会压到旁边的卡片（2026-12-27） */
-html[lang=ja] .theme strong{white-space:normal;line-height:1.35;overflow-wrap:anywhere}
+html:is([lang=ja],[lang=en]) .theme strong{white-space:normal;line-height:1.35;overflow-wrap:anywhere}
 html[lang=ja]{font-family:'Segoe UI','Yu Gothic UI','Meiryo UI','Meiryo','Hiragino Sans',sans-serif}
 #example{flex:none;white-space:nowrap}
 @media(max-width:720px){input:not([type=radio]),textarea,select{font-size:16px}}

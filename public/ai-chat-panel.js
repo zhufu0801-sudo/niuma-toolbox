@@ -15,13 +15,13 @@
  var $=function(id){return section.querySelector('#ac'+id);};
  function place(){var anchor=document.getElementById('aiTextPanel');if(anchor&&anchor.parentNode){anchor.parentNode.insertBefore(section,anchor);return true;}return false;}
  if(!place())document.addEventListener('DOMContentLoaded',place);
- function lang(){return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'ja':'zh';}
+ function lang(){return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()||'zh';}
  // 界面文字由 i18n 自动翻译；AI 的回答和用户的问题标了 translate="no"，不会被改动。
  function tr(s){return s;}
  function status(s,err){$('Status').textContent=s?tr(s):'';$('Status').className='fa-status'+(err?' error':'');}
  fetch('/api/ai/config').then(function(r){return r.json();}).then(function(d){var c=d.config||{},p=(d.providers||[]).find(function(x){return x.id===c.provider;});
    if(!c.ready){$('Note').textContent=tr('还没有接入 AI：请到“设置 → AI 服务”填写服务商和 API Key。');return;}
-   var mode=(d.privacy&&d.privacy.mode)||'mask',name=p?(lang()==='ja'&&p.nameJa?p.nameJa:p.name):c.provider;
+   var mode=(d.privacy&&d.privacy.mode)||'mask',name=p?(lang()!=='zh'&&p.nameJa?p.nameJa:p.name):c.provider;
    $('Note').textContent='将使用 '+name+'。'+(p&&p.region==='local'?'内容只在这台电脑上处理。':({mask:'问题和附带的内容会发送给该服务商；身份证号、手机号等会先自动隐藏。',remind:'问题和附带的内容会发送给该服务商；含个人信息时会先问你。',off:'问题和附带的内容会发送给该服务商；隐私保护已关闭。'}[mode]));}).catch(function(){});
  function copy(text){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(text).catch(fallback);return Promise.resolve(fallback());
   function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand('copy');}catch(e){}ta.remove();if(!ok)throw Error('复制失败，请选中文字后按 Ctrl+C。');}}

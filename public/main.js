@@ -9,7 +9,9 @@
   // WPS 功能区主页面里 window.alert 是只读的，翻译不能靠改写它，提示统一走 say()。
   function say(message){var i=window.OfficeI18n;return i&&typeof i.alert==='function'?i.alert(message):alert(message);}
   // 成功提示：WPS 的 alert 只有黄色警告图标（2026-11-20 客户体验 P3），改用带绿色对勾的小窗口；打不开时再用 alert。
-  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');if(/^已取消/.test(text))return;try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var lines=text.split('\n').length,h=Math.min(460,170+lines*22);a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
+  function done(message){if(OfficeTools.workflowActive&&OfficeTools.workflowActive())return;var text=String(message||'');if(/^已取消/.test(source(text)))return;try{var a=OfficeTools.app();if(a&&typeof a.ShowDialog==='function'&&text.length<=3000){var lines=text.split('\n').length,h=Math.min(460,170+lines*22);a.ShowDialog(location.origin+'/notice.html?msg='+encodeURIComponent(text),t('办公工具箱'),460,h,true,true,0,'',10000,true,false,true);return;}}catch(ignore){}var i=window.OfficeI18n;return i&&typeof i.done==='function'?i.done(text):say(text);}
+  // 英文提示要找回中文原句，下面按“没有……”“请……”判断才认得。
+  function source(text){return window.OfficeI18n&&OfficeI18n.original?OfficeI18n.original(text):String(text);}
   function t(text){return window.OfficeI18n?OfficeI18n.t(text):text;}
   // TaskPane has no writable title API. Recreate only on an actual language change.
   if(window.OfficeI18n&&OfficeI18n.onChange)OfficeI18n.onChange(function(){if(!pane)return;try{var visible=pane.Visible;pane.Delete();pane=null;if(visible)create(currentView);}catch(ignore){pane=null;}});
@@ -84,7 +86,7 @@
     }
     if(busy)return true;busy=true;var actionOwner=documentKey();
     fresh().then(function(ok){if(!ok){busy=false;return;}
-    OfficeTools.runFromUi(id).then(function(message){try{if(actionOwner===documentKey()){OfficeTools.app().StatusBar=t(message);statusOwner=actionOwner;statusLanguage=lang();}}catch(ignore){}if(id==='capture'||id==='pasteBarCollect'||id==='saveCard'||id==='exportPdf'||id==='insertTransfer'||id==='insertLatest'||id==='backupFile'||id==='saveLinkedModule'||id==='updateLinkedModules'||docfix(id)||/^(没有|当前选区没有|选区内没有)/.test(String(message)))(/^(没有|当前选区没有|选区内没有)/.test(String(message))?say:done)(message);},function(e){var pre=/^(请|选区|当前|没有|两边|表头|这个|已有一个|按 Ctrl|“)/.test(String(e.message));say('未完成：'+e.message+(pre?'':OfficeTools.host()==='et'?'\n如表格已有部分更改，请检查内容；表格中由工具写入的内容可能无法用撤销恢复。':'\n如文档已有部分更改，可使用 WPS 自带的撤销按钮。'));}).then(function(){busy=false;});
+    OfficeTools.runFromUi(id).then(function(message){try{if(actionOwner===documentKey()){OfficeTools.app().StatusBar=t(message);statusOwner=actionOwner;statusLanguage=lang();}}catch(ignore){}if(id==='capture'||id==='pasteBarCollect'||id==='saveCard'||id==='exportPdf'||id==='insertTransfer'||id==='insertLatest'||id==='backupFile'||id==='saveLinkedModule'||id==='updateLinkedModules'||docfix(id)||/^(没有|当前选区没有|选区内没有)/.test(source(message)))(/^(没有|当前选区没有|选区内没有)/.test(source(message))?say:done)(message);},function(e){var pre=/^(请|选区|当前|没有|两边|表头|这个|已有一个|按 Ctrl|“)/.test(source(e.message));say('未完成：'+e.message+(pre?'':OfficeTools.host()==='et'?'\n如表格已有部分更改，请检查内容；表格中由工具写入的内容可能无法用撤销恢复。':'\n如文档已有部分更改，可使用 WPS 自带的撤销按钮。'));}).then(function(){busy=false;});
     });
     return true;
   };

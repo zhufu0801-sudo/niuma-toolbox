@@ -17,12 +17,12 @@
   function isBand(f){return /^=MOD\(ROW\(\)-\d+,2\)=1$/.test(squeeze(f));}
   function isDue(f){var s=squeeze(f);return /^=AND\(ISNUMBER\([A-Z]+\d+\),[A-Z]+\d+<TODAY\(\)\)$/.test(s)||/^=AND\(ISNUMBER\([A-Z]+\d+\),[A-Z]+\d+>=TODAY\(\),[A-Z]+\d+<=TODAY\(\)\+\d+\)$/.test(s);}
   // 新建工作表名、表头：日文界面用日文（判断“目录”“多表合并”时两种都认）。
-  var NAMES={ja:{'工资条':'給与明細','拆分结果':'分割結果','合成一列':'1列にまとめる','转置':'行列入替','多表合并':'シート結合','目录':'目次','来源工作表':'元のシート','（工具箱生成，再次执行会更新）':'（ツールボックスが作成。再実行で更新）','（空白）':'（空白）','分栏打印':'段組み印刷','整理成表':'表に整理'}};
-  function lang(){try{return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'ja':'zh';}catch(e){return 'zh';}}
-  function nm(zh){var l=lang();return l==='ja'&&NAMES.ja[zh]||zh;}
-  function isIndex(name){return name==='目录'||name==='目次';}
-  function isMerged(name){return /^(多表合并|シート結合)/.test(String(name));}
-  function cleanName(s){s=String(s==null?'':s).replace(/[\\\/\?\*\[\]:']/g,'_').trim().slice(0,31);return s||'空白';}
+  var NAMES={ja:{'工资条':'給与明細','拆分结果':'分割結果','合成一列':'1列にまとめる','转置':'行列入替','多表合并':'シート結合','目录':'目次','来源工作表':'元のシート','（工具箱生成，再次执行会更新）':'（ツールボックスが作成。再実行で更新）','（空白）':'（空白）','分栏打印':'段組み印刷','整理成表':'表に整理'},en:{'工资条':'Pay slips','拆分结果':'Split result','合成一列':'One column','转置':'Transposed','多表合并':'Merged sheets','目录':'Contents','来源工作表':'Source sheet','（工具箱生成，再次执行会更新）':' (made by the toolbox; run again to update)','（空白）':'(blank)','分栏打印':'Column print','整理成表':'Tidy table'}};
+  function lang(){try{return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()||'zh';}catch(e){return 'zh';}}
+  function nm(zh){var l=lang();return NAMES[l]&&NAMES[l][zh]||zh;}
+  function isIndex(name){return name==='目录'||name==='目次'||name==='Contents';}
+  function isMerged(name){return /^(多表合并|シート結合|Merged sheets)/.test(String(name));}
+  function cleanName(s){s=String(s==null?'':s).replace(/[\\\/\?\*\[\]:']/g,'_').trim().slice(0,31);return s||(lang()==='en'?'Blank':'空白');}
   var EXTRACT={
     numbers:function(s){var m=half(s).match(/-?\d+(?:\.\d+)?/g);return m?m.join(' '):'';},
     chinese:function(s){var m=s.match(/[぀-ヿ㐀-鿿豈-﫿]+/g);return m?m.join(''):'';},
