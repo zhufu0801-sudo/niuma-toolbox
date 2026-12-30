@@ -1,0 +1,23 @@
+# 试验用：Mac 版 Office 的侧栏用的是 Mac 自带的浏览器内核（WebKit）。在真的 Mac 上用这个内核打开侧栏，三种语言 × 三个程序，每个工具都执行一次。
+# Office 是模拟的：没登录的 Mac 版 Office 只能看，按钮是灰的。
+name: Mac 侧栏试验
+on:
+  push:
+    branches: [claude/mac-pane-webkit]
+permissions:
+  contents: read
+jobs:
+  pane:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: |
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install webkit 2>&1 | tail -2
+      - run: |
+          (nohup node server.mjs > /tmp/server.log 2>&1 &); sleep 4
+          NODE_PATH=/tmp/pw/node_modules node scripts/ci/mac-pane/walk.cjs webkit /tmp/shots
+          for f in /tmp/shots/*.jpg; do echo "@@SHOT-BEGIN $(basename $f)@@"; base64 -b 120 -i "$f"; echo "@@SHOT-END@@"; done
