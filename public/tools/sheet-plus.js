@@ -167,7 +167,7 @@
     var k=n(cell.Column)-n(r.Column);if(k<0||k>=n(r.Columns.Count))throw Error('当前单元格不在选区里。请先选表，再按 Tab 或 Enter 把白色当前格移到要拆分的列。');
     var v=grid(r),head=v[0],g=S.groupBy(v,k),groups=g.groups,order=g.order;
     if(order.length>60)throw Error('“'+head[k]+'”列有 '+order.length+' 种不同的值，超过 60 张表。请换一列拆分。');
-    if(!L.ask('将按“'+(head[k]==null?'第 '+(k+1)+' 列':head[k])+'”拆成 '+order.length+' 张新工作表（每张带表头）：'+order.slice(0,6).map(function(x){return '“'+x+'”';}).join('、')+(order.length>6?' 等':'')+'。原表不变。是否执行？'))return '已取消。';
+    if(!L.ask('将按“'+(head[k]==null?'第 '+(k+1)+' 列':L.mark(head[k]))+'”拆成 '+order.length+' 张新工作表（每张带表头）：'+order.slice(0,6).map(function(x){return '“'+L.mark(x)+'”';}).join('、')+(order.length>6?' 等':'')+'。原表不变。是否执行？'))return '已取消。';
     var src=sheet(a),fm=colFormats(src,n(r.Row)+1,n(r.Column),n(r.Column)+n(r.Columns.Count)-1);order.forEach(function(key){var ws=newSheet(a,key);writeAt(ws,[head].concat(groups[key]));try{ws.Rows.Item(1).Font.Bold=true;}catch(ignore){}applyFormats(ws,fm,2,groups[key].length);});try{src.Activate();}catch(ignore){}
     return '已拆成 '+order.length+' 张工作表，原表不变。需要单独的文件可以再用“工作表另存为文件”。';});
   reg('mergeSheets','多表合并','表头相同的工作表上下合并到一张新表','insert',function(c){var a=c.a,wb=book(a),list=[];

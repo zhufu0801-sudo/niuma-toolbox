@@ -3,6 +3,7 @@
 (function(root){
   'use strict';
   var MAX_SECTIONS=12,MAX_POINTS=10,POINT_LEN=60;
+  function mine(v){var i=root&&root.OfficeI18n;return i&&i.mark?i.mark(v):String(v);} // 用户自己的标题，提示里不翻译
   function clean(s){return String(s==null?'':s).replace(/[\r\x07\x0b\x0c]/g,' ').replace(/[ \t　 ]+/g,' ').trim();}
   function isToc(style){return /^(TOC|目录|目次)\s*\d/i.test(String(style||''));}
   function isTitleStyle(style){return /^(Title|标题|表題|タイトル)$/i.test(String(style||'').trim());}
@@ -45,6 +46,6 @@
     var outline=kept.map(function(s){return s.heading+'\n'+s.points.map(function(x){return '- '+x;}).join('\n');}).join('\n\n');
     return {title:title,subtitle:subtitle,sections:kept,outline:outline,skipped:skipped,cut:cut,numbered:!styled};
   }
-  function summary(r){return '整理出 '+r.sections.length+' 节：'+r.sections.slice(0,5).map(function(s){return '“'+s.heading+'”';}).join('、')+(r.sections.length>5?'…':'')+'。'+(r.skipped?'\n'+r.skipped+' 个标题下面没有内容，已跳过。':'')+(r.cut?'\n超过 '+MAX_SECTIONS+' 节，后面 '+r.cut+' 节没有放进去。':'');}
-  root.OfficeDocOutline={build:build,summary:summary,numbered:numbered,MAX_SECTIONS:MAX_SECTIONS};
+  function summary(r){return '整理出 '+r.sections.length+' 节：'+r.sections.slice(0,5).map(function(s){return '“'+mine(s.heading)+'”';}).join('、')+(r.sections.length>5?'…':'')+'。'+(r.skipped?'\n'+r.skipped+' 个标题下面没有内容，已跳过。':'')+(r.cut?'\n超过 '+MAX_SECTIONS+' 节，后面 '+r.cut+' 节没有放进去。':'');}
+  root.OfficeDocOutline={build:build,summary:summary,mine:mine,numbered:numbered,MAX_SECTIONS:MAX_SECTIONS};
 })(typeof window!=='undefined'?window:globalThis);

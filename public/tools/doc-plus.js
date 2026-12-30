@@ -209,7 +209,7 @@
   function studioTheme(){try{return root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'wa':'midnight';}catch(e){return 'midnight';}}
   function saveDraft(o,theme){try{root.localStorage.setItem(DRAFT,JSON.stringify({title:o.title,subtitle:o.subtitle,outline:o.outline,theme:theme,at:Date.now()}));}catch(ignore){}}
   function wordToPpt(c){var d=c.d,o=readOutline(d),theme=studioTheme();
-    if(!L.ask(root.OfficeDocOutline.summary(o)+'\n\n将生成新的 PPT 并在 WPS 演示里打开（标题：'+o.title+'），原文档不变。是否继续？'))return '已取消。';
+    if(!L.ask(root.OfficeDocOutline.summary(o)+'\n\n将生成新的 PPT 并在 WPS 演示里打开（标题：'+root.OfficeDocOutline.mine(o.title)+'），原文档不变。是否继续？'))return '已取消。';
     saveDraft(o,theme);
     return L.localFetch('/api/session',{}).then(function(r){if(!r.ok)throw Error('本地服务未连接。');return r.json();}).then(function(session){
       return L.localFetch('/api/studio/open',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':session.token},body:JSON.stringify({title:o.title,subtitle:o.subtitle,outline:o.outline,theme:theme})});

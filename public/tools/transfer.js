@@ -74,7 +74,7 @@
     check:checkBlock
   };
   T.register({id:'saveCard',label:'设为内容模块',desc:'把选中的文字或表格存起来反复用',icon:'cards',group:'move',panel:false,undo:false,hosts:{wps:run_save,et:run_save,wpp:run_save}});
-  function run_save(c){var block=capture(c.a,c.h);block.format=captureFormat(c.a,c.h,block);return T.cards.add(block,c.h).then(function(card){return '已设为内容模块：'+L.mark(card.title)+'。可在模块栏插入其他文档。';});}
+  function run_save(c){var block=capture(c.a,c.h);block.format=captureFormat(c.a,c.h,block);return T.cards.add(block,c.h).then(function(card){return '已设为内容模块：'+L.markTitle(card.title)+'。可在模块栏插入其他文档。';});}
   T.register({id:'insertCard',label:'插入内容卡片',desc:'放进当前文档并适配格式',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_card,et:run_card,wpp:run_card}});
   function run_card(c){var a=c.a,h=c.h,d=c.d,block=checkBlock(c.options.block),target=position(a,h,d);if(c.options.format)block.format=c.options.format;d=active(a,h);if(position(a,h,d)!==target)throw Error('当前文档或选区已切换，请重新点击插入。');return insertBlock(a,h,d,block,'卡片内容');}
   // 演示与文字的表格插入函数由各自模块提供，按需取用，避免加载顺序问题。
@@ -86,7 +86,7 @@
   T.register({id:'insertTransfer',label:'插入中转内容',desc:'把刚才放入中转区的内容插入当前文档',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_insert,et:run_insert,wpp:run_insert}});
   function run_insert(c){return insertTransfer(c.a,c.h,c.d);}
   T.register({id:'insertLatest',label:'插入最新卡片',desc:'把最近存的一张卡片放进当前文档',icon:'insert',group:'move',panel:false,undo:false,hosts:{wps:run_latest,et:run_latest,wpp:run_latest}});
-  function run_latest(c){var a=c.a,h=c.h,target=position(a,h,c.d);return T.cards.list().then(function(list){if(!list.length)throw Error('还没有卡片。先选中内容，点侧栏里的“把当前选区设为模块”，或把内容拖进卡片栏。');var card=list[0];if(position(a,h,active(a,h))!==target)throw Error('当前文档或选区已切换，请重新点击插入。');if(!L.ask('把卡片“'+L.mark(card.title)+'”插入当前'+labels[h]+'文档？原内容不会被删除。'))return '已取消。';var d=active(a,h);if(position(a,h,d)!==target)throw Error('当前文档或选区已切换，请重新点击插入。');var block=checkBlock(card.block);block.format=card.format;return insertBlock(a,h,d,block,'卡片内容');});}
+  function run_latest(c){var a=c.a,h=c.h,target=position(a,h,c.d);return T.cards.list().then(function(list){if(!list.length)throw Error('还没有卡片。先选中内容，点侧栏里的“把当前选区设为模块”，或把内容拖进卡片栏。');var card=list[0];if(position(a,h,active(a,h))!==target)throw Error('当前文档或选区已切换，请重新点击插入。');if(!L.ask('把卡片“'+L.markTitle(card.title)+'”插入当前'+labels[h]+'文档？原内容不会被删除。'))return '已取消。';var d=active(a,h);if(position(a,h,d)!==target)throw Error('当前文档或选区已切换，请重新点击插入。');var block=checkBlock(card.block);block.format=card.format;return insertBlock(a,h,d,block,'卡片内容');});}
   // 一键备份：把磁盘上的当前文件复制一份到“文档\办公工具箱备份”，文件名带时间，不改动原文件。
   // ---- 粘贴栏：复制过、收集过的内容排成一列，点一下放进当前文档（2026-11-21） ----
   async function pasteApi(method,suffix,body){var session=await L.localFetch('/api/session',{}).then(function(r){if(!r.ok)throw Error('本地服务未连接。');return r.json();});var r=await L.localFetch('/api/pastebar'+(suffix||''),{method:method,headers:{'Content-Type':'application/json','X-Coach-Token':session.token},body:body?JSON.stringify(body):undefined});var data=await r.json().catch(function(){return {};});if(!r.ok)throw Error(data.error||'粘贴栏操作失败，请重试。');return data;}

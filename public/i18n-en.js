@@ -92,6 +92,24 @@ var WORDS={
 "常用":"Common",
 "新手模式：侧栏“常用”页只显示最常用的工具（随时可以关掉）":"Beginner mode: the “Common” tab of the side pane shows only the most used tools (you can turn this off any time)",
 "在“常用”中整理当前选区，或通过“文件”里的内容中转，将表格插入其他文档。":"Tidy the current selection under “Common”, or use the content relay under “Files” to put the table into another document.",
+"体检只查看，没有修改任何内容。":"This check only looks; nothing was changed.",
+"公式里引用到这些表的地方会自动跟着改。是否执行？":"Formulas that refer to these sheets are updated automatically. Continue?",
+"下载到的不是 zip":"The downloaded file is not a zip",
+"超时":"timed out",
+"Office 版暂时只支持 PDF 步骤":"the Office version supports only PDF steps for now",
+"合并只能在批量模式用一次":"merging can be used only once, in batch mode",
+"步骤顺序不正确，转 PDF 后不能接文档步骤":"the order is wrong; document steps cannot follow conversion to PDF",
+"确认回答应为 yes/no":"the confirmation answer must be yes or no",
+"这一步不支持当前程序":"this step does not support the current app",
+"选项格式不正确":"the options have the wrong format",
+"Excel 的插件接口不能直接导出 PDF。请用「文件 → 另存为」，文件格式选 PDF，文件名里加上日期，不会覆盖原文件。":"Excel add-ins cannot export PDF. Use File → Save As, choose PDF as the file format, and add the date to the file name so nothing is overwritten.",
+"Office 版请按 Command+P，在“布局”里选“讲义”（每页 2～9 张），再点左下角的 PDF 按钮可存成 PDF。":"In Office, press Command+P and choose a handout with 2 to 9 slides per page under Layout. The PDF button at the lower left saves a PDF.",
+"已清理。保存后再发送。（Office 版不检查隐藏文字和高亮，发送前请自己看一遍。）":"Cleaned up. Save before sending. (The Office version does not check hidden text or highlighting, so look through the document yourself before sending.)",
+"PowerPoint 插件不能删除备注。手动做法：先另存一份，再在“视图 → 备注页”里逐页删掉备注。":"PowerPoint add-ins cannot delete notes. Save a copy first, then delete the notes page by page in View → Notes Page.",
+"Office 版请打开各个文件，右键工作表标签 → “移动或复制”，都复制到同一个工作簿，再用“多表合并”。WPS 版能直接选文件合并。":"In Excel, open each file, right-click the sheet tab → Move or Copy to collect the sheets in one workbook, then use “Combine tables”. The WPS version can combine files directly.",
+"Excel 插件不能直接存图片。手动做法：选中区域 → “开始 → 复制 → 复制为图片”，再粘贴到聊天窗口，或在“预览”里用“文件 → 从剪贴板新建”保存。":"Excel add-ins cannot save pictures directly. Select the range → Home → Copy → Copy as Picture, then paste into a chat window, or in Preview use File → New from Clipboard and save.",
+"Excel 插件读不到电脑上的图片文件夹。手动做法：“插入 → 图片 → 来自文件的图片”，选中图片后在“图片格式”里统一尺寸；Microsoft 365 可以用 IMAGE 函数按网址插图。":"Excel add-ins cannot read picture folders on the computer. Use Insert → Pictures → Picture from File, then set one size under Picture Format. In Microsoft 365 the IMAGE function can insert pictures by web address.",
+"打印检查：":"Print check:",
 "办公工具箱":"Office Toolbox",
 "让每一步办公，都更顺手":"Everyday office work, made smoother",
 "设置":"Settings",
@@ -3642,7 +3660,6 @@ var WORDS={
 "倒序":"Reverse order",
 "旋转角度":"Rotation angle",
 "步骤内确认自动回答“是”":"Answer “yes” to questions during steps",
-"Office 版暂时只支持 PDF 步骤":"The Office version supports only PDF steps for now",
 "这一步只能在对应的 WPS 程序里用":"This step works only in its own WPS program",
 "上面换成“WPS 文字 / 表格 / 演示”，会列出那个程序里能用的步骤。":"Choose “WPS Writer / Spreadsheets / Presentation” above to see the steps for that program.",
 "已保存。":"Saved.",
@@ -4109,7 +4126,7 @@ var WORDS={
 "建议":"Suggestion"
 };
 var TEMPLATES={
-"体检完成（{0}），发现 {1} 类问题：":"Check finished ({0}). {1} types of problems found:",
+"体检完成（{0}），发现 {1} 类问题：":"Check finished ({0}). Kinds of problems found: {1}.",
 "体检完成（{0}），没有发现问题。":"Check finished ({0}). No problems found.",
 "整张工作表（{0}）":"whole sheet ({0})",
 "● 看起来是数字、实际是文字：{0} 处（{1}）":"● Looks like a number but is text: {0} ({1})",
@@ -4189,7 +4206,7 @@ var TEMPLATES={
 "已在选区右侧写入 {0} 个大写金额。":"{0} amounts in Chinese capitals written to the right of the selection. ",
 "已按本页正文设置字体“{0}”、{1} 号，并把 {2} 个对象缩放进页面。":"Font set to “{0}”, {1} pt, like the text on this slide, and {2} objects resized to fit the slide.",
 "已按本页正文设置字体“{0}”、{1} 号。":"Font set to “{0}”, {1} pt, like the text on this slide.",
-"已按周围正文设置字体“{0}”、{1} 号，并让 {2} 张表格适应页面宽度。":"Font set to “{0}”, {1} pt, like the surrounding text, and {2} tables fitted to the page width.",
+"已按周围正文设置字体“{0}”、{1} 号，并让 {2} 张表格适应页面宽度。":"The surrounding font “{0}”, {1} pt was applied, and {2} tables were fitted to the page width.",
 "已按周围正文设置字体“{0}”、{1} 号。":"Font set to “{0}”, {1} pt, like the surrounding text.",
 "已合并 {0} 张工作表，共 {1} 行，写在“{2}”。":"{0} sheets combined, {1} rows in total, written to “{2}”. ",
 "跳过表头不同的：{0}。":"Skipped because the headers differ: {0}.",
@@ -4218,6 +4235,84 @@ var TEMPLATES={
 "共 {0} 页。":"{0} pages in total.",
 "{0} 页 · {1}":"{0} pages · {1}",
 "内容页 · {0}":"Content slide · {0}",
+"已在新工作表“{0}”里统计 {1} 人、{2} 天。原表不变。":"Counted in the new sheet “{0}”: people {1}, days {2}. The original table is unchanged.",
+"已在新工作表“{0}”里统计 {1} 人、{2} 天：{3}。原表不变。":"Counted in the new sheet “{0}”: people {1}, days {2}; {3}. The original is unchanged.",
+"第 {0} 个表格允许跨页断行。":"Rows can break across pages in table {0}.",
+"已在新工作表“{0}”里按年汇总 {1} 笔，共 {2} 个期间。原表不变。":"{1} records were totaled by year in the new sheet “{0}”: {2} periods. The original is unchanged.",
+"已在新工作表“{0}”里按月汇总 {1} 笔，共 {2} 个期间。原表不变。":"{1} records were totaled by month in the new sheet “{0}”: {2} periods. The original is unchanged.",
+"已在新工作表“{0}”里按年汇总 {1} 笔，共 {2} 个期间；{3} 行日期看不懂，没算进去。原表不变。":"{1} records were totaled by year in the new sheet “{0}”: {2} periods; {3} rows with unclear dates were left out. The original is unchanged.",
+"已在新工作表“{0}”里按月汇总 {1} 笔，共 {2} 个期间；{3} 行日期看不懂，没算进去。原表不变。":"{1} records were totaled by month in the new sheet “{0}”: {2} periods; {3} rows with unclear dates were left out. The original is unchanged.",
+"将改名 {0} 个工作表，例如：{1}。":"{0} sheets will be renamed, for example: {1}.",
+"将按“{0}”拆成 {1} 张新工作表（每张带表头）：{2} 等。原表不变。是否执行？":"The table will be split by “{0}” into {1} new sheets, each with a header: {2} and more. The original is unchanged. Continue?",
+"将按“{0}”拆成 {1} 张新工作表：{2} 等。原表不变。是否执行？":"The table will be split by “{0}” into {1} new sheets: {2} and more. The original table is unchanged. Continue?",
+"将删除 {0} 个整行都空的行（第 {1} 等 行），下面的行上移。":"{0} completely empty rows (row {1} and more) will be deleted and the rows below move up.",
+"已把每行的内容合成一格，写在 {0}（用“{1}”分隔）。原来的列不变，确认后可以删掉。":"The content of each row was joined into one cell in {0}, separated by “{1}”. The original columns are unchanged; delete them once you have checked the result.",
+"将把 {0} 张表头相同的工作表（共 {1} 行）合并到一张新表，并加一列“来源工作表”。":"{0} sheets with the same header ({1} rows in total) will be merged into one new sheet, with a “Source sheet” column added.",
+"表头不同、不合并：{0}":"Not merged because the header differs: {0}",
+"将给 {0} 个单元格前面加“{1}”、后面加“{2}”，结果变成文字。":"{0} cells will change: “{1}” is added before and “{2}” after. They become text.",
+"将给 {0} 个单元格前面加“{1}”、后面加“{2}”，结果变成文字（跳过 {3} 个公式）。":"{0} cells will change: “{1}” is added before and “{2}” after. They become text ({3} formulas skipped).",
+"合计：{0}（{1} 个单元格，单位不统一：{2}）。结果没有写进表格，需要的话请手动填写。":"Total: {0} ({1} cells, mixed units: {2}). The result was not written to the sheet; type it in if you need it.",
+"合计：{0}（{1} 个单元格，单位不统一：{2}，{3} 个没有数字已跳过）。结果没有写进表格，需要的话请手动填写。":"Total: {0} ({1} cells, mixed units: {2}; {3} without numbers skipped). The result was not written to the sheet; type it in if you need it.",
+"将把 {0} 张图片插到选区右边一列的格子里（按格子大小缩放，跟着格子移动）。":"{0} pictures will be inserted into the cells to the right of the selection. They are scaled to the cells and move with them.",
+"没找到图片：{0}":"No picture found for: {0}",
+"已插入 {0} 张图片；{1} 个名字没找到图片；{2} 个格子太小，先把行高、列宽拉大再试。":"{0} pictures inserted; no picture was found for {1} names; {2} cells are too small, so make the rows and columns larger and try again.",
+"已插入 {0} 张图片；{1} 个名字没找到图片。":"{0} pictures inserted; no picture was found for {1} names.",
+"已插入 {0} 张图片；{1} 个格子太小，先把行高、列宽拉大再试。":"{0} pictures inserted; {1} cells are too small, so make the rows and columns larger and try again.",
+"将整理 {0} 段正文：{1}；删除 {2} 个空行。":"{0} body paragraphs will be tidied: {1}. Empty lines to delete: {2}.",
+"将整理 {0} 段正文：{1}；跳过 {2} 个标题。":"{0} body paragraphs will be tidied: {1}. Headings skipped: {2}.",
+"将整理 {0} 段正文：{1}；跳过 {2} 个标题；删除 {3} 个空行。":"{0} body paragraphs will be tidied: {1}. Headings skipped: {2}. Empty lines to delete: {3}.",
+"已整理 {0} 段正文（{1}），跳过 {2} 个标题，删除 {3} 个空行。":"{0} body paragraphs formatted ({1}). Headings skipped: {2}. Empty lines deleted: {3}.",
+"已按周围正文设置、{0} 号，并让 {1} 张表格适应页面宽度。":"The surrounding body format was applied ({0} pt), and {1} tables were fitted to the page width.",
+"已按周围正文设置，并让 {0} 张表格适应页面宽度。":"The surrounding body format was applied, and {0} tables were fitted to the page width.",
+"已按周围正文设置字体“{0}”，并让 {1} 张表格适应页面宽度。":"The surrounding font “{0}” was applied, and {1} tables were fitted to the page width.",
+"将把选中的 {0} 复制到《{1}》的“{2}”{3}，其中 {4} 个单元格已有内容，会被覆盖。WPS 表格的撤销不能还原这一步。是否继续？":"{0} will be copied to “{1}”, sheet “{2}”, {3}. {4} cells there already have content and will be overwritten. Undo in WPS Spreadsheets cannot restore this step. Continue?",
+"已统一当前页 {0} 个文字框，正文统一为 {1} 号，标题保持原有大小。":"{0} text boxes on the current slide were unified: body text {1} pt, titles keep their size.",
+"已在选区右侧写入 {0} 项结果，{1} 个无法识别的单元格已跳过，{2} 项有问题已标出。原数据未改动。":"{0} results were written to the right of the selection; {1} unrecognized cells were skipped and {2} results with problems are marked. The original data was not changed.",
+"已在选区右侧写入 {0} 个{1}，{2} 个无法识别的单元格已跳过。原数据未改动。":"Written to the right of the selection: {0} × {1}; {2} unrecognized cells were skipped. The original data was not changed.",
+"写入未完成：{0}；部分单元格未能恢复，请检查结果区域。":"Writing did not finish: {0}; some cells could not be restored. Check the result area.",
+"写入未完成：{0}；本次已写入公式已移除。":"Writing did not finish: {0}; the formulas written this time were removed.",
+"撤回失败：{0}；已恢复已清除的公式。":"Undo failed: {0}; the cleared formulas were put back.",
+"撤回失败：{0}；部分公式未恢复，请检查。":"Undo failed: {0}; some formulas were not put back. Please check.",
+"文本整理失败：{0}。已恢复本次涉及的原文本。":"Cleaning the text failed: {0}. The original text was restored.",
+"文本整理失败：{0}。部分内容未恢复，请检查文档。":"Cleaning the text failed: {0}. Some content was not restored; please check the document.",
+"删除重复行失败：{0}。已恢复原来的内容。":"Removing duplicates failed: {0}. The original content was restored.",
+"删除重复行失败：{0}。部分内容未恢复，请检查选区内容。":"Removing duplicates failed: {0}. Some content was not restored; please check the selection.",
+"填充失败：{0}。已恢复本次填入的单元格。":"Filling failed: {0}. The cells filled this time were restored.",
+"填充失败：{0}。部分单元格未恢复，请检查。":"Filling failed: {0}. Some cells were not restored; please check.",
+"已生成 {0} 份，合成在一个文档里并已打开：{1}":"{0} copies were created, combined in one document and opened: {1}",
+"已生成 {0} 个文件，放在：{1}":"{0} files were created in: {1}",
+"已合并 {0} 个文档；没能合并：{1}。检查无误后请另存为新文件。":"{0} documents were combined. Could not combine: {1}. Check the result and save it as a new file.",
+"已做：{0}（可按 Ctrl+Z 撤销）。":"Done: {0} (press Ctrl+Z to undo).",
+"已存成卡片：{0}（内容较多，只保存了前面一部分）":"Saved as a card: {0} (long content, only the first part was saved)",
+"没能从日本邮政网站下载（{0}）。请检查网络，或者在 {1} 下载 utf_ken_all.zip 后导入。":"The download from the Japan Post site failed ({0}). Check your connection, or download utf_ken_all.zip from {1} and import it.",
+"不支持这种压缩方式（{0}）。":"This compression method is not supported ({0}).",
+"这不是日本邮政的邮编数据（只有 {0} 行）。请用 utf_ken_all.zip。":"This is not Japan Post postal code data (only {0} rows). Please use utf_ken_all.zip.",
+"例：{0} → {1}":"Example: {0} → {1}",
+"第 {0} 步：{1}":"Step {0}: {1}",
+"不认识的步骤：{0}":"unknown step: {0}",
+"其中 {0} 个日期不在对应年号范围内，已标出。":"{0} of the dates are outside their era and are marked.",
+"发现 {0} 处可能的问题（{1}）；批注最多加 {2} 条，剩下的请改完后再检查一次。":"Possible problems found: {0} ({1}). At most {2} comments are added, so check again after correcting these.",
+"发现 {0} 处可能的问题（{1}），{2} 处加了批注，请逐条看一下；批注最多加 {3} 条，剩下的请改完后再检查一次。":"Possible problems found: {0} ({1}). Comments were added in {2} places; please go through them. At most {3} comments are added, so check again after correcting these.",
+"已改正 {0} 处；批注最多加 {1} 条，剩下的请改完后再检查一次。":"Corrected: {0}. At most {1} comments are added, so check again after correcting these.",
+"已改正 {0} 处，{1} 处加了批注，请逐条看一下；批注最多加 {2} 条，剩下的请改完后再检查一次。":"Corrected: {0}. Comments were added in {1} places; please go through them. At most {2} comments are added, so check again after correcting these.",
+"{0} 处（{1}）":"{0} ({1})",
+"已完成：{0}。\n保存后再发送。":"Done: {0}.\nSave the file before sending it.",
+"逐格比对：有 {0} 个单元格不一样，将在两块区域里都填黄色标出。\n{1}\n是否标出？":"Compared cell by cell. Different cells: {0}. They will be marked yellow in both blocks.\n{1}\nMark them?",
+"有 {0} 个以 0 开头或超过 15 位的编号保留为文字。":"Kept as text because they start with 0 or have more than 15 digits: {0}.",
+"（{0} 个以 0 开头或超过 15 位的编号保留不动）":" (left alone because they start with 0 or have more than 15 digits: {0})",
+"已把{0}写到右边一列（{1} 行有结果），原列不变。":"Written to the column on the right: {0} ({1} rows have a result). The original column is unchanged.",
+"已把{0}写到右边的 {1}（{2} 行有结果），原列不变。":"Written to {1} on the right: {0} ({2} rows have a result). The original column is unchanged.",
+"将为选中的格子生成{0}，插到右边一列，并调整行高列宽。是否继续？":"{0}: one will be created for each selected cell and placed in the column on the right. Row height and column width will be adjusted. Continue?",
+"范围：{0}!{1}":"Range: {0}!{1}",
+"预计处理 {0} 项。":"{0} items to process.",
+"将改名 {0} 个工作表，例如：{1}。是否执行？":"{0} sheets will be renamed, for example: {1}. Continue?",
+"将生成新的 PPT 并打开（标题：{0}），原文档不变。":"A new presentation will be created and opened (title: {0}). The document is not changed.",
+"{0} 个标题下面没有内容，已跳过。":"Headings skipped because they have no content: {0}.",
+"光标不在表格里。要美化整篇文档的 {0} 张表格吗？":"The cursor is not in a table. Format every table in the document ({0} in total)?",
+"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。{2}":"Pictures wider than the text area, reduced to {1} cm in proportion: {0}. {2}",
+"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。表格里的图片还受列宽限制，请另外检查。":"Pictures wider than the text area, reduced to {1} cm in proportion: {0}. Pictures in tables are also limited by the column width; please check them.",
+"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。":"Pictures without the proportions of an ID card (about 1.59:1): {0}. Crop the extra background first.",
+"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先用 WPS 的“裁剪”去掉多余背景，再执行。":"Pictures without the proportions of an ID card (about 1.59:1): {0}. Crop the extra background in WPS first.",
 "{0} 收":"To: {0}",
 "邮编 {0}":"Postal code {0}",
 "找不到这个模型或接口地址，请点“获取模型列表”重新选择模型。{0}":"This model or API address was not found. Click “Get model list” and choose a model again. {0}",
@@ -4343,7 +4438,6 @@ var TEMPLATES={
 "将用结果覆盖选中的 {0} 个单元格{1}":"The result will overwrite the {0} selected cells{1}",
 "。{0}的撤销不能还原这一步。是否继续？":". Undo in {0} cannot restore this step. Continue?",
 "整理出 {0} 节：{1}{2}。{3}{4}":"{0} sections found: {1}{2}. {3}{4}",
-"{0} 个标题下面没有内容，已跳过。":"{0} headings have no content and were skipped.",
 "超过 {0} 节，后面 {1} 节没有放进去。":"There are more than {0} sections; the last {1} were left out.",
 "已添加 {0} 张图片，点“识别文字”。":"{0} pictures added. Click “Recognize text”.",
 "{0} 超过 20 MB，请缩小后再试。":"{0} is larger than 20 MB. Make it smaller and try again.",
@@ -4493,8 +4587,6 @@ var TEMPLATES={
 "{0}改路径不会迁移或删除旧备份，也不会马上释放 C 盘。关闭推荐内容不等于关闭更新，不要顺带关闭安全相关设置。":"{0}Changing the folder does not move or delete old backups or free space on C: right away. Turning off recommendations is not the same as turning off updates; do not turn off security settings.",
 "已把 {0} 个数字按“{1}”显示。只改显示方式，数值不变，可以按 Ctrl+Z 撤销。":"{0} numbers are now shown as “{1}”. Only the display changed, not the values. Press Ctrl+Z to undo.",
 "已在右边一列写出校验结果：通过 {0} 个，有问题 {1} 个。只按编码规则检查校验位，不能证明号码真实存在。":"Results are in the column on the right: {0} passed, {1} with problems. Only the check digit rules are checked, not whether the number really exists.",
-"已在新工作表“{0}”里统计 {1} 人、{2} 天。原表不变。":"{1} people and {2} days were counted in the new sheet “{0}”. The original table is unchanged.",
-"将为选中的格子生成{0}，插到右边一列，并调整行高列宽。是否继续？":"A {0} will be created for each selected cell, placed in the column on the right, and row height and column width adjusted. Continue?",
 "已插入 {0} 个{1}，图片也存在：":"{0} inserted ({1}). The pictures are also saved in: ",
 "第 {0}{1} 行":"row {0}{1}",
 "行 {0}{1}":"Row {0}{1}",
@@ -4519,7 +4611,6 @@ var TEMPLATES={
 "已关闭 {0} 个段落的“允许西文在单词中间换行”。":"“Allow Latin text to wrap mid-word” was turned off in {0} paragraphs.",
 "已把 {0} 个图片段落的固定行距改成单倍行距（不再只显示一条）。浮动图片请右键 →“环绕方式 → 嵌入型”，Word 版加载项不能直接修改。":"Fixed line spacing was changed to single in {0} paragraphs with pictures, so they are no longer cut to a strip. For floating pictures, right-click → Wrap Text → In Line with Text; Word add-ins cannot change this directly.",
 "已把所选内容放进单独的一节并改为横向（插入了 {0} 个分节符）。页眉页脚沿用前一节；需要不同的页眉时，在页眉里取消“同前节”。":"The selection is now in its own landscape section ({0} section breaks added). Headers and footers follow the previous section; for a different header, turn off “Link to Previous” in the header.",
-"光标不在表格里。要美化整篇文档的 {0} 张表格吗？":"The cursor is not in a table. Format all {0} tables in the document?",
 "已美化 {0} 张表格：全框线、表头加粗加底色并在每页重复、内容上下居中、宽度适应页面。{1}之后插图不撑宽请在“表格属性 → 选项”里取消“自动重调尺寸以适应内容”。":"{0} tables formatted: all borders, bold shaded header repeated on each page, centered vertically, width fitted to the page. {1}To keep later pictures from widening columns, clear “Automatically resize to fit contents” under Table Properties → Options.",
 "其中 {0} 张有些框线没画上，请选中表格再点“边框 → 所有框线”。":"Some borders are missing in {0} of them. Select the table and click Borders → All Borders. ",
 "已加粗 {0} 处行内标题（到冒号为止，后面的正文不变）。":"{0} inline titles are now bold (up to the colon; the text after it is unchanged).",
@@ -4534,11 +4625,8 @@ var TEMPLATES={
 "结果要写在选区右边的 {0}，但那里已有内容。请先在右边插入空白列再执行。":"The result goes to {0} on the right of the selection, but it already has content. Insert empty columns on the right first.",
 "已设置：在 {0} 里，一行只要有内容就自动加边框（开始 → 条件格式 → 管理规则 里可以删除）。":"Done: in {0}, a row gets borders as soon as it has content (delete this under Home → Conditional Formatting → Manage Rules).",
 "选区里没有“看起来是数字、实际是文字”的单元格。{0}":"There are no cells that look like numbers but are text. {0}",
-"有 {0} 个以 0 开头或超过 15 位的编号保留为文字。":"{0} IDs that start with 0 or have more than 15 digits stay as text.",
 "将把 {0} 个文字格式的数字或日期转成真正的数值{1}。\n{2}\n是否执行？":"{0} numbers or dates stored as text will become real values{1}.\n{2}\nContinue?",
-"（{0} 个以 0 开头或超过 15 位的编号保留不动）":" ({0} IDs that start with 0 or have more than 15 digits are left alone)",
 "已转换 {0} 个单元格（其中日期 {1} 个），现在可以求和、排序和计算日期了。":"{0} cells converted ({1} of them dates). You can now add, sort and calculate with them.",
-"逐格比对：有 {0} 个单元格不一样，将在两块区域里都填黄色标出。\n{1}\n是否标出？":"Compared cell by cell: {0} cells differ and will be marked yellow in both blocks.\n{1}\nMark them?",
 "两块区域大小不同，按第一列的值对照：只在第一块里有 {0} 行，只在第二块里有 {1} 行，同一项目内容不同 {2} 行。\n将把这些行填色标出。\n{3}\n是否标出？":"The blocks differ in size, so they were compared by the first column: {0} rows only in the first, {1} rows only in the second, {2} rows with different content.\nThese rows will be colored.\n{3}\nMark them?",
 "已标出 {0} 处不同（两边都填了黄色）。":"{0} differences marked (yellow on both sides).",
 "已标出：只在第一块 {0} 行、只在第二块 {1} 行（橙色），内容不同 {2} 行（黄色）。":"Marked: {0} rows only in the first and {1} only in the second (orange), {2} with different content (yellow).",
@@ -4552,7 +4640,6 @@ var TEMPLATES={
 "将删除 {0} 个整行都空的行，下面的行上移。\n{1}\n是否执行？":"{0} completely empty rows will be deleted and the rows below move up.\n{1}\nContinue?",
 "已删除 {0} 个空白行。":"{0} empty rows deleted.",
 "已生成“目录”工作表：{0} 个工作表，点名字就能跳过去。":"“Contents” sheet created: {0} sheets. Click a name to jump to it.",
-"将改名 {0} 个工作表，例如：{1}。是否执行？":"{0} sheets will be renamed, for example: {1}. Continue?",
 "已改名 {0} 个工作表。":"{0} sheets renamed.",
 "这一列有 {0} 种不同的值，超过 60 张表。请换一列拆分。":"This column has {0} different values, more than the limit of 60 sheets. Choose another column.",
 "将按“{0}”拆成 {1} 张新工作表：{2}{3}。原表不变。是否执行？":"The table will be split by “{0}” into {1} new sheets: {2}{3}. The original table is unchanged. Continue?",
@@ -4561,7 +4648,6 @@ var TEMPLATES={
 "表头和第一张表相同的工作表不到 2 张，没法合并。{0}":"Fewer than 2 sheets have the same header as the first one, so they cannot be combined. {0}",
 "表头不同的有：{0}":"Different header: {0}",
 "将把 {0} 张表头相同的工作表（共 {1} 行）合并到一张新表，并加一列“来源工作表”。{2}\n原表不变。是否执行？":"{0} sheets with the same header ({1} rows in total) will be combined in a new sheet with a “Source sheet” column. {2}\nThe original sheets are unchanged. Continue?",
-"表头不同、不合并：{0}":"Different header, not combined: {0}",
 "已合并 {0} 张工作表，写在“{1}”。":"{0} sheets combined in “{1}”.",
 "已插入{0}。可以拖动位置，双击修改样式。":"{0} inserted. Drag to move it, double-click to change the style.",
 "将对调两列的内容（只换值，不换格式）。\n{0}\n是否执行？":"The content of the two columns will be swapped (values only, not formatting).\n{0}\nContinue?",
@@ -4576,7 +4662,6 @@ var TEMPLATES={
 "体检完成（{0}）：没有发现常见问题。":"Checkup finished ({0}): no common problems found.",
 "体检完成（{0}），发现 {1} 类问题：\n{2}\n体检只查看，没有修改任何内容。":"Checkup finished ({0}): {1} kinds of problems found:\n{2}\nThe checkup only looks; nothing was changed.",
 "选区里没有可以提取的{0}。":"There is no {0} to extract in the selection.",
-"已把{0}写到右边一列（{1} 行有结果），原列不变。":"The {0} was written to the column on the right ({1} rows have a result). The original column is unchanged.",
 "已在右边一列写好打码后的内容（{0} 个），原数据不动。发给别人时复制右边这列，或删掉原来那列。":"Masked content was written to the column on the right ({0}); the original data is unchanged. When sharing, copy the right column or delete the original one.",
 "合计：{0}{1}（{2} 个单元格{3}{4}）。结果没有写进表格，需要的话请手动填写。":"Total: {0}{1} ({2} cells{3}{4}). The result was not written to the sheet; type it in if you need it.",
 "，单位不统一：{0}":", units differ: {0}",
@@ -4605,13 +4690,11 @@ var TEMPLATES={
 "已替换 {0} 处。":"{0} places replaced.",
 "已在选区后插入 {0} 行 × {1} 列表格，原文字保留。":"A table of {0} rows × {1} columns was inserted after the selection; the original text is kept.",
 "已把 {0} 张嵌入型图片统一为第一张的宽度（约 {1} 厘米），高度按各自比例变化，不会变形。":"{0} inline pictures now have the width of the first one (about {1} cm). Heights follow in proportion, so nothing is distorted.",
-"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。{2}":"{0} pictures wider than the text area were reduced to {1} cm in proportion. {2}",
 "选区里的图片都没有超出版心（{0} 厘米），没有修改。{1}":"No picture in the selection is wider than the text area ({0} cm). Nothing was changed. {1}",
 "已按周围正文设置{0}。":"Set to match the surrounding text: {0}.",
 "字体“{0}”{1}":"font “{0}”{1}",
 "、{0} 号":", {0} pt",
 "{0} 号字":"{0} pt",
-"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先裁剪多余背景，再执行。":"{0} pictures do not have the proportions of an ID card (about 1.59:1). Crop the extra background first.",
 "已把 {0} 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，印出来后用尺子量一下。":"{0} pictures set to 8.56 × 5.4 cm. Choose “Actual size” when printing and measure the result.",
 "已在末尾生成 {0} 页幻灯片。":"{0} slides were created at the end.",
 "全部 {0} 处文字已经是“{1}”，不需要修改。":"All {0} pieces of text already use “{1}”. Nothing to change.",
@@ -4785,14 +4868,12 @@ var TEMPLATES={
 "已检查 {0} 个号码：{1} 个有效，{2} 个有问题（结果写在右侧一列）。":"{0} numbers checked: {1} valid, {2} with problems (results are in the column on the right).",
 "将修改 {0} 个单元格：英文字母和数字改成半角，半角片假名改成全角（中日文标点和全角空格不动）。\n例：{1} → {2}\n是否执行？":"{0} cells will change: letters and digits to half-width, half-width katakana to full-width (punctuation and full-width spaces stay).\nExample: {1} → {2}\nContinue?",
 "已统一 {0} 个单元格。WPS 撤销可能不能恢复这一步，重要文件请先备份。":"{0} cells unified. Undo in WPS may not restore this step, so back up important files first.",
-"其中 {0} 个日期不在对应年号范围内，已标出。":"{0} dates are outside the range of their era and are marked.",
 "将统一 {0} 个邮编：日本 7 位写成 123-4567，中国 6 位去掉空格；单元格会设为文本格式，避免开头的 0 丢失。\n例：{1} → {2}\n是否执行？":"{0} postal codes will be unified: Japanese 7-digit codes as 123-4567, Chinese 6-digit codes without spaces. The cells are set to text so leading zeros are kept.\nExample: {1} → {2}\nContinue?",
 "已统一 {0} 个邮编。":"{0} postal codes unified.",
 "已在右侧写入 {0} 个读音公式。只有在本表格里用日文输入法打出的文字才有读音信息；从别处粘贴来的文字会原样显示。":"{0} reading formulas were written on the right. Only text typed here with a Japanese input method has reading information; pasted text is shown as it is.",
 "，有几个候选 {0} 个（黄色，请自己选）":", {0} with several candidates (yellow, please choose)",
 "第 {0} 段字号小于 9 磅。":"Paragraph {0} is smaller than 9 pt.",
 "第 {0} 段缩进超出页面宽度。":"The indent of paragraph {0} is wider than the page.",
-"第 {0} 个表格允许跨页断行。":"Table {0} allows rows to break across pages.",
 "第 {0} 页可能是空白页（请在打印预览核对图片）。":"Page {0} may be blank (check pictures in Print Preview).",
 "打印前检查：{0}{1}\n请在打印预览确认页边距、图片和分页。":"Print check: {0}{1}\nCheck margins, pictures and page breaks in Print Preview.",
 "预估页数：{0}（以打印预览为准）。":"Estimated pages: {0} (Print Preview is exact).",
@@ -4836,10 +4917,8 @@ var TEMPLATES={
 "已复制 {0} 张工作表到当前工作簿。原文件没有改动。":"{0} sheets were copied to the current workbook. The originals were not changed.",
 "已把 {0} 个文件的 {1} 行数据合并到新工作表“{2}”，共 {3} 列（表头不同的列各自单独一列）。原文件没有改动。":"{1} rows from {0} files were combined in the new sheet “{2}” with {3} columns (columns with different headers stay separate). The originals were not changed.",
 "将为 {0} 个格子生成{1}，插到右边一列，并把这些行调高、这一列调宽。\n图片同时保存在“生成文件”文件夹里。是否继续？":"A {1} will be created for {0} cells and placed in the column on the right; the rows become taller and the column wider.\nThe pictures are also saved in the output folder. Continue?",
-"已在新工作表“{0}”里统计 {1} 人、{2} 天：{3}。原表不变。":"{1} people and {2} days were counted in the new sheet “{0}”: {3}. The original is unchanged.",
 "选区太大（超过 {0} 个单元格），请缩小范围。":"The selection is too large (more than {0} cells). Use a smaller range.",
 "已给 {0} 隔行填色（第一行当作表头不填）。用的是条件格式，排序、筛选、插入行后仍是隔行。再点一次取消。":"Banded rows added to {0} (the first row counts as the header). They stay banded after sorting, filtering and inserting rows. Click again to remove.",
-"已把{0}写到右边的 {1}（{2} 行有结果），原列不变。":"The {0} was written to {1} on the right ({2} rows have a result). The original column is unchanged.",
 "两块区域大小不同，按第一列的值对照：\n只在第一块里有 {0} 行，只在第二块里有 {1} 行，同一项目内容不同 {2} 行。\n将把这些行填色标出（只有一边有：橙色；内容不同：黄色）。\n{3}\n是否标出？":"The blocks differ in size, so they were compared by the first column:\n{0} rows only in the first, {1} rows only in the second, {2} rows with different content.\nThese rows will be colored (only on one side: orange; different: yellow).\n{3}\nMark them?",
 "已编号 1～{0}。增删行后再执行一次即可重新编号。":"Numbered 1 to {0}. After adding or deleting rows, run it again to renumber.",
 "已在 {0} 写入排名公式：最大的为第 1 名，并列名次相同；改数字后名次自动更新，原顺序不变。":"Rank formulas were written to {0}: the largest is 1st and ties share a rank. Ranks update when numbers change, and the order stays.",
@@ -4985,9 +5064,7 @@ var TEMPLATES={
 "，跳过 {0} 个标题":", {0} headings skipped",
 "，删除 {0} 个空行":", {0} empty lines deleted",
 "将删除选区内 {0} 个完整空段落，保留其他内容。是否执行？":"{0} empty paragraphs in the selection will be deleted; other content stays. Continue?",
-"已把 {0} 张超出版心的图片缩到 {1} 厘米宽，比例不变。表格里的图片还受列宽限制，请另外检查。":"{0} pictures wider than the text area were reduced to {1} cm in proportion. Pictures in tables are also limited by the column width; please check them.",
 "选区里的图片都没有超出版心（{0} 厘米），没有修改。":"No picture in the selection is wider than the text area ({0} cm). Nothing was changed.",
-"有 {0} 张图片的长宽比和身份证不符（应约为 1.59:1）。请先用 WPS 的“裁剪”去掉多余背景，再执行。":"{0} pictures do not have the proportions of an ID card (about 1.59:1). Crop the extra background in WPS first.",
 "已把 {0} 张图片设为 8.56×5.4 厘米。打印时请选“实际大小”，不要选“缩放到纸张”，印出来后用尺子量一下。证件复印件请注明用途。":"{0} pictures set to 8.56 × 5.4 cm. Choose “Actual size” when printing, not “Fit to paper”, and measure the result. Write the purpose on copies of ID documents.",
 "第 {0} 行":"Line {0}",
 "检查完了：错误 {0}、安全风险 {1}、容易出错 {2}、建议 {3}。":"Check finished: errors {0}, security risks {1}, bug-prone {2}, suggestions {3}.",
@@ -5064,7 +5141,7 @@ function build(){
 }
 // 拼起来的两段之间补空格、去掉多余的空格。
 function join(a,b){
-  if(!a||!b)return a+b;
+  if(!a||!b||/!$/.test(a)&&/^\$?[A-Z]{1,3}\$?\d/.test(b))return a+b; // 订单!D2:F8 中间不加空格
   if(/[.!?;,:)”…]$/.test(a)&&/^[A-Za-z0-9“(]/.test(b)&&!/^\d/.test(b)||/[.!?;]$/.test(a)&&/^\d/.test(b)&&/[A-Za-z)”][.!?;]$/.test(a))return a+' '+b;
   if(/\s$/.test(a)&&/^ /.test(b))return a+b.slice(1);
   if(/ $/.test(a)&&/^[.,;:!?)]/.test(b))return a.slice(0,-1)+b;
@@ -5079,6 +5156,7 @@ function fill(to,args){
 function bare(s){return String(s||'').replace(/“[^”]*”|「[^」]*」/g,'');}
 function value(s,depth){
   if(!s||!CJK.test(s))return s;
+  var more=s.match(/^([\s\S]+?) ?等$/);if(more&&(!CJK.test(more[1])||/[“”、]/.test(more[1])))return value(more[1],depth)+' and more';
   var list=/[、；]/.test(s)&&!has.call(WORDS,s.trim())?s.split(/([、；])/).map(function(p,i){if(i%2)return p==='；'?'; ':', ';var x=CJK.test(p)?exact(p,depth+1):p;return x===null?'一':x;}).join(''):'一';
   if(!CJK.test(list))return list;
   var r=exact(s,depth+1);if(r!==null)return r;
@@ -5094,6 +5172,7 @@ function exact(s,depth){
   var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),k=m[2];
   if(!k)return s;
   if(has.call(WORDS,k))return m[1]+WORDS[k]+m[3];
+  var dot=k.match(/^([●·•] ?)([\s\S]+)$/);if(dot&&depth<6){var rest=exact(dot[2],depth+1);if(rest!==null)return m[1]+dot[1]+rest+m[3];}
   if(depth>4)return null;
   if(!rules)build();
   // “错别字 3 处、标点 6 处”：每一项都认得时，一项一项换。
@@ -5101,11 +5180,13 @@ function exact(s,depth){
   for(var i=0;i<rules.length;i++){
     var r=rules[i];if(r.weight<1||k.indexOf(r.longest)<0)continue;
     var g=k.match(r.re);if(!g)continue;
+    // 以 {0} 开头、本身只有一行的句式，不能把前面几行都当成 {0}。
+    if(/^\^?\(/.test(r.re.source)&&/\n/.test(g[1])&&!/\\n|\n/.test(r.re.source.replace(/\[\\s\\S\]|\[\^\\n\]/g,'')))continue;
     var args=[];r.order.forEach(function(n,j){args[n]=value(g[j+1],depth);});
     // 固定的字太少的句式，套上以后还有没换掉的中文整句，多半是套错了。
     if(r.weight<3&&args.some(function(a){return /[一-鿿]{6,}/.test(a||'');}))continue;
     // 会变的部分里还有带逗号、句号的中文，说明把后半句也套进去了：换下一个句式。
-    if(r.order.some(function(n,j){var raw=bare(g[j+1]),last=j===r.order.length-1&&!r.next[j];return CJK.test(bare(args[n]))&&/[，。；？]/.test(raw)||/：/.test(raw)&&!last&&r.next[j].charAt(0)!=='：'&&!/^[（(]/.test(r.next[j]);}))continue;
+    if(r.order.some(function(n,j){var raw=bare(g[j+1]).replace(/\d+ 行 × \d+ 列表格：/g,''),last=j===r.order.length-1&&!r.next[j];return CJK.test(bare(args[n]))&&/[，。；？]/.test(raw)||/：/.test(raw)&&!last&&r.next[j].charAt(0)!=='：'&&!/^[（(]/.test(r.next[j]);}))continue;
     return m[1]+fill(r.to,args)+m[3];
   }
   // “发现：……”这种：冒号前面认得，后面另外换。
@@ -5122,7 +5203,7 @@ function sentences(s,depth){
   for(var i=0;i<parts.length;){
     var hit=null,n=1;
     for(var j=Math.min(parts.length,i+6);j>i;j--){var t=parts.slice(i,j).join('');if(!t.trim()||!CJK.test(t)){if(j===i+1){hit=t;n=1;}continue;}var x=exact(t,depth+1);if(x!==null){hit=x;n=j-i;ok=true;break;}}
-    if(hit===null){hit=parts[i];if(CJK.test(hit)){var y=hit.indexOf('\n')<0&&s.indexOf('\n')>=0?sentences(hit,depth+1):null;if(y){hit=y;ok=true;}}}
+    if(hit===null){hit=parts[i];if(CJK.test(hit)){var y=hit.indexOf('\n')<0&&s.indexOf('\n')>=0?sentences(hit,depth+1):null;if(y){hit=y;ok=true;}else if(!strictNow&&/[。？！]\s*$/.test(hit)){y=outside(hit);if(!CJK.test(bare(y))){hit=y;ok=true;}}}}
     out=join(out,hit);i+=n;
   }
   return ok?out:null;
@@ -5134,15 +5215,18 @@ function pieces(s){
   if(!hit)return s;
   return r.replace(/ *： */g,': ').replace(/ *[，、] */g,', ').replace(/ *。 */g,'. ').replace(/ *； */g,'; ').replace(/ *（ */g,' (').replace(/ *） */g,') ').replace(/“ +/g,'“').replace(/ +”/g,'”').replace(/ +([.,;:)])/g,'$1').replace(/\( +/g,'(').replace(/ {2,}/g,' ').replace(/^ | $/g,'');
 }
+// 引号里的（用户的标题、名字）整段认得才换，不拆开换词。
+function outside(s){var kept=[],r=pieces(s.replace(/“[^”]*”/g,function(m){var x=exact(m.slice(1,-1),4);kept.push(x===null?m:'“'+x+'”');return '\uE200'+(kept.length-1)+'\uE201';}));return r.replace(/\uE200(\d+)\uE201/g,function(m,i){return kept[i];});}
 var FILE=/^[^\r\n：，。；！？“”「」]{1,120}\.(?:pdf|docx?|docm|wps|xlsx?|xlsm|et|csv|pptx?|dps|txt|md|png|jpe?g|gif|webp|zip|json)$/i;
 // 句子已经是英文，只剩中文标点：换成英文标点。
-function tidy(s){return /[A-Za-z]/.test(s)&&/[、。，；：（）]/.test(s)?s.replace(/ *[、，] */g,', ').replace(/ *； */g,'; ').replace(/ *： */g,': ').replace(/ *（ */g,' (').replace(/ *）/g,')').replace(/ *。 */g,'. ').replace(/([.!?])\. /g,'$1 ').replace(/ +(\n|$)/g,'$1'):s;}
+function tidy(s){return /[A-Za-z]/.test(s)&&/[、。，；：（）～]/.test(s)?s.replace(/(\d) *～ *(\d)/g,'$1–$2').replace(/ *[、，] */g,', ').replace(/ *； */g,'; ').replace(/ *： */g,': ').replace(/ *（ */g,' (').replace(/ *）/g,')').replace(/ *。 */g,'. ').replace(/([.!?])\. /g,'$1 ').replace(/ +(\n|$)/g,'$1'):s;}
 // 只有一个的时候用单数：1 rows were → 1 row was。
-var ONE=/(^|[^\d.,])1 ((?:[a-z-]+ ){0,2}?)(cells|rows|columns|files|documents|paragraphs|pictures|headings|sheets|slides|records|entries|comments|problems|places|workdays|pages|lines|tables|items|cards|names|people|periods|typos|objects|sections|types|fonts|texts|steps|parts|days|codes|barcodes|groups|sentences|changes|formulas|amounts|modules|workflows|copies)( already| could)?( have| were| are)?(?![A-Za-z])/g;
+var ONE=/(^|[^\d.,])1 ((?:[a-z-]+ ){0,2}?)(cells|rows|columns|files|documents|paragraphs|pictures|headings|sheets|slides|records|entries|comments|problems|places|workdays|pages|lines|tables|items|cards|names|people|periods|typos|objects|sections|types|fonts|texts|steps|parts|days|codes|barcodes|groups|sentences|changes|formulas|amounts|differences|numbers|modules|workflows|copies|titles|sets|watermarks|breaks|endings)( already| could)?( have| were| are)?(?![A-Za-z])/g;
 function singular(w){return w==='people'?'person':w==='copies'?'copy':w==='entries'?'entry':w.slice(0,-1);}
 function one(s){return s.replace(ONE,function(m,a,adj,w,adv,v){return a+'1 '+adj+singular(w)+(adv||'')+(v?{' have':' has',' were':' was',' are':' is'}[v]:'');});}
+var strictNow=false;
 function translate(s,strict){
-  s=String(s);if(!CJK.test(s))return tidy(s);
+  s=String(s);if(!CJK.test(s))return tidy(s);strictNow=!!strict;
   var key=(strict?'1':'0')+s;if(has.call(cache,key))return cache[key];
   var r=exact(s,0);if(r===null)r=sentences(s,0);
   if(r===null){r=strict||FILE.test(s.trim())?s:pieces(s);if(CJK.test(bare(r)))r=s;} // 整段是文件名的，用户的“会议纪要.docx”原样显示

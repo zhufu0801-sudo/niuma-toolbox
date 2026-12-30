@@ -138,7 +138,7 @@
     var list=ps.items.filter(function(p){return !p.tableNestingLevel;}).map(function(p){var lv=Number(p.outlineLevel);if(!(lv>=1&&lv<=9))lv=styleLevel(p.style);return {text:p.text,level:lv,style:p.style};});
     var name='';try{var props=context.document.properties;props.load('title');await context.sync();name=String(props.title||'');}catch(ignore){}
     var D=root.OfficeDocOutline,out=D.build(list,{name:name});
-    if(!o.confirmed)return {confirm:D.summary(out)+'\n\n将生成新的 PPT 并打开（标题：'+out.title+'），原文档不变。是否继续？'};
+    if(!o.confirmed)return {confirm:D.summary(out)+'\n\n将生成新的 PPT 并打开（标题：'+root.OfficeDocOutline.mine(out.title)+'），原文档不变。是否继续？'};
     var theme=root.OfficeI18n&&root.OfficeI18n.lang&&root.OfficeI18n.lang()==='ja'?'wa':'midnight';
     try{root.localStorage.setItem('officeToolbox.studio.draft',JSON.stringify({title:out.title,subtitle:out.subtitle,outline:out.outline,theme:theme,at:Date.now()}));}catch(ignore){}
     var session=await (await root.fetch('/api/session')).json();
