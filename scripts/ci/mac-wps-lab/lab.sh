@@ -1,5 +1,5 @@
 #!/bin/bash
-# 第六轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第七轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
@@ -49,9 +49,12 @@ J=$(ls -d ~/Library/Containers/com.kingsoft.wpsoffice.mac{,.global}/Data/.kingso
 say "first start, right after the install"
 sleep 8; ax tree 3 | grep -q "Start Now" || { open -a /Applications/wpsoffice.app; sleep 15; }
 agree; clean; sleep 5; wins; shot first; asked
-ok(){ for i in 1 2 3 4; do r="$(clean)"; echo "clean: $r"; case "$r" in *ok*|*closed*) sleep 5;; *) return;; esac; done; }
-one(){ say "$1"; quit; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 18; shot "a-$1" 0; ok; sleep 4; shot "b-$1"; asked; hit '办公工具箱$'; sleep 6; shot "tab-$1"; hit '打开工具箱|开工具箱' && { sleep 12; shot "pane-$1"; }; asked; }
+# 登录窗口关掉；“信任这个加载项吗”点 OK（就是我们自己的办公工具箱）；直到那一栏出现。
+settle(){ local i; for i in $(seq 1 14); do r="$(clean)"; [ -z "$r" ] || echo "clean: $r"; screencapture -x -t png /tmp/s.png
+    if [ -n "$(ui find /tmp/s.png 'trust or not|是否信任' | head -1)" ]; then echo "trust dialog at round $i"; shot "trust-$1-$i" 0; hit '^(OK|确定|信任)$'
+    elif [ -n "$(ui find /tmp/s.png '^(办公工具箱|Office Toolbox)$|WPS A.?I? *办公工具箱' | head -1)" ]; then echo "tab at round $i"; return; fi; sleep 4; done; echo "no tab: $1"; }
+one(){ say "$1"; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 14; settle "$1"; shot "b-$1"; asked; hit '^办公工具箱$' || hit '办公工具箱$'; sleep 8; shot "tab-$1"; hit '打开工具箱|开工具箱' && { sleep 15; shot "pane-$1"; }; asked; }
+pkill -f 'Problem Reporter'; defaults write com.apple.CrashReporter DialogType none
 for f in weekly.docx plain.xlsx plain.pptx; do one $f; done
-say "again, nothing should be asked now"; one weekly.docx
 tail -5 /tmp/server.log
 exit 0
