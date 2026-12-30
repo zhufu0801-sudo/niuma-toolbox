@@ -201,7 +201,7 @@ test('GitHub 自动测试：三个系统跑测试，Mac 上装一次、检查、
   assert.match(root('scripts/ci/mac-install.sh'),/build-release\.mjs --base \. .*--out release --only mac/);
   for(const f of ['scripts/ci/secret-check.mjs','scripts/ci/mac-check.mjs','scripts/ci/mac-install.sh'])assert.ok(fs.existsSync(new URL('../'+f,import.meta.url)),f);
   // 日文包把默认语言改成 ja：settings.mjs 里的写法要能对上
-  assert.ok(root('lib/settings.mjs').includes("ui:{language:'auto'"));assert.match(root('scripts/package/build-release.mjs'),/s\.replace\("ui:\{language:'auto'","ui:\{language:'ja'"\)/);
+  assert.ok(root('lib/settings.mjs').includes("ui:{language:'auto'"));assert.match(root('scripts/package/build-release.mjs'),/patch\(settings,"ui:\{language:'auto'",`ui:\{language:'\$\{lang\}'`\)/);
   // Mac 安装：Node 要 22 以上
   assert.match(root('scripts/package-mac/install.command'),/"\$major" -ge 22/);
 });

@@ -52,7 +52,7 @@
   async function insertTransfer(a,h,d){
     var target=position(a,h,d),transfer=await api('GET');
     if(position(a,h,active(a,h))!==target)throw Error('当前文档、工作表或选区已切换，请重新点击插入。');
-    if(!L.ask('将中转区的'+(transfer.block.type==='table'?'表格':'文字')+'插入当前'+labels[h]+'文档？原内容不会被删除。'))return '已取消。';
+    if(!L.ask('将中转区的'+(window.OfficeI18n&&OfficeI18n.block?OfficeI18n.block(transfer.block.type):transfer.block.type==='table'?'表格':'文字')+'插入当前'+labels[h]+'文档？原内容不会被删除。'))return '已取消。';
     d=active(a,h);if(position(a,h,d)!==target)throw Error('当前文档、工作表或选区已切换，请重新点击插入。');
     return insertBlock(a,h,d,transfer.block,'中转内容');
   }

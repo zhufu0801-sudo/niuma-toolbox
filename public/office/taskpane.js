@@ -32,7 +32,7 @@
   var pendingOptions={},pendingGeneral=false,cardData=[];
   function cardNote(text){var n=$('cardNote');n.hidden=!text;n.textContent=t(text||'');}
   function cardRender(){var ul=$('cardList');ul.textContent='';if(!cardData.length){cardNote('还没有卡片。选中文字或表格后点“把选区存成卡片”。');return;}cardNote('');
-    cardData.forEach(function(c){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),btn=document.createElement('button');b.textContent=c.title||'';b.setAttribute('translate','no');s.textContent=t(c.block&&c.block.type==='table'?'表格':'文字');d.append(b,s);btn.type='button';btn.textContent=t('插入');btn.onclick=function(){go('insertCard',{card:c});};li.append(d,btn);ul.append(li);});}
+    cardData.forEach(function(c){var li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span'),btn=document.createElement('button');b.textContent=c.title||'';b.setAttribute('translate','no');s.textContent=I&&I.lang()==='en'?I.block(c.block&&c.block.type):t(c.block&&c.block.type==='table'?'表格':'文字');d.append(b,s);btn.type='button';btn.textContent=t('插入');btn.onclick=function(){go('insertCard',{card:c});};li.append(d,btn);ul.append(li);});}
   async function loadCards(){if(!T.cards||!root.fetch)return;try{cardData=await T.cards(root.fetch.bind(root));cardRender();}catch(e){cardData=[];$('cardList').textContent='';cardNote(String(e&&e.message||e));}}
   // ---- 快捷键（共享运行时）----
   function keysSupported(){try{return !!(root.Office.context.requirements.isSetSupported('SharedRuntime','1.1')&&root.Office.actions);}catch(e){return false;}}

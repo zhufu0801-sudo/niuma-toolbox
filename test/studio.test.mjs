@@ -17,6 +17,7 @@ test('automatic pagination retains all points and all layout objects fit inside 
   const text=plan.pages.flatMap(p=>p.elements.filter(e=>e.type==='text').map(e=>e.text));
   for(const point of points)assert.ok(text.includes(point),point);
   for(const page of plan.pages)for(const item of page.elements){assert.ok(item.x>=0&&item.y>=0);assert.ok(item.x+item.w<=1280);assert.ok(item.y+item.h<=720);}
+  assert.deepEqual(wrapText('Project progress report',200,20),['Project ','progress ','report'].reduce((a,w)=>{const l=a.at(-1);if(l!==undefined&&(l+w.trimEnd()).length*.58<=10)a[a.length-1]=l+w;else a.push(w);return a;},[]));for(const line of wrapText('Collected user feedback and improved 工作流程 workflow',160,20))assert.doesNotMatch(line,/^(?:ser|eedback|orkflow|mproved)/);assert.equal(wrapText('Supercalifragilisticexpialidocious',100,20).join(''),'Supercalifragilisticexpialidocious');
   const emoji='🙂中文 ABC';assert.equal(wrapText(emoji,50,20).join(''),emoji);
 });
 for(const theme of Object.keys(themes))test(`${theme}: exports a native editable PPTX with the same number of pages as the preview`,async()=>{

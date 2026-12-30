@@ -114,6 +114,11 @@ function Register-Office {
   if (Test-Path -LiteralPath $idPath) { $id = (Get-Content -LiteralPath $idPath -Raw).Trim() } else { $id = [Guid]::NewGuid().ToString(); Set-Content -LiteralPath $idPath -Value $id -Encoding ASCII }
   $version = (Get-Content -LiteralPath (Join-Path $appDirectory 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version + '.0'
   $template = Get-Content -LiteralPath (Join-Path $appDirectory 'public\office\manifest-template.xml') -Raw -Encoding UTF8
+  # 顶部那一栏的语言由 Office 按自己的显示语言选。装的是英文：一律英文；装的是中文、日文：英文 Office 里也照旧用中文。lib/mac-install.mjs 里有同样的一步。
+  if ($lang -eq 'en') {
+    $template = [regex]::Replace($template, 'DefaultValue="[^"]*"(/?>)((?:<(?:bt:)?Override [^>]*/>)+)', { param($m) $en = [regex]::Match($m.Groups[2].Value, 'Locale="en-US" Value="([^"]*)"'); if ($en.Success) { 'DefaultValue="' + $en.Groups[1].Value + '"' + $m.Groups[1].Value } else { $m.Value } })
+    $template = $template.Replace('<DefaultLocale>zh-CN<', '<DefaultLocale>en-US<')
+  } else { $template = [regex]::Replace($template, '<(?:bt:)?Override Locale="en-[A-Z]+" Value="[^"]*"/>', '') }
   $manifest = $template.Replace('{{ID}}', $id).Replace('{{BASE}}', 'https://localhost:39128').Replace('{{VERSION}}', $version)
   $office = Find-Office
   if ($office.shortcuts -and -not $NoOfficeShortcuts) {

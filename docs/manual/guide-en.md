@@ -15,7 +15,7 @@ This is a public beta. Try important files on a copy first. Chapter 12 lists wha
 | Put several files into one PDF | 3 Merging and two-sided scans |
 | Rotate, delete, insert or split pages | 4 Arranging pages |
 | Add page numbers, watermarks, headers | 5 Text on pages |
-| Add stamps, seam stamps, signatures | 6 Stamps and signatures |
+| Add stamps, edge stamps, signatures | 6 Stamps and signatures |
 | Compress, extract, convert to pictures | 7 Other PDF tasks |
 | Save several steps as a workflow | 8 Building a workflow |
 | Run many files and read the results | 9 Running a workflow |
@@ -164,7 +164,7 @@ The opacity goes from 0.1 to 0.6. Preview it so that it does not cover amounts, 
 
 ### Headers and footers
 
-Choose Headers and footers and enter fixed text or use {file} and {date}, then choose the position, font size and pages. Existing headers and footers are not replaced, so new text may overlap them.
+Choose Header and footer and enter fixed text or use {file} and {date}, then choose the position, font size and pages. Existing headers and footers are not replaced, so new text may overlap them.
 
 ### Several steps in a row
 
@@ -180,7 +180,7 @@ Open the final file and check at least the first and last page, the cover and an
 
 ### Using a stamp picture
 
-Choose Stamp / seam stamp and a transparent PNG. Set the pages, size and position. Sizes are in millimeters, and you can move the stamp a little left, right, up or down. Preview it, then create the copy. If the picture has wide transparent edges, crop it first.
+Choose Stamp / edge stamp and a transparent PNG. Set the pages, size and position. Sizes are in millimeters, and you can move the stamp a little left, right, up or down. Preview it, then create the copy. If the picture has wide transparent edges, crop it first.
 
 ### Making a text stamp
 
@@ -188,9 +188,9 @@ If you do not choose a picture, enter the stamp text and choose a round or squar
 
 A stamp made here is for marking and layout only. It does not represent any organization's approval or a certified electronic seal. For official stamps, use the approved picture and process of your organization.
 
-### Seam stamps
+### Edge stamps
 
-Tick Seam stamp and set the height. The stamp is cut into strips along the right edge of the pages. The more pages, the narrower each strip: with more than 20 pages, zoom in to check, and print a sample to see the margins.
+Tick Edge stamp and set the height. The stamp is cut into strips along the right edge of the pages. The more pages, the narrower each strip: with more than 20 pages, zoom in to check, and print a sample to see the margins.
 
 ### Handwritten signatures
 
@@ -220,7 +220,7 @@ Extract text writes the selectable text page by page. It does not read scans. Ex
 
 PDF to pictures offers 150 or 200 dpi, a page range, and up to 100 pages at a time. Pictures to PDF accepts JPG, JPEG and PNG, on A4 or at the size of each picture. Put the pictures in order first.
 
-### Clear file information
+### Remove file information
 
 This clears the author, title and other information stored with the file. It does not remove names in the text, pictures, comments or hidden content, and it does not replace masking. Check the content before you send it.
 
@@ -297,7 +297,7 @@ The PDF workspace creates new files, and workflows copy files before working. Si
 
 Before you give content to an external AI or another person, you can mask it and then check the result by hand. The masking table may contain the original text, so keep it apart from the finished files. Without the table, the original text may not be restorable.
 
-Clear file information only removes some stored information. This version does not offer reliable masking for everything inside a PDF.
+Remove file information only removes some stored information. This version does not offer reliable masking for everything inside a PDF.
 
 ### AI and MCP
 

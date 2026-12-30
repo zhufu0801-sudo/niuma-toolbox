@@ -46,7 +46,7 @@
     var el=document.createElement('div'),title=document.createElement('div'),meta=document.createElement('div'),actions=document.createElement('div'),ins=document.createElement('button'),del=document.createElement('button');
     el.className='card-item';if(card.sourceHost)el.dataset.source=card.sourceHost;el.draggable=true;el.title='按住可以直接拖进文档';title.className='card-title';title.textContent=I18n?I18n.t(String(card.title).replace(/^(\d+ 行 × \d+ 列表格：)?([\s\S]*)$/,function(all,head,rest){return (head||'')+I18n.mark(rest);})):card.title;
     title.setAttribute('translate','no');
-    meta.className='card-meta';meta.textContent=(card.block.type==='table'?'表格':'文字')+' · 来自'+mark(sourceName(card.sourceHost))+' · '+new Date(card.created).toLocaleString(I18n&&I18n.lang()!=='zh'?(I18n.lang()==='ja'?'ja-JP':'en-US'):'zh-CN');
+    meta.className='card-meta';meta.textContent=(I18n&&I18n.block?I18n.block(card.block.type):card.block.type==='table'?'表格':'文字')+' · 来自'+mark(sourceName(card.sourceHost))+' · '+new Date(card.created).toLocaleString(I18n&&I18n.lang()!=='zh'?(I18n.lang()==='ja'?'ja-JP':'en-US'):'zh-CN');
     actions.className='card-actions';ins.type='button';ins.className='insert';ins.textContent=card.source?'普通插入':'插入';del.type='button';del.textContent='删除';
     ins.onclick=function(){run('insertCard',{block:card.block,format:card.format});};
     del.onclick=function(){if(card.source&&!window.confirm('删除这个联动模块后，其目标内容仍保留，但无法继续更新。确定删除吗？'))return;OfficeTools.cards.remove(card.id).then(function(){status('已删除卡片。');renderCards();},function(e){status('未完成：'+e.message,true);});};

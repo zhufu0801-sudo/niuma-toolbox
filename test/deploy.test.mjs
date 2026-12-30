@@ -23,11 +23,11 @@ test('安装脚本：企业预设只在文件不存在时复制，支持无人�
   assert.match(ps, /ConvertFrom-Json \| Out-Null \} catch \{ throw/);
   assert.match(ps,/Copy-Preset\r?\n  if \(\$chosen/);
 });
-test('启动脚本：每条报错都有中文和日文', () => {
+test('启动脚本：每条报错都有中文、日文和英文', () => {
   const ps = fs.readFileSync(here('Launch.ps1'), 'utf8');
   const keys = [...ps.matchAll(/\(T '([a-z]+)'\)/g)].map(m => m[1]);
   assert.ok(keys.length >= 8);
-  for (const k of new Set(keys)) assert.match(ps, new RegExp(`\\n  ${k} +=  ?@\\('[^']+', '[^']*[ぁ-んァ-ン][^']*'\\)`), k);
+  for (const k of new Set(keys)) assert.match(ps, new RegExp(`\\n  ${k} +=  ?@\\('[^']+', '[^']*[ぁ-んァ-ン][^']*', '[\\x20-\\x26\\x28-\\x7e]+'\\)`), k);
   assert.doesNotMatch(ps.replace(/\$texts = @\{[\s\S]*?\n\}/, ''), /throw '[^']*[一-鿿]/);
 });
 test('安装包瘦身：删除源码映射、类型声明、说明文档和浏览器版构建，许可证保留', async t => {
