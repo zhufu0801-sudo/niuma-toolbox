@@ -4,30 +4,10 @@ const [,,HOST,FILE,LANG]=process.argv,BASE='http://127.0.0.1:39127',sessionId=ra
 const run=(c,a,ms=20000)=>new Promise(r=>execFile(c,a,{timeout:ms,maxBuffer:9e6},(e,o,x)=>r(String(o||'')+(e?' !'+String(x||e.message).slice(0,160):''))));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let token='';
 async function api(action,body={}){if(!token)token=(await (await fetch(BASE+'/api/session')).json()).token;const r=await fetch(BASE+'/api/mcp/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':token},body:JSON.stringify({...body,sessionId})});const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d;}
-const OK=['OK','确定','是','はい','Yes','信任'];
-const SCRIPT=`tell application "System Events"
- set r to ""
- repeat with p in (processes whose name is "wpsoffice" or name contains "promecef")
-  repeat with w in windows of p
-   try
-    set hit to missing value
-    repeat with b in buttons of w
-     if (name of b) is in {${OK.map(x=>'"'+x+'"').join(',')}} then set hit to b
-    end repeat
-    if hit is not missing value then
-     repeat with s in static texts of w
-      set r to r & (value of s as text) & " / "
-     end repeat
-     click hit
-     set r to r & "@@"
-    end if
-   end try
-  end repeat
- end repeat
- return r
-end tell`;
+// WPS 弹着自己的确认框时不理辅助功能，只能看屏幕找 OK 再点。
 let stop=false,said=[];
-const clicker=(async()=>{while(!stop){const t=(await run('osascript',['-e',SCRIPT],15000)).trim();if(t&&!t.startsWith('!'))said.push(...t.split('@@').map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean));await sleep(900);}})();
+const clicker=(async()=>{while(!stop){await run('screencapture',['-x','-t','png','/tmp/d.png']);const t=(await run('/tmp/ui',['dialog','/tmp/d.png'],25000)).trim(),m=/^(\d+) (\d+) ?(.*)$/s.exec(t);
+ if(m){said.push(m[3]);await run('/tmp/ui',['click',m[1],m[2]]);await sleep(700);}else await sleep(300);}})();
 const fmt={zh:'cn',ja:'ja',en:'iso'}[LANG];
 const PLAN={
  wps:[['proofCheck',{mode:'fix'}],['unifyDates',{format:fmt}],['removeBlankParas'],...(LANG==='zh'?[['addCjkSpace'],['superSubscript'],['rmbUpper'],['officialFormatCn']]:LANG==='ja'?[['jaStyle',{to:'plain',plain:'dearu'}],['businessFormatJa']]:[]),['tableBeautify'],['fixListNumbering',{scheme:'arabic',strip:'yes'}],['captionNumbers',{what:'both'}],['pictureFix'],['toc'],['insertToday',{format:fmt}],['workdayCalc',{start:'2026/12/21',end:'2027/1/8',region:LANG==='ja'?'jp':'cn'}],['approvalBox',{}],['printPreflight'],['sendCheck'],['deleteBlankPages'],['removeWatermark'],['proofCheck',{mode:'clear'}],['exportComments'],['backupFile'],['exportPdf'],['wordToPpt']],

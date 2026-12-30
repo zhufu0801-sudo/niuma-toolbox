@@ -22,6 +22,10 @@ case "ocr": for l in read(a[2]) { print("\(Int(l.x)),\(Int(l.y)) \(l.t)") }
 case "find":
   let re = try! NSRegularExpression(pattern: a[3])
   for l in read(a[2]) where re.firstMatch(in: l.t, range: NSRange(l.t.startIndex..., in: l.t)) != nil { print("\(Int(l.x)) \(Int(l.y)) \(l.t)") }
+case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那段话
+  let ls = read(a[2]); if let ok = ls.first(where: { ["OK", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
+    let t = ls.filter { $0.y < ok.y - 8 && $0.y > ok.y - 190 && abs($0.x - (ok.x - 90)) < 230 }.sorted { $0.y < $1.y }.map { $0.t }.joined(separator: " ")
+    print("\(Int(ok.x)) \(Int(ok.y)) \(t)") }
 case "click": click(Double(a[2])!, Double(a[3])!, 1)
 case "dclick": click(Double(a[2])!, Double(a[3])!, 2)
 default: print("?")
