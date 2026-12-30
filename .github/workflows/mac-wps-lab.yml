@@ -11,14 +11,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {edition: cn, os: macos-26}
-          - {edition: global, os: macos-26}
+          - {edition: cn, os: macos-26, lang: zh}
+          - {edition: global, os: macos-26, lang: ja}
+          - {edition: global, os: macos-26, lang: en}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Lab
-        run: bash scripts/ci/mac-wps-lab/lab.sh ${{ matrix.edition }}
+        run: bash scripts/ci/mac-wps-lab/lab.sh ${{ matrix.edition }} ${{ matrix.lang }}

@@ -1,8 +1,8 @@
 #!/bin/bash
-# 第七轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第八轮（三种语言各试常用功能）：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
-ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
+ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; WL="${2:-zh}"; case "$WL" in ja) SUF=-ja; AL=ja-JP; TAB=オフィスツールボックス; OPENT=ツールボックスを開く;; en) SUF=-en; AL=en-US; TAB="Office Toolbox"; OPENT="Open toolbox";; *) SUF=""; AL=zh-Hans-CN; TAB=办公工具箱; OPENT=打开工具箱;; esac; N=0; A="$(uname -m)"
 say(){ echo "== $(date +%H:%M:%S) $*"; }
 lim(){ perl -e 'alarm shift; exec @ARGV' "$@" 2>&1; }
 shot(){ N=$((N+1)); screencapture -x -t png /tmp/s.png 2>&1; sips -Z 1600 -s format jpeg -s formatOptions 45 /tmp/s.png --out /tmp/s2.jpg >/dev/null 2>&1; echo "@@SHOT-BEGIN $(printf %03d $N)-$1.jpg@@"; base64 -b 120 -i /tmp/s2.jpg; echo "@@SHOT-END@@"; echo "-- $1"; ui ocr /tmp/s.png | head -${2:-60}; }
@@ -11,8 +11,9 @@ asked(){ echo "requests: $(grep -c . /tmp/requests.log 2>/dev/null)"; cut -c1-15
 ui(){ perl -e 'alarm shift; exec @ARGV' 40 /tmp/ui "$@" 2>/dev/null; }
 ax(){ lim 60 osascript "$LAB/ax.applescript" wpsoffice "$@" | cut -c1-200; }
 # 金山的第一次打开画面：勾上条款（用户 12-30 同意了），点 Start Now。不点登录。
-agree(){ local r; r="$(lim 30 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'repeat with w in windows' -e 'repeat with c in checkboxes of w' -e 'if (name of c) contains "I have read" or (name of c) contains "已阅读" then' -e 'set {x, y} to position of c' -e 'set {cw, ch} to size of c' -e 'return ((x + 9) as integer as text) & " " & ((y + ch / 2) as integer as text)' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end tell')"; echo "checkbox at $r"; case "$r" in [0-9]*\ [0-9]*) /tmp/ui click $r;; *) return;; esac; sleep 2; shot agree-1 20; hit 'Start Now|开始使用|立即体验'; sleep 15; }
+agree(){ local r; r="$(lim 30 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'repeat with w in windows' -e 'repeat with c in checkboxes of w' -e 'set {x, y} to position of c' -e 'set {cw, ch} to size of c' -e 'return ((x + 9) as integer as text) & " " & ((y + ch / 2) as integer as text)' -e 'end repeat' -e 'end repeat' -e 'end tell')"; echo "checkbox at $r"; case "$r" in [0-9]*\ [0-9]*) /tmp/ui click $r;; *) return;; esac; sleep 2; shot agree-1 20; hit 'Start Now|开始使用|立即体验|立即使用|スタート|開始|今すぐ|始める'; sleep 15; }
 mkdir -p /tmp/lab
+defaults write -g AppleLanguages -array "$AL" en-US; defaults write -g AppleLocale "${AL//-/_}"
 swiftc -O "$LAB/ui.swift" -o /tmp/ui && echo ui-ok
 defaults write com.apple.dock autohide -bool true; defaults write com.apple.dock autohide-delay -float 1000; killall Dock
 brew install jakehilborn/jakehilborn/displayplacer >/dev/null 2>&1; ID=$(displayplacer list 2>/dev/null | awk '/Persistent screen id/{print $4;exit}'); displayplacer "id:$ID res:1920x1080 scaling:off" 2>&1 | head -2
@@ -29,7 +30,7 @@ ls /Applications/wpsoffice.app/Contents /Applications/wpsoffice.app/Contents/Sha
 find /Applications/wpsoffice.app \( -iname '*jsaddon*' -o -iname '*jsapi*' -o -iname 'oem.ini' -o -iname '*wpsjs*' -o -iname '*cef*framework*' \) | head -20
 
 say "toolbox from the download page"
-curl -fsSL -o /tmp/tb.zip https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip; mkdir -p /tmp/tb && unzip -q /tmp/tb.zip -d /tmp/tb; T=/tmp/tb/OfficeToolbox-0.17.0-macOS
+curl -fsSL -o /tmp/tb.zip https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS$SUF.zip; mkdir -p /tmp/tb && unzip -q /tmp/tb.zip -d /tmp/tb; T=/tmp/tb/OfficeToolbox-0.17.0-macOS$SUF
 for f in windows mac-install open-document studio; do cp "$LAB/fix/$f.mjs" "$T/app/lib/$f.mjs"; done   # 换上修好的四个文件
 bash "$T/install.command" </dev/null 2>&1 | tail -12
 APP=$(plutil -extract ProgramArguments json -o - ~/Library/LaunchAgents/com.officetoolbox.server.plist); echo "$APP"
@@ -40,21 +41,27 @@ cp "$LAB/docs.mjs" ./lab-docs.mjs; node lab-docs.mjs; rm lab-docs.mjs; cp "$LAB/
 where(){ find ~/Library/Containers ~/Library/Group\ Containers ~/.kingsoft -maxdepth 7 \( -name 'publish.xml*' -o -name jsaddons \) 2>/dev/null; ls -d ~/Library/Containers/*ingsoft* 2>/dev/null; }
 
 # 登录窗口只关掉，不登录；挡路的提示点 OK。
-clean(){ lim 40 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'set r to ""' -e 'repeat 3 times' -e 'repeat with w in (get windows)' -e 'try' -e 'set n to name of w as text' -e 'if n contains "Login" or n contains "登录" or n contains "Sign In" then' -e 'click (first button of w whose description is "close button")' -e 'set r to r & "closed " & n & "; "' -e 'delay 2' -e 'else if exists (button "OK" of w) then' -e 'click button "OK" of w' -e 'set r to r & "ok; "' -e 'delay 1' -e 'end if' -e 'end try' -e 'end repeat' -e 'end repeat' -e 'return r' -e 'end tell'; }
+clean(){ lim 40 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'set r to ""' -e 'repeat 3 times' -e 'repeat with w in (get windows)' -e 'try' -e 'set n to name of w as text' -e 'if n contains "Login" or n contains "登录" or n contains "ログイン" or n contains "サインイン" or n contains "Sign In" then' -e 'click (first button of w whose description is "close button")' -e 'set r to r & "closed " & n & "; "' -e 'delay 2' -e 'else if exists (button "OK" of w) then' -e 'click button "OK" of w' -e 'set r to r & "ok; "' -e 'delay 1' -e 'end if' -e 'end try' -e 'end repeat' -e 'end repeat' -e 'return r' -e 'end tell'; }
 wins(){ lim 20 osascript -e 'tell application "System Events" to tell process "wpsoffice" to get name of windows'; }
 quit(){ lim 10 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'keystroke "q" using command down' -e 'end tell'; sleep 5; pkill -x wpsoffice; pkill -f promecef; sleep 3; }
 look(){ open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 16; clean; sleep 5; wins; shot "$2-$1"; asked; }
 where
 J=$(ls -d ~/Library/Containers/com.kingsoft.wpsoffice.mac{,.global}/Data/.kingsoft/wps/jsaddons 2>/dev/null | head -1); ls -la "$J"
 say "first start, right after the install"
-sleep 8; ax tree 3 | grep -q "Start Now" || { open -a /Applications/wpsoffice.app; sleep 15; }
+sleep 8; ax tree 3 | grep -q AXCheckBox || { open -a /Applications/wpsoffice.app; sleep 15; }
 agree; clean; sleep 5; wins; shot first; asked
 # 登录窗口关掉；“信任这个加载项吗”点 OK（就是我们自己的办公工具箱）；直到那一栏出现。
 settle(){ local i; for i in $(seq 1 14); do r="$(clean)"; [ -z "$r" ] || echo "clean: $r"; screencapture -x -t png /tmp/s.png
-    if [ -n "$(ui find /tmp/s.png 'trust or not|是否信任' | head -1)" ]; then echo "trust dialog at round $i"; shot "trust-$1-$i" 0; hit '^(OK|确定|信任)$'
-    elif [ -n "$(ui find /tmp/s.png '^(办公工具箱|Office Toolbox)$|WPS A.?I? *办公工具箱' | head -1)" ]; then echo "tab at round $i"; return; fi; sleep 4; done; echo "no tab: $1"; }
-one(){ say "$1"; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 14; settle "$1"; shot "b-$1"; asked; hit '^办公工具箱$' || hit '办公工具箱$'; sleep 8; shot "tab-$1"; hit '打开工具箱|开工具箱' && { sleep 15; shot "pane-$1"; }; asked; }
+    if [ -n "$(ui find /tmp/s.png 'trust or not|信任|信頼' | head -1)" ]; then echo "trust dialog at round $i"; shot "trust-$1-$i" 0; hit '^(OK|确定|信任|はい)$'
+    elif [ -n "$(ui find /tmp/s.png "$TAB\$" | head -1)" ]; then echo "tab at round $i"; return; fi; sleep 4; done; echo "no tab: $1"; }
+one(){ say "$1"; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 14; settle "$1"; shot "b-$1"; asked; hit "^$TAB\$" || hit "$TAB\$"; sleep 8; shot "tab-$1"; hit "$OPENT|开工具箱" && { sleep 15; shot "pane-$1"; }; asked; }
 pkill -f 'Problem Reporter'; defaults write com.apple.CrashReporter DialogType none
-for f in weekly.docx plain.xlsx plain.pptx; do one $f; done
+for x in docx xlsx pptx; do cp "$LAB/f/$WL.$x" "/tmp/lab/test.$x"; done
+give(){ [ -f "$1" ] || return; echo "@@SHOT-BEGIN $2@@"; base64 -b 120 -i "$1"; echo "@@SHOT-END@@"; }
+for p in "wps docx" "et xlsx" "wpp pptx"; do set -- $p; one test.$2
+  hit '跳过引导|Skip the|スキップ' && { sleep 3; shot "pane2-$2" 0; }
+  perl -e 'alarm shift; exec @ARGV' 520 node "$LAB/drive.mjs" $1 /tmp/lab/test.$2 $WL 2>&1; shot "after-$2" 0
+  lim 10 osascript -e 'tell application "System Events" to keystroke "s" using command down'; sleep 5; shot "saved-$2" 0; clean; give /tmp/lab/test.$2 "result.$2"; done
+find /tmp/lab ~/Desktop ~/Documents -newer /tmp/lab/test.docx -type f 2>/dev/null | head -60; ls -la /tmp/lab
 tail -5 /tmp/server.log
 exit 0
