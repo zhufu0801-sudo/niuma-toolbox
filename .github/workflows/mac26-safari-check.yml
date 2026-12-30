@@ -1,0 +1,18 @@
+# 试验用（不合并）
+name: Mac 26 Safari check
+on:
+  push:
+    branches: [claude/mac26-safari-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: bash scripts/ci/mac26/run.sh
