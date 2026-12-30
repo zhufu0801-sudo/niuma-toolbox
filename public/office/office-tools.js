@@ -10,6 +10,8 @@
   // 写回文字时不让表格自己改（编号 001 变成 1）；写进格子里的提示不会被自动翻译，这里按界面语言给出。
   function keep(v){var S=root.OfficeSheetLogic;return S?S.keep(v):v;}
   function tx(s){var i=root.OfficeI18n;return i&&i.t?i.t(s):s;}
+  // 卡片标题前面的“4 行 × 4 列表格：”跟着界面语言换；后面是用户自己的内容，不翻译。
+  function cardTitle(card){var i=root.OfficeI18n,s=String(card&&card.title||'');return i&&i.mark?s.replace(/^(\d+ 行 × \d+ 列表格：)?([\s\S]*)$/,function(all,head,rest){return (head||'')+(rest?i.mark(rest):'');}):s;}
   // ---- Excel ----
   function selected(context,props){var r=context.workbook.getSelectedRange();r.load(props||'rowCount,columnCount,address');return r;}
   function limit(r,max){need(r.rowCount*r.columnCount<=(max||2000),'一次最多处理 '+(max||2000)+' 个单元格，请缩小选区。');}
@@ -185,18 +187,18 @@
   }
   async function saveCard(host,api,o){var block=await capture(host,api);if(block.type==='text')need(String(block.text).trim(),'请先选中要保存的文字或表格。');
     var f=o.fetch,k=await token(f),r=await f('/api/cards',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':k},body:JSON.stringify({block:block,sourceHost:SRC[host]})}),d=await body(r);
-    if(!r.ok)throw Error(d.error||'保存失败。');return '已设为内容模块：'+(d.card&&d.card.title||'');}
+    if(!r.ok)throw Error(d.error||'保存失败。');return '已设为内容模块：'+cardTitle(d.card);}
   // 写进 Excel 时，以 = + - @ 开头的文字加撇号，保持为文字，不会变成公式。
   function literal(v){v=cell(v);var S=root.OfficeSheetLogic;return S?S.paste(v):/^[=+\-@]/.test(v)?"'"+v:v;}
   async function insertCard(host,api,o){var card=o.card;need(card&&card.block,'请先选择一张内容卡片。');var b=card.block,rows=b.type==='table'?b.rows:null,text=b.type==='text'?String(b.text||''):'';
     if(host==='excel')return api.Excel.run(async function(context){var data=(rows||text.split('\n').map(function(l){return [l];})).map(function(row){return row.map(literal);}),w=Math.max.apply(null,data.map(function(r){return r.length;}));
       data=data.map(function(r){while(r.length<w)r.push('');return r;});var target=context.workbook.getSelectedRange().getCell(0,0).getResizedRange(data.length-1,w-1);target.load('values,address');await context.sync();
       var used=0;target.values.forEach(function(r){r.forEach(function(v){if(v!==''&&v!=null)used++;});});
-      if(used&&!o.confirmed)return {confirm:'目标区域有 '+used+' 个单元格已有内容，插入会覆盖它们。是否继续？'};target.values=data;await context.sync();return '已插入内容卡片：'+card.title;});
-    if(host==='word')return api.Word.run(async function(context){var sel=context.document.getSelection();if(rows)sel.insertTable(rows.length,rows[0].length,'After',rows.map(function(r){return r.map(cell);}));else sel.insertText(text,'End');await context.sync();return '已插入内容卡片：'+card.title;});
+      if(used&&!o.confirmed)return {confirm:'目标区域有 '+used+' 个单元格已有内容，插入会覆盖它们。是否继续？'};target.values=data;await context.sync();return '已插入内容卡片：'+cardTitle(card);});
+    if(host==='word')return api.Word.run(async function(context){var sel=context.document.getSelection();if(rows)sel.insertTable(rows.length,rows[0].length,'After',rows.map(function(r){return r.map(cell);}));else sel.insertText(text,'End');await context.sync();return '已插入内容卡片：'+cardTitle(card);});
     if(host==='powerpoint')return api.PowerPoint.run(async function(context){var sel=context.presentation.getSelectedSlides();sel.load('items');await context.sync();need(sel.items.length,'请先在左侧点一下要放入的幻灯片。');var sh=sel.items[0].shapes;
-      if(rows){try{sh.addTable(rows.length,rows[0].length,{values:rows.map(function(r){return r.map(cell);}),left:40,top:110});await context.sync();return '已插入内容卡片：'+card.title;}catch(e){text=rows.map(function(r){return r.join('\t');}).join('\n');}}
-      sh.addTextBox(text,{left:60,top:110,width:820,height:340});await context.sync();return '已插入内容卡片：'+card.title;});
+      if(rows){try{sh.addTable(rows.length,rows[0].length,{values:rows.map(function(r){return r.map(cell);}),left:40,top:110});await context.sync();return '已插入内容卡片：'+cardTitle(card);}catch(e){text=rows.map(function(r){return r.join('\t');}).join('\n');}}
+      sh.addTextBox(text,{left:60,top:110,width:820,height:340});await context.sync();return '已插入内容卡片：'+cardTitle(card);});
     throw Error('请在 Excel、Word 或 PowerPoint 中打开。');}
   // 备份当前文件：与 WPS 版一样复制磁盘上的文件到备份文件夹（带时间，不覆盖）；只认本机路径，OneDrive 上的文件请用“另存为”。
   function docUrl(api){var d;try{d=api.Office.context.document;}catch(e){return Promise.resolve('');}

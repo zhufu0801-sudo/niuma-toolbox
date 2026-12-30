@@ -24,6 +24,17 @@
   // 同一套页面在 Mac 上也用：按键名字、桌面图标名字、打开 Office 版的办法和 Windows 不一样，显示之前在这里统一换掉。
   var MAC=false;try{MAC=/mac/i.test(root.navigator.platform||'');}catch(ignore){}
   var MAC_TEXT={
+    // Mac 版 Office 没有的菜单，换成 Mac 上的做法（2026-12-30 在 Mac 上逐个执行时发现）。
+    'Excel 的插件接口不能直接导出 PDF。请用「文件 → 导出 → 创建 PDF/XPS」，文件名里加上日期，不会覆盖原文件。':'Excel 的插件接口不能直接导出 PDF。请用「文件 → 另存为」，文件格式选 PDF，文件名里加上日期，不会覆盖原文件。',
+    'Office 版请按 Ctrl+P，把“整页幻灯片”改成“讲义”里的每页 2～9 张，打印机选“Microsoft Print to PDF”可存成 PDF。':'Office 版请按 Command+P，在“布局”里选“讲义”（每页 2～9 张），再点左下角的 PDF 按钮可存成 PDF。',
+    'Ctrl+P を押し、「フルページサイズのスライド」を「配布資料」（1 ページ 2～9 枚）に変えてください。プリンターで「Microsoft Print to PDF」を選ぶと PDF にできます。':'Command+P を押し、「レイアウト」で「配布資料」（1 ページ 2～9 枚）を選んでください。左下の PDF ボタンで PDF にできます。',
+    '已清理。保存后再发送。（Office 版不检查隐藏文字和高亮，需要时请在“文件 → 信息 → 检查问题”里检查。）':'已清理。保存后再发送。（Office 版不检查隐藏文字和高亮，发送前请自己看一遍。）',
+    '片付けました。保存してから送ってください。（隠し文字などは「ファイル → 情報 → 問題のチェック」で確認できます。）':'片付けました。保存してから送ってください。（隠し文字と蛍光ペンは確認していないので、送る前にご自分で確認してください。）',
+    'PowerPoint 插件不能删除备注。手动做法：“文件 → 信息 → 检查问题 → 检查文档”，勾选“演示文稿备注”，检查后点“全部删除”（建议先另存一份）。':'PowerPoint 插件不能删除备注。手动做法：先另存一份，再在“视图 → 备注页”里逐页删掉备注。',
+    'Office 版请用 Excel 自带的：「数据 → 获取数据 → 来自文件 → 从文件夹」，选文件夹后点“合并”。WPS 版能直接选文件合并。':'Office 版请打开各个文件，右键工作表标签 → “移动或复制”，都复制到同一个工作簿，再用“多表合并”。WPS 版能直接选文件合并。',
+    'Excel の「データ → データの取得 → ファイルから → フォルダーから」でフォルダーを選び、「結合」を押してください。':'各ファイルを開き、シート見出しを右クリック →「移動またはコピー」で 1 つのブックに集めてから、「複数シートを結合」を使ってください。',
+    'Excel 插件不能直接存图片。手动做法：选中区域 → “开始 → 复制 → 复制为图片”，再粘贴到画图或聊天窗口里保存。':'Excel 插件不能直接存图片。手动做法：选中区域 → “开始 → 复制 → 复制为图片”，再粘贴到聊天窗口，或在“预览”里用“文件 → 从剪贴板新建”保存。',
+    'Excel 插件读不到电脑上的图片文件夹。手动做法：“插入 → 图片 → 此设备”，选中图片后在“图片格式 → 大小”里统一尺寸；Microsoft 365 可以用 IMAGE 函数按网址插图。':'Excel 插件读不到电脑上的图片文件夹。手动做法：“插入 → 图片 → 来自文件的图片”，选中图片后在“图片格式”里统一尺寸；Microsoft 365 可以用 IMAGE 函数按网址插图。',
     '在 WPS 顶部找到“办公工具箱”标签。Office 打开文件几秒后，顶部也会出现这个标签。':'在 WPS 顶部找到“办公工具箱”标签。在 Word、Excel、PowerPoint 里，点“开始 → 加载项 → 办公工具箱”打开。',
     'Office 版：打开 Word、Excel、PowerPoint 的文件后，顶部会自动出现“办公工具箱”。':'Office 版：在 Word、Excel、PowerPoint 里点“开始 → 加载项 → 办公工具箱”打开侧栏。',
     '需要时可重新运行 Start.cmd 选择安装到 Office。':'需要时可重新运行 install.command 选择安装到 Office。',
@@ -35,7 +46,7 @@
   function macPath(s){return s.replace(/((?:例如 ?|例：|（|e\.g\. ?|For example: ?))C:\\((?:[^\\\s（）。]+\\)*)([^\\\s（）。]+)/g,function(m,lead,dirs,name){return lead+'/Users/'+(lang==='ja'?'ユーザー名':lang==='en'?'you':'你的用户名')+'/Documents/'+name;});}
   function macSentence(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(MAC_TEXT,m[2])?m[1]+MAC_TEXT[m[2]]+m[3]:s;}
   // 复制、粘贴、撤销、保存这些在 Mac 上是 Command；Excel 的 Ctrl+E（快速填充）、Ctrl+G（定位）等在 Mac 上仍是 Control，不换。
-  function macKeys(s){return s.replace(/Ctrl\+([CVXZSA])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
+  function macKeys(s){return s.replace(/Ctrl\+([CVXZSAP])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
   function own(k){return lang==='ja'?(has.call(JA,k)?JA[k]:null):lang==='en'&&EN()&&has.call(EN().words,k)?EN().words[k]:null;}
   function mark(text){return MARK+String(text==null?'':text)+MARK;}
   function piece(s){var re=fragments();if(re)s=s.replace(re,function(m){return JA[m];});return s.replace(/“/g,'「').replace(/”/g,'」').replace(/，/g,'、');}
@@ -61,6 +72,8 @@
     if(has.call(JA,plain))return lead+JA[plain]+tail;
     for(var i=0;i<RULES.length;i++){var r=RULES[i];if(r[0].test(plain)){r[0].lastIndex=0;return lead+plain.replace(r[0],r[1])+tail;}}
     if(!/[一-鿿]/.test(plain))return lead+plain+tail;
+    // “● 有循环引用……”：前面的点是列表符号，后面的句子单独认。
+    var dot=body.match(/^([●·•] ?)([\s\S]+)$/);if(dot)return lead+dot[1]+translateCore(dot[2])+tail;
     // 整段就是一个文件名时原样显示：用户的“会议纪要.pdf”不能变成“議事録（中国語）.pdf”。
     if(FILE_NAME.test(plain)&&!SENTENCE.test(plain))return lead+plain+tail;
     var parts=body.split(MARK);for(var k=0;k<parts.length;k+=2)parts[k]=piece(parts[k]);

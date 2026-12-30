@@ -60,7 +60,7 @@
     zone.ondragover=function(e){e.preventDefault();try{e.dataTransfer.dropEffect='copy';}catch(ignore){}zone.classList.add('over');};
     zone.ondragleave=function(){zone.classList.remove('over');};
     zone.ondrop=function(e){e.preventDefault();zone.classList.remove('over');var got=readDrop(e.dataTransfer);if(!got){status('没有读到可以存的文字或表格，请先选中内容再拖进来。',true);return;}
-      OfficeTools.cards.add(got.block,'drop').then(function(card){status('已存成卡片：'+mark(card.title)+(got.cut?'（内容较多，只保存了前面一部分）':''));renderCards();},function(err){status('未完成：'+err.message,true);});};
+      OfficeTools.cards.add(got.block,'drop').then(function(card){status('已存成卡片：'+OfficeTools.lib.markTitle(card.title)+(got.cut?'（内容较多，只保存了前面一部分）':''));renderCards();},function(err){status('未完成：'+err.message,true);});};
     $('saveCardButton').onclick=function(){run('saveCard',{after:renderCards});};
     // 表格里按住选区拖动，WPS 只会在表格内部移动单元格，内容不会进到侧栏；所以表格窗口直接提示用按钮。
     if(h==='wpp'&&$('undoNote'))$('undoNote').textContent='部分演示操作无法撤销，建议先保存副本。';if(h==='et'){if($('undoNote'))$('undoNote').textContent='表格里的修改不能用撤销还原，重要文件请先点“备份当前文件”';zone.classList.add('sheet-hint');zone.querySelector('strong').textContent='表格里拖动选区只会移动单元格';zone.querySelector('small').textContent='请先选中区域，再点下面的“把当前选区设为模块”';zone.setAttribute('aria-label','表格里请用下面的按钮把选区存成模块');$('saveCardButton').classList.add('emphasis');}

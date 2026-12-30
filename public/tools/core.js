@@ -6,6 +6,8 @@
   var NAMES={wps:['文字','Writer'],et:['表格','Spreadsheets'],wpp:['演示','Presentation']},labels={};
   function i18n(){return root.OfficeI18n||null;}
   function mark(text){var t=i18n();return t?t.mark(text):String(text);}
+  // 卡片标题前面的“4 行 × 4 列表格：”是我们写的，要跟着界面语言换；后面才是用户的内容。
+  function markTitle(title){return String(title==null?'':title).replace(/^(\d+ 行 × \d+ 列表格：)?([\s\S]*)$/,function(all,head,rest){return (head||'')+(rest?mark(rest):'');});}
   Object.keys(NAMES).forEach(function(h){Object.defineProperty(labels,h,{enumerable:true,get:function(){var t=i18n();return t&&t.lang()==='ja'?mark(NAMES[h][1]):NAMES[h][0];}});});
   var VERSION='0.17.0',RESTART='如果刚更新过办公工具箱，请保存文档，关闭所有 WPS 窗口后重新打开。';
   function app(){return root.Application||(root.wps&&root.wps.Application)||root.wps;}
@@ -100,5 +102,5 @@
     wpp:['unifyDeckFont','removeAnimations','removeNotes','unifyTitles','slideNumbers','bodySpacing','applyDesign','arrangeVisuals','sendToDoc','insertLatest','insertTransfer']};
   async function runFromUi(id,options){var h=host(),tool=describe(id,h);if(['capture','pasteBarCollect','saveCard','backupFile','exportPdf','printPreflight','sheetCheck','rangeToImage','exportSheets','batchPdf','saveLinkedModule'].indexOf(id)<0&&(SELF_ASK[h]||[]).indexOf(id)<0&&!(tool&&tool.ownConfirm&&tool.ownConfirm.indexOf(h)>=0)){var note=h==='wpp'?'\n部分演示操作无法撤销，建议先保存副本。':'';if(!ask('将执行“'+(tool&&tool.label||id)+'”，修改当前文档或选区。是否继续？'+note))return '已取消。';}return run(id,options);}
   root.OfficeTools={beginWorkflow:beginWorkflow,endWorkflow:endWorkflow,workflowActive:function(){return !!workflow;},run:run,runFromUi:runFromUi,selfAsk:SELF_ASK,host:host,app:app,tableInput:tableInput,version:VERSION,register:register,list:list,describe:describe,hidden:hidden,setHidden:setHidden,isHidden:isHidden,prefsStamp:prefsStamp,ready:ready,settings:settings,environment:environment,reportHost:reportHost,
-    lib:{labels:labels,mark:mark,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
+    lib:{labels:labels,mark:mark,markTitle:markTitle,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
 })(window);
