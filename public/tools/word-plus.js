@@ -16,8 +16,8 @@
     var unit=/(^|[^A-Za-z])((?:k|c|d|m)?m)([23])(?![0-9A-Za-z])/g;while((m=unit.exec(text))){out.push({at:m.index+m[1].length+m[2].length,len:1,sup:true,word:m[2]+m[3]});}
     var word=/(^|[^A-Za-z0-9])([A-Z][A-Za-z0-9]{1,15})(?![A-Za-z0-9])/g;while((m=word.exec(text))){var start=m.index+m[1].length,ds=chemDigits(m[2]);if(ds)ds.forEach(function(i){out.push({at:start+i,len:1,sup:false,word:m[2]});});word.lastIndex=start+m[2].length;}
     return out;}
-  function superSubscript(c){var a=c.a,d=c.d,r=scope(a,d,'化学式和单位上下标');if(!r)return '已取消。';var text=String(r.Text),base=Number(r.Start),list=marks(text),done=0,words=[];
-    list.forEach(function(x){var cr=d.Range(base+x.at,base+x.at+x.len);if(String(cr.Text)!==text.charAt(x.at))return;if(x.sup)cr.Font.Superscript=true;else cr.Font.Subscript=true;done++;if(words.indexOf(x.word)<0)words.push(x.word);});
+  function superSubscript(c){var a=c.a,d=c.d,r=scope(a,d,'化学式和单位上下标');if(!r)return '已取消。';var done=0,words=[],list=[];L.pieces(d,r).forEach(function(p){marks(p.text).forEach(function(x){x.p=p;list.push(x);});});
+    list.forEach(function(x){var cr=L.spot(d,x.p,x.at,x.len);if(!cr)return;if(x.sup)cr.Font.Superscript=true;else cr.Font.Subscript=true;done++;if(words.indexOf(x.word)<0)words.push(x.word);});
     if(!done)return '没有找到要改的内容（如 m2、cm3、H2O、CO2）。';
     return '已设置 '+done+' 处上标 / 下标：'+words.slice(0,8).join('、')+(words.length>8?'…':'')+'（可按 Ctrl+Z 撤销）。';}
   // ---- 落款靠右 ----
@@ -101,10 +101,10 @@
     return n?'已删除 '+n+' 处页眉横线（页眉文字保留）。':'已检查全部页眉，没有找到横线；如果还看得到线，可能是页眉里插入的线条形状或表格边框，请双击页眉后手动删除。';}
   // 试卷：删掉括号里的答案（只删 A～H、√×、对错这类答案，其他括号内容不动），括号留空方便学生作答。
   var ANSWER=/([（(])\s*([A-Ha-h]{1,6}|[√×✓✗✔✘]|对|错|正确|错误|T|F)\s*([）)])/g;
-  function deleteAnswers(c){var a=c.a,d=c.d,r=scope(a,d,'删除括号里的答案');if(!r)return '已取消。';var text=String(r.Text),base=Number(r.Start),hits=[],m;ANSWER.lastIndex=0;while((m=ANSWER.exec(text)))hits.push({at:m.index+m[1].length,len:m[0].length-m[1].length-m[3].length,full:m[0]});
+  function deleteAnswers(c){var a=c.a,d=c.d,r=scope(a,d,'删除括号里的答案');if(!r)return '已取消。';var hits=[];L.pieces(d,r).forEach(function(p){var m;ANSWER.lastIndex=0;while((m=ANSWER.exec(p.text)))hits.push({p:p,at:m.index+m[1].length,len:m[0].length-m[1].length-m[3].length,full:m[0]});});
     if(!hits.length)return '没有找到括号里的答案（例如（ B ）、（√））。';if(!L.ask('将清空 '+hits.length+' 处括号里的答案（例如 '+hits.slice(0,3).map(function(h){return h.full;}).join('、')+'），括号保留并留出空位。是否执行？'))return '已取消。';
-    var ok=0;for(var i=hits.length-1;i>=0;i--){var h=hits[i],x=d.Range(base+h.at,base+h.at+h.len);if(String(x.Text).replace(/\s/g,'')!==h.full.slice(1,-1).replace(/\s/g,''))continue;x.Text='　　';ok++;}
-    return '已清空 '+ok+' 处答案（可按 Ctrl+Z 撤销）。';}
+    var ok=0;for(var i=hits.length-1;i>=0;i--){var h=hits[i],x=L.spot(d,h.p,h.at,h.len);if(!x)continue;x.Text='　　';ok++;}
+    return '已清空 '+ok+' 处答案（可按 Ctrl+Z 撤销）。'+L.missed(hits.length-ok);}
   // 合同落款：甲方、乙方写在同一行，用制表位左右对齐，不再敲空格。
   function contractSign(c){var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(s.Text))throw Error('请先选中“甲方：……  乙方：……”这几行落款。');var list=paras(s.Range);if(list.length>15)throw Error('选中的段落太多了，请只选落款部分。');
     var ps=d.PageSetup,width=Number(ps.PageWidth)-Number(ps.LeftMargin)-Number(ps.RightMargin),pos=Math.round(width/2),fixed=0;

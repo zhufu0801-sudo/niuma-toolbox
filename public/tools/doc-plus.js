@@ -192,13 +192,14 @@
   function plainSelection(a,d){var s=a.Selection,r=s&&s.Range;if(!r||!bare(r.Text))throw Error('请先选中要处理的文字（全文可按 Ctrl+A）。');
     if(Number(r.StoryType)!==1||Number(r.Fields&&r.Fields.Count)||d.TrackRevisions)throw Error('只支持未开修订、不含域（如目录、页码）的正文选区，请缩小选区。');if(String(r.Text).length>200000)throw Error('一次最多处理 20 万字，请分段选择。');return r;}
   function cjkSpace(add){return function(c){
-    var a=c.a,d=c.d,r=plainSelection(a,d),text=String(r.Text),start=Number(r.Start),pos=[],re;
-    if(add){re=new RegExp('(?=(['+CJK+'][A-Za-z0-9]|[A-Za-z0-9%]['+CJK+']))','g');var m;while((m=re.exec(text))){pos.push(m.index+1);re.lastIndex=m.index+1;}}
-    else{re=new RegExp('(['+CJK+'])([ \\u3000]+)(?=[A-Za-z0-9])|([A-Za-z0-9%])([ \\u3000]+)(?=['+CJK+'])','g');var x;while((x=re.exec(text))){var s0=x.index+(x[1]||x[3]).length;pos.push([s0,s0+(x[2]||x[4]).length]);}}
+    var a=c.a,d=c.d,r=plainSelection(a,d),pos=[],done=0;
+    L.pieces(d,r).forEach(function(p){var text=p.text,re,m;
+      if(add){re=new RegExp('(?=(['+CJK+'][A-Za-z0-9]|[A-Za-z0-9%]['+CJK+']))','g');while((m=re.exec(text))){pos.push([p,m.index+1,0]);re.lastIndex=m.index+1;}}
+      else{re=new RegExp('(['+CJK+'])([ \\u3000]+)(?=[A-Za-z0-9])|([A-Za-z0-9%])([ \\u3000]+)(?=['+CJK+'])','g');while((m=re.exec(text)))pos.push([p,m.index+(m[1]||m[3]).length,(m[2]||m[4]).length]);}});
     if(!pos.length)return add?'所选文字里中文和英文、数字之间已经有空格（或没有中英文相邻的地方）。':'所选文字里中文和英文、数字之间没有空格。';
     if(pos.length>2000)throw Error('要改的地方超过 2000 处，请分段选择。');
-    for(var i=pos.length-1;i>=0;i--){if(add)d.Range(start+pos[i],start+pos[i]).InsertAfter(' ');else d.Range(start+pos[i][0],start+pos[i][1]).Delete();}
-    return add?'已在 '+pos.length+' 处中文和英文、数字之间加了空格。':'已去掉 '+pos.length+' 处中文和英文、数字之间的空格。';};}
+    for(var i=pos.length-1;i>=0;i--){var x=L.spot(d,pos[i][0],pos[i][1],pos[i][2]);if(!x)continue;if(add)x.InsertAfter(' ');else x.Delete();done++;}
+    return (add?'已在 '+done+' 处中文和英文、数字之间加了空格。':'已去掉 '+done+' 处中文和英文、数字之间的空格。')+L.missed(pos.length-done);};}
 
   // Word 转 PPT：按标题层级整理大纲，交给“PPT 版式工作室”生成新的演示文稿并在 WPS 演示里打开；原文档不变。
   var DRAFT='officeToolbox.studio.draft';

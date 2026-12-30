@@ -14,6 +14,23 @@
   function host(){var m=location.pathname.match(/\/addon\/(wps|et|wpp)\//);return m?m[1]:(new URLSearchParams(location.search).get('host')||'wps');}
   function active(a,h){var d=h==='wps'?a.ActiveDocument:h==='et'?a.ActiveWorkbook:a.ActivePresentation;if(!d)throw Error('请先打开一份'+labels[h]+'文档。');if(d.ReadOnly)throw Error('当前文档为只读，请另存为可编辑副本后操作。');return d;}
   function identity(d){return String(d.FullName||d.Name);}
+  // 文字里的第几个字，在文档里是哪个位置？有批注、域、隐藏标记时位置比字数多，表格每个格子又少一个，
+  // 直接“开头＋第几个字”会改错地方（2026-12-30 真的 WPS 里：统一日期把日期写到了旁边的格子里）。
+  // pieces：把范围拆成段；没有批注和表格时整个范围就是一段。spot：找到那几个字，对不上返回 null。
+  function pieces(d,range){var txt=function(r){return String(r.Text==null?'':r.Text);},s=Number(range.Start),e=Number(range.End),whole=txt(range),out=[];
+    if(whole.indexOf('\u0007')<0&&(!isFinite(e)||e-s===whole.length))return [{text:whole,start:s,end:e,exact:true}];
+    var ps=range.Paragraphs,count=Number(ps&&ps.Count)||0;if(!count)return [{text:whole,start:s,end:e,exact:false}];
+    for(var i=1;i<=count;i++){var pr=ps.Item(i).Range,from=Number(pr.Start),to=Number(pr.End),t=txt(pr);
+      if(from<s||to>e){from=Math.max(from,s);to=Math.min(to,e);if(to<=from)continue;t=txt(d.Range(from,to));}
+      if(/[\r\u0007]$/.test(t)){t=t.replace(/[\r\u0007]+$/,'');to-=1;}
+      if(t)out.push({text:t,start:from,end:to,exact:to-from===t.length});}
+    return out;}
+  function spot(d,p,at,len){var expect=p.text.substr(at,len),r;
+    if(p.exact)r=d.Range(p.start+at,p.start+at+len);
+    else{var reach=function(k){if(k<=0)return p.start;var lo=p.start+1,hi=p.end;while(lo<hi){var mid=(lo+hi)>>1;if(String(d.Range(p.start,mid).Text||'').length>=k)hi=mid;else lo=mid+1;}return lo;};
+      var end=reach(at+len),start=len?reach(at+1)-1:end;if(end-start!==len)return null;r=d.Range(start,end);}// 批注正好插在这几个字中间：不动，免得把批注一起删了
+    return len&&r.Text!=null&&String(r.Text)!==expect?null:r;}
+  function missed(n){return n?'\n有 '+n+' 处因为文字里有域或隐藏内容，位置对不上，没有改，请手动看一下。':'';}
   function wordSelection(a){var s=a.Selection;if(!s||!String(s.Text||'').replace(/[\r\n\u0007\s]/g,''))throw Error('请先在正文里选中要处理的文字。');if(String(s.Text).length>50000)throw Error('一次最多处理 5 万字，请缩小选区。');return s;}
   // 全选整张表、点列标选中整列时，只处理有内容的那一块（2026-12-30 真机：Ctrl+A 按两下后好几个工具都说“选区太大”）。
   function usedPart(a,r){var ws=a.ActiveSheet,u=ws&&ws.UsedRange;if(!u||!u.Rows||!ws.Range)return r;
@@ -103,10 +120,10 @@
     }finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}
   }
   // 这些工具动手前会自己说清楚要改几处再问（2026-12-29 真机：按列拆分、加页码都连着问了两遍）。
-  var SELF_ASK={et:['textToNumber','compareRanges','mergedNumbering','deleteBlankRows','renameSheets','splitByColumn','mergeSheets','swapColumns','addPrefixSuffix','wrapIferror','picturesByName','zenHan','postalFormat','fillBlanks','printSheetSetup','sendToDoc','insertLatest','insertTransfer'],
+  var SELF_ASK={et:['trimCells','replaceText','textToNumber','compareRanges','mergedNumbering','deleteBlankRows','renameSheets','splitByColumn','mergeSheets','swapColumns','addPrefixSuffix','wrapIferror','picturesByName','zenHan','postalFormat','fillBlanks','printSheetSetup','sendToDoc','insertLatest','insertTransfer'],
     wps:['removeBlankParas','replaceText','batchReplace','batchWatermark','splitByHeading','sendToDoc','insertLatest','insertTransfer'],
     wpp:['unifyDeckFont','removeAnimations','removeNotes','unifyTitles','slideNumbers','bodySpacing','applyDesign','arrangeVisuals','sendToDoc','insertLatest','insertTransfer']};
   async function runFromUi(id,options){var h=host(),tool=describe(id,h);if(['capture','pasteBarCollect','saveCard','backupFile','exportPdf','printPreflight','sheetCheck','rangeToImage','exportSheets','batchPdf','saveLinkedModule'].indexOf(id)<0&&(SELF_ASK[h]||[]).indexOf(id)<0&&!(tool&&tool.ownConfirm&&tool.ownConfirm.indexOf(h)>=0)){var note=h==='wpp'?'\n部分演示操作无法撤销，建议先保存副本。':'';if(!ask('将执行“'+(tool&&tool.label||id)+'”，修改当前文档或选区。是否继续？'+note))return '已取消。';}return run(id,options);}
   root.OfficeTools={beginWorkflow:beginWorkflow,endWorkflow:endWorkflow,workflowActive:function(){return !!workflow;},run:run,runFromUi:runFromUi,selfAsk:SELF_ASK,host:host,app:app,tableInput:tableInput,version:VERSION,register:register,list:list,describe:describe,hidden:hidden,setHidden:setHidden,isHidden:isHidden,prefsStamp:prefsStamp,ribbonStamp:ribbonStamp,ready:ready,settings:settings,environment:environment,reportHost:reportHost,
-    lib:{labels:labels,mark:mark,markTitle:markTitle,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
+    lib:{labels:labels,mark:mark,markTitle:markTitle,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,pieces:pieces,spot:spot,missed:missed,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
 })(window);

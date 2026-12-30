@@ -34,12 +34,12 @@ function sheetUnify(c){var a=c.a,f=fmtOf(c.options),r=cells(a),rows=n(r.Rows.Cou
   if(!L.ask('选区里认出 '+todo.length+' 个日期，统一成“'+sample(f)+'”这种写法'+(skipped?'；另有 '+skipped+' 个格子不是日期，保持不变':'')+'。\nWPS 表格里这一步无法撤销，执行前会自动备份已保存的文件。继续吗？'))return '已取消。';
   todo.forEach(function(x){writeDate(x[0],x[1],f);});
   return '已统一 '+todo.length+' 个日期为“'+sample(f)+'”这种写法'+(skipped?'，'+skipped+' 个不是日期的格子没动':'')+'。';}
-function wordUnify(c){var a=c.a,d=c.d,f=fmtOf(c.options),s=L.wordSelection(a),start=n(s.Start),text=String(s.Text),hits=[],m;IN_TEXT.lastIndex=0;
-  while((m=IN_TEXT.exec(text))){var p=D.parse(m[0]);if(p){var out=D.format(p,f.id);if(out!==m[0])hits.push({at:start+m.index,len:m[0].length,out:out});}}
+function wordUnify(c){var a=c.a,d=c.d,f=fmtOf(c.options),s=L.wordSelection(a),hits=[],done=0,lost=0;
+  L.pieces(d,s.Range||s).forEach(function(p){var m;IN_TEXT.lastIndex=0;while((m=IN_TEXT.exec(p.text))){var v=D.parse(m[0]);if(v){var out=D.format(v,f.id);if(out!==m[0])hits.push({p:p,at:m.index,len:m[0].length,out:out});}}});
   if(!hits.length)throw Error('选中的文字里没有需要改的日期（已经是“'+sample(f)+'”这种写法的不会再改）。');
   var record;try{try{record=a.UndoRecord;record.StartCustomRecord('统一日期格式');}catch(ignore){record=null;}
-    for(var i=hits.length-1;i>=0;i--){var h=hits[i];d.Range(h.at,h.at+h.len).Text=h.out;}}finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}
-  return '已把 '+hits.length+' 处日期改成“'+sample(f)+'”这种写法。可以用 WPS 的撤销恢复。';}
+    for(var i=hits.length-1;i>=0;i--){var h=hits[i],r=L.spot(d,h.p,h.at,h.len);if(r){r.Text=h.out;done++;}else lost++;}}finally{if(record)try{record.EndCustomRecord();}catch(ignore){}}
+  return '已把 '+done+' 处日期改成“'+sample(f)+'”这种写法。可以用 WPS 的撤销恢复。'+L.missed(lost);}
 T.register({id:'unifyDates',label:'统一日期格式',desc:'2026/11/21、令和8年…、20261121 等写法统一成一种',icon:'calendar',group:'date',undo:false,ownConfirm:['et','wps'],keywords:'日期 格式 统一 日付 統一 和暦 西暦 年月日 乱',fields:[FORMAT_FIELD],hosts:{et:sheetUnify,wps:wordUnify}});
 
 // ---- 算工作日 ----

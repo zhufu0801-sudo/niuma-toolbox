@@ -1,7 +1,7 @@
 // 2026-12-30：在真的 WPS 里用英文界面走一遍查出的毛病。
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
 import {toolsCode} from './helpers/tools-code.mjs';import {makeBook,makeApp} from './helpers/et-mock.mjs';
-import {planStudio} from '../lib/studio.mjs';
+import {planStudio,wrapText} from '../lib/studio.mjs';
 const read=f=>fs.readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),load=(...f)=>{const w={};w.window=w;w.globalThis=w;vm.createContext(w);for(const x of f)vm.runInContext(read(x),w);return w;};
 function wps(rows,sel){const book=makeBook({S:rows}),app=makeApp(book);app.select(sel);const window={Application:app,confirm:()=>true};
   vm.runInNewContext(toolsCode(),{window,fetch:async()=>{throw Error('no network');},location:{pathname:'/addon/et/'},setTimeout,clearTimeout,URLSearchParams});return {T:window.OfficeTools,src:book.list[0],book};}
@@ -9,6 +9,10 @@ function wps(rows,sel){const book=makeBook({S:rows}),app=makeApp(book);app.selec
 test('PPT 版式：要点正好占满一行也排得进（算高度和排版用同一个宽度）',()=>{
   for(const lang of ['en','zh'])for(let n=20;n<=90;n+=1){const word=lang==='en'?'Check the valve again soon '.repeat(5).slice(0,n).trim():'检查阀门'.repeat(25).slice(0,n);
     planStudio({title:'T',subtitle:'',theme:'midnight',lang,outline:'A\n- '+word+'\n- '+word+'\n\nB\n- '+word});}
+});
+test('PPT 版式：英文在空格处换行，下一行开头不多一个空格',()=>{
+  const t='We will check it again on Monday and send the results to the customer after that.';
+  for(let w=200;w<900;w+=7){const l=wrapText(t,w,28);assert.equal(l.join(''),t);assert.ok(l.every(x=>!/^ /.test(x)),w+JSON.stringify(l));}
 });
 test('Word 转 PPT：英文按半个字算长度、不从单词中间截断，英文句号也认',()=>{
   const O=load('doc-outline.js').OfficeDocOutline,P=(text,level=10)=>({text,level,style:level===1?'Heading 1':'Normal'});
@@ -44,4 +48,22 @@ test('Excel：全选整张表时只处理有内容的那一块；空表说清楚
     if(!used.isNullObject)used.getCell=(i,j)=>({set values(v){writes.push([i,j,v[0][0]]);}});const ctx={workbook:{getSelectedRange:()=>all},sync:async()=>{}};return [await w.OfficeAddinTools.run('excel','trimCells',{Excel:{run:fn=>fn(ctx)}}),writes];};
   const [,writes]=await run({rowCount:1,columnCount:2,values:[[' a ','b']],formulas:[[' a ','b']],load(){}});assert.deepEqual(writes,[[0,0,'a']]);
   await assert.rejects(run({isNullObject:true,load(){}}),/没有内容/);
+});
+// 真的 WPS：批注占一个位置但不在文字里；表格每格结尾文字是 \r\a 两个字、位置只算一个。
+function wordDoc(spec){let u=[];for(const ch of spec.join(''))u.push(ch==='#'?'':ch==='|'?'\r\u0007':ch);const comments=[],notes=[];
+  const range=(s,e)=>({Start:s,End:e,StoryType:1,Tables:{Count:0},Fields:{Count:0},get Text(){return u.slice(s,e).join('');},set Text(v){u.splice(s,e-s,...v);},InsertAfter(v){u.splice(e,0,...v);},Delete(){u.splice(s,e-s);},
+    get Range(){return this;},get Paragraphs(){const ps=[];let from=0;u.forEach((c,i)=>{if(/\r/.test(c)){if(i>=s&&from<e)ps.push([from,i+1]);from=i+1;}});return {Count:ps.length,Item:i=>range(...ps[i-1])};}});
+  const d={Name:'a.docx',FullName:'C:\\a.docx',Range:range,get Content(){return range(0,u.length);},Comments:{Count:0,Add(r,t){notes.push([r.Text,t]);}},TrackRevisions:false,UndoRecord:null};
+  const a={ActiveDocument:d,get Selection(){return range(0,u.length);}};
+  const window={Application:a,confirm:()=>true};const w=vm.createContext({window,fetch:async()=>{throw Error('no network');},location:{pathname:'/addon/wps/'},setTimeout,clearTimeout,URLSearchParams});vm.runInContext(toolsCode(),w);
+  return {T:window.OfficeTools,text:()=>u.join(''),notes};}
+test('Word：有批注、有表格时，改的正好是那几个字（统一日期、替换、中英文空格、上下标、删答案、错别字）',async()=>{
+  const spec=['Start 2026/12/21 #ok#.\r','On #2027-01-08#, send.\r','001|Bearing|4|2027/01/08|','End 2027/1/9\r'];
+  let x=wordDoc(spec);assert.match(await x.T.run('unifyDates',{host:'wps',format:'en'}),/4 处/);
+  assert.equal(x.text(),'Start December 21, 2026 ok.\rOn January 8, 2027, send.\r001\r\u0007Bearing\r\u00074\r\u0007January 8, 2027\r\u0007End January 9, 2027\r');
+  x=wordDoc(['a#设备#一\r','设#备二\r','b#设备三\r']);assert.match(await x.T.run('replaceText',{host:'wps',findText:'设备',replaceText:'机床'}),/2 处[\s\S]*1 处/);assert.equal(x.text(),'a机床一\r设备二\rb机床三\r');
+  x=wordDoc(['批#注Excel表\r','格#A1|用Word写|']);await x.T.run('addCjkSpace',{host:'wps'});assert.equal(x.text(),'批注 Excel 表\r格 A1\r\u0007用 Word 写\r\u0007');
+  x=wordDoc(['一#题（ B ）#\r','二|（A）|']);await x.T.run('deleteAnswers',{host:'wps'});assert.equal(x.text(),'一题（　　）\r二\r\u0007（　　）\r\u0007');
+  x=wordDoc(['We #have the the pump .\r']);await x.T.run('proofCheck',{host:'wps',mode:'comment'});assert.deepEqual(x.notes.map(n=>n[0]).sort(),[' .','the the']);
+  x=wordDoc(['We #have the the pump .\r']);await x.T.run('proofCheck',{host:'wps',mode:'fix'});assert.equal(x.text(),'We have the pump.\r');
 });

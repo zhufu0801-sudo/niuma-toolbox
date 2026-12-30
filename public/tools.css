@@ -170,7 +170,7 @@ footer img{width:12px;height:12px;margin-top:3px;opacity:.6}
 @media(max-width:320px){.view-tabs button img{display:none}}
 @media(max-width:420px){html[lang=en] .view-tabs button img{display:none}}
 html[lang=en] .view-tabs button{flex:1 1 auto}
-@media(max-width:300px){html[lang=en] .view-tabs{padding:0 2px}html[lang=en] .view-tabs button{font-size:11px;padding-left:1px;padding-right:1px}}
+@media(max-width:300px){html[lang=en] .view-tabs{flex-wrap:wrap}html[lang=en] .view-tabs button{flex:1 0 30%;padding-top:6px;padding-bottom:6px}}
 @media(max-width:360px){html[lang=ja] .view-tabs button img{display:none}html[lang=ja] .view-tabs button{font-size:11.5px}}
 @media(max-width:260px){
   .app-header{padding:10px 10px 8px;gap:8px}
