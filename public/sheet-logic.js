@@ -39,6 +39,10 @@
     vb.forEach(function(r,i){var k=key(r[0]);if(k!==''&&!(k in ka))onlyB.push(i);});return {same:false,cells:[],onlyA:onlyA,onlyB:onlyB,diff:diff};}
   var SPLIT=/[、,，;；\/\n\r|｜]+/;
   function splitRows(head,rows,k){var out=head?[head]:[],split=0;rows.forEach(function(row){var parts=String(row[k]==null?'':row[k]).split(SPLIT).map(function(x){return x.trim();}).filter(Boolean);if(parts.length<2){out.push(row);return;}split++;parts.forEach(function(p){var c=row.slice();c[k]=p;out.push(c);});});return {rows:out,split:split};}
+  // 电话、编号这类列：里面是数字也不该拿去求和，也不该从文字变成数值（会显示成 1.38E+10）。
+  function idHeader(s){return /电话|電話|手机|携帯|传真|\bfax\b|\btel\b|\b(tele)?phone|\bmobile|身份证|证件|账号|帐号|卡号|口座|番号|编号|編號|工号|学号|单号|订单号|邮编|郵便|postcode|\bzip\b|\bid\b|\bno\.?$/i.test(String(s==null?'':s));}
+  // 汇总时挑哪一列：金额类 > 数量等普通数字 > 单价 > 编号类。
+  function sumRank(s){s=String(s==null?'':s);return idHeader(s)?0:/单价|単価|unit price|\bprice\b/i.test(s)?1:/金额|金額|合计|合計|小计|小計|总额|総額|销售额|売上|amount|total|sales/i.test(s)?3:2;}
   function groupBy(values,k){var groups={},order=[];values.slice(1).forEach(function(row){var g=empty(row[k])?nm('（空白）'):String(row[k]);if(!groups[g]){groups[g]=[];order.push(g);}groups[g].push(row);});return {groups:groups,order:order};}
   function renamePlan(names,o){o=o||{};var find=String(o.find==null?'':o.find),rep=String(o.replace==null?'':o.replace),pre=String(o.prefix||''),suf=String(o.suffix||'');if(!find&&!pre&&!suf)throw Error('请填写要查找替换的文字，或要加的前缀、后缀。');
     var plan=[];names.forEach(function(x){var y=cleanName(pre+(find?x.split(find).join(rep):x)+suf);if(y!==x)plan.push([x,y]);});var finals={};names.forEach(function(x){finals[x.toLowerCase()]=x;});plan.forEach(function(p){delete finals[p[0].toLowerCase()];});
@@ -106,5 +110,5 @@
   function shown(v,nf){if(typeof v!=='number')return String(v);var f=String(special(nf)||'').replace(/"[^"]*"|\\.|\[[^\]]*\]|_./g,'');
     if(/[yd]|(^|[^a-z])[ge]{1,3}([^a-z0-9+\-]|$)/i.test(f)&&v>=1&&v<2958466){var t=new Date(Math.round((v-25569)*86400000)),s=t.getUTCFullYear()+'/'+(t.getUTCMonth()+1)+'/'+t.getUTCDate();return /h/i.test(f)?s+' '+t.getUTCHours()+':'+String(t.getUTCMinutes()).padStart(2,'0'):s;}
     if(/%/.test(f))return Math.round(v*1e10)/1e8+'%';return String(v);}
-  root.OfficeSheetLogic={paste:paste,keep:keep,keepNumber:keepNumber,special:special,shown:shown,mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
+  root.OfficeSheetLogic={paste:paste,keep:keep,keepNumber:keepNumber,special:special,shown:shown,mask:mask,unitSum:unitSum,columnsFor:columnsFor,listToTable:listToTable,nm:nm,isIndex:isIndex,isMerged:isMerged,parseText:parseText,isSpot:isSpot,isBand:isBand,isDue:isDue,cleanName:cleanName,extract:extract,compare:compare,splitRows:splitRows,groupBy:groupBy,idHeader:idHeader,sumRank:sumRank,renamePlan:renamePlan,mergePlan:mergePlan,classify:classify,split:split,report:report,LABEL:LABEL,SPLIT:SPLIT};
 })(typeof window!=='undefined'?window:globalThis);

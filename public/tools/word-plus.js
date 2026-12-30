@@ -40,7 +40,8 @@
     return '已合并 '+ok+' 个文档'+(fail.length?'；没能合并：'+fail.join('、'):'')+'。检查无误后请另存为新文件。';}
   // ---- WPS 表格：输入内容后自动加边框 ----
   function autoBorder(c){var a=c.a,r=a.Selection;if(!r||Number(r.Areas&&r.Areas.Count||1)>1)throw Error('请选中一块连续区域（例如 A2:F500）。');if(Number(r.Rows.Count)<2&&Number(r.Columns.Count)<2)throw Error('请选中要自动加边框的整块区域（例如 A2:F500）。');
-    if(Number(r.Rows.Count)>100000)throw Error('选区太大，请少选一些行。');var tl=r.Cells.Item(1,1);try{tl.Activate();}catch(ignore){}
+    // 选中整张表或整列：从有内容的地方开始，往下多留到 1000 行，以后填的行也会有边框。
+    if(Number(r.Rows.Count)>100000||Number(r.Columns.Count)>200){var u=L.trimmed(a,r),ws=a.ActiveSheet;r=ws.Range(ws.Cells.Item(Number(u.Row),Number(u.Column)),ws.Cells.Item(Number(u.Row)+Math.max(Number(u.Rows.Count),1000)-1,Number(u.Column)+Number(u.Columns.Count)-1));}var tl=r.Cells.Item(1,1);try{tl.Activate();}catch(ignore){}
     var first=String(tl.Address(false,false)).replace(/[0-9]+$/,''),row=String(tl.Row),last=String(r.Cells.Item(1,Number(r.Columns.Count)).Address(false,false)).replace(/[0-9]+$/,''),formula='=COUNTA($'+first+row+':$'+last+row+')>0';
     var f=r.FormatConditions.Add(2,undefined,formula);[-4131,-4152,-4160,-4107].forEach(function(k){try{f.Borders.Item(k).LineStyle=1;}catch(ignore){try{f.Borders(k).LineStyle=1;}catch(e){}}});
     if(String(f.Formula1).replace(/\$/g,'').indexOf(first+row)<0){try{f.Delete();}catch(ignore){}throw Error('没能设置：请从区域左上角开始选中，再执行一次。');}

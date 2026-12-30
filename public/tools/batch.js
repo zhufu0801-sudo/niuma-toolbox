@@ -94,7 +94,7 @@
       if(!(await L.ask('将把选中的内容（连图片、表格和格式）插到《'+target.Name+'》的末尾。是否继续？')))return '已取消。';
       var dest,e=Number(target.Content.End)-1;dest=target.Range(e,e);if(String(target.Range(Math.max(0,e-1),e).Text||'')!=='\r'&&e>0){dest.InsertParagraphAfter();e=Number(target.Content.End)-1;dest=target.Range(e,e);}
       dest.FormattedText=src.FormattedText;return '已发送到《'+target.Name+'》（在那个文档里可以按 Ctrl+Z 撤销）。原文没有改动。';}
-    if(h==='et'){var r=a.Selection;if(!r||!r.Cells)throw Error('请先选中要发送的单元格。');if(r.Areas&&r.Areas.Count>1)throw Error('请只选一块连续的区域。');
+    if(h==='et'){var r=a.Selection;if(!r||!r.Cells)throw Error('请先选中要发送的单元格。');if(r.Areas&&r.Areas.Count>1)throw Error('请只选一块连续的区域。');r=L.trimmed(a,r);
       var ws=target.ActiveSheet,cell=null;try{target.Activate();cell=a.ActiveCell;}catch(e){cell=null;}try{d.Activate();}catch(ignore){}if(!cell||String(cell.Worksheet.Parent.Name)!==String(target.Name))cell=ws.Range('A1');
       var dest2=cell.Resize(r.Rows.Count,r.Columns.Count),used=0;for(var i=1;i<=Math.min(r.Rows.Count,200);i++)for(var j=1;j<=Math.min(r.Columns.Count,50);j++){var v=dest2.Cells.Item(i,j).Value2;if(v!==undefined&&v!==null&&v!=='')used++;}
       if(!(await L.ask('将把选中的 '+r.Address(false,false)+' 复制到《'+target.Name+'》的“'+ws.Name+'”'+dest2.Address(false,false)+(used?'，其中 '+used+' 个单元格已有内容，会被覆盖':'')+'。WPS 表格的撤销不能还原这一步。是否继续？')))return '已取消。';
