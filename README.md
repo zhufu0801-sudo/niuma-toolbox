@@ -26,8 +26,8 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 
 | 你的电脑 | 点这里下载 | 装法 |
 |---|---|---|
-| Windows 10 / 11（64 位） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) | 解压，双击 `Start.cmd`，选 WPS 或 Office |
-| Mac（测试版） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) | 解压，双击 `install.command` |
+| Windows 10 / 11（64 位） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [英文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-en.zip) | 解压，双击 `Start.cmd`，选 WPS 或 Office |
+| Mac（测试版） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) · [英文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-en.zip) | 解压，双击 `install.command` |
 
 第一次打开时系统会提醒一次，怎么点见[安装](#安装)。装好后完全退出 WPS / Office 再打开，顶部就有“办公工具箱”。
 [下载页](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0)里的 Source code 是源代码，不用下。
@@ -40,7 +40,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 - **一键完成**：200 多个按钮，按“文字 / 表格 / 演示”分好类，不用记菜单在哪里。
 - **先确认再处理**：能不能撤销，要看是哪个程序、哪个功能，WPS 表格的工具写入通常不能用 Ctrl+Z 恢复。重要文件先备份，并核对输出位置。
 - **数据留在本机**：排版、整理、模板、文件处理都在你自己的电脑上运行，不上传。
-- **中文和日文**：界面可以切换中文或日文。中国公文、日本商务文书、日本年号、审批盖章栏、竖排都考虑到了。
+- **中文、日文、英文**：三种界面都有，在设置里切换。中国公文、日本商务文书、日本年号、审批盖章栏、竖排都考虑到了。
 - **AI 可选**：想用 AI 写作、翻译时，接入你自己的 API；不接也不影响其他功能。
 
 > 现在是公开测试版（0.17.0）。Windows + WPS 测得最多；Microsoft Office 版在 Windows 的 Microsoft 365 里逐个工具测过。Mac 版测过安装、PDF、右键菜单、图片转文字和卸载，WPS、Office 里的按钮还没有在 Mac 上测过。用于重要文件前请先备份。
@@ -52,7 +52,8 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 - **流程**：把几个步骤存成一个按钮，可以处理当前文档，也可以一次处理很多文件；只改副本，坏文件会单独记下来。
 - **找功能**：输入想做的事，直接找到按钮。登录 Windows 后自动准备好，桌面和右键菜单也能打开 PDF 工具。
 - **升级更省事**：新版解压到新的文件夹，双击 `Start.cmd`，会自动停掉以前的那一份，并搬来设置、卡片和流程。
-- **说明书重写**：中文、日文各一份，装在安装包里。
+- **英文界面**：按钮、提示、结果和说明书都有英文，另有英文安装包。
+- **说明书重写**：中文、日文、英文各一份，装在安装包里。
 
 测过什么、还没测什么，见[验收记录](docs/验收记录-0.17.0.md)。
 
@@ -101,7 +102,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 ## 安装
 
 1. 到 [Releases](https://github.com/zhufu0801-sudo/niuma-toolbox/releases) 下载最新版：
-   - Windows：`OfficeToolbox-版本号-Windows-x64.zip`（日文界面选 `-ja`）
+   - Windows：`OfficeToolbox-版本号-Windows-x64.zip`（日文界面选 `-ja`，英文界面选 `-en`）
    - macOS：`OfficeToolbox-版本号-macOS.zip`（测试版）
 2. **Windows**：解压后双击 `Start.cmd`，选择装到 WPS、Microsoft Office，或者两个都装。
    **macOS**：双击 `install.command`，第一次会被系统拦下，按下面的方法放行。
@@ -153,7 +154,7 @@ npm start       # 启动本机服务
   - `public/`：WPS 加载项界面和各个工具，模块说明在 [`public/tools/README.md`](public/tools/README.md)。
   - `public/office/`：Microsoft Office 加载项。
   - `test/`：自动测试。
-- 新加功能时请一起加自动测试；界面文字用中文写，日文翻译放在 `public/i18n-ja-extra.js`。
+- 新加功能时请一起加自动测试；界面文字用中文写，日文翻译放在 `public/i18n-ja-extra.js`，英文放在 `public/i18n-en.js`。
 
 欢迎提 Issue 报告问题、提建议。提问题时请写清楚：WPS 或 Office 的版本、操作步骤、看到了什么提示。
 

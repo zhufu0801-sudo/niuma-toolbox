@@ -45,7 +45,7 @@ test('Mac 安装后看到的名字和说明页只用一种语言；换语言重�
 });
 test('Mac 安装脚本：日文版安装包用日文，桌面启动文件也跟着语言',async()=>{
   const dir=new URL('../scripts/package-mac/',import.meta.url),install=await fs.readFile(new URL('install.command',dir),'utf8'),remove=await fs.readFile(new URL('uninstall.command',dir),'utf8');
-  for(const text of [install,remove]){assert.match(text,/grep -q "language:'ja'" "\$(?:HERE\/app|APP)\/lib\/settings\.mjs"/);assert.match(text,/export TOOLBOX_LANG=ja/);}
+  for(const text of [install,remove]){for(const lang of ['ja','en'])assert.ok(text.includes("ui:{language:'"+lang+"'"),lang);assert.match(text,/lib\/settings\.mjs/);assert.match(text,/export TOOLBOX_LANG=/);}
   // Mac 自带的旧 bash 会把紧跟在变量名后面的全角字吃进变量名，显示成“??”：后面接全角字时要写 ${名字}。
   for(const text of [install,remove])assert.doesNotMatch(text,/\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]/);
   assert.match(install,/Desktop\/オフィスツールボックス\.command/);assert.match(remove,/办公工具箱\.command" "\$HOME\/Desktop\/オフィスツールボックス\.command"/);

@@ -23,12 +23,12 @@ Free open-source toolbox for WPS / Microsoft Office: document formatting, blank-
 
 ## Download
 
-The interface is in Chinese or Japanese; choose the package for the language you want.
+The interface is in English, Chinese and Japanese. The packages differ only in the default language and the manuals inside; you can change the language in Settings.
 
 | Your computer | Download | How to install |
 |---|---|---|
-| Windows 10 / 11 (64-bit) | [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) | Unzip, double-click `Start.cmd`, choose WPS or Office |
-| Mac (beta) | [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) | Unzip, double-click `install.command` |
+| Windows 10 / 11 (64-bit) | [English](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-en.zip) · [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) | Unzip, double-click `Start.cmd`, choose WPS or Office |
+| Mac (beta) | [English](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-en.zip) · [Chinese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [Japanese](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) | Unzip, double-click `install.command` |
 
 The system warns once the first time; see [Install](#install) for what to press. Then quit WPS / Office completely and open it again to see the new tab.
 On the [release page](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0), the "Source code" files are for developers and are not needed.
@@ -41,7 +41,7 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **One click**: 200+ tools grouped by Writer / Spreadsheet / Presentation.
 - **Review before applying**: undo depends on the host and feature. WPS spreadsheet tool writes generally cannot be undone with Ctrl+Z. Back up important files and check output locations.
 - **Your files stay on your PC**: formatting, cleanup, templates and file conversion all run locally.
-- **Chinese and Japanese**: the interface comes in Chinese and Japanese, with Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
+- **English, Chinese and Japanese**: change the interface language in Settings. It also covers Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
 - **Optional AI**: bring your own API key for AI writing and translation. Everything else works without it.
 
 > Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; on macOS, installation, PDF tools, the Finder menu, text recognition, and uninstall were tested, but not the buttons inside WPS or Office. Back up important files first.
@@ -90,8 +90,8 @@ The videos were recorded with 0.16.0; the buttons are in roughly the same places
 
 ## Detailed manuals and support
 
-For steps, options, limits and recovery, read the [English manual](docs/manual/en.md) ([PDF](docs/manual-en.pdf), [Word](docs/manual-en.docx)).
-The packages include a short guide and the full reference in Chinese or Japanese.
+Start with the [User Guide](docs/manual/guide-en.md) ([PDF](docs/guide-en.pdf), [Word](docs/guide-en.docx)). For steps, options, limits and recovery of every button, read the [Feature Reference](docs/manual/en.md) ([PDF](docs/manual-en.pdf), [Word](docs/manual-en.docx)).
+Both are in the English package; the Chinese and Japanese packages include them in their own language.
 Report problems and suggestions through [GitHub Issues](https://github.com/zhufu0801-sudo/niuma-toolbox/issues). Include the host version, steps and exact message using the issue template, and remove sensitive information from documents and logs first.
 
 ## Install

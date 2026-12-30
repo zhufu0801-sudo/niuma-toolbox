@@ -17,23 +17,23 @@ else {
   Set-ItemProperty -LiteralPath $runKey -Name 'OfficeToolbox' -Value $launch
 }
 if ($Action -eq 'Startup') { return }
-# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
-function Test-JapaneseUi([string]$app) {
+# 安装、右键菜单和快捷方式用哪种语言：设置里选过的界面语言 > 日文版、英文版安装包 > Windows 的区域语言（和 Launch.ps1 的顺序一样）。
+function Get-UiLanguage([string]$app) {
   try {
     $saved = (Get-Content -LiteralPath (Join-Path $app 'generated\settings.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).settings.ui.language
-    if ($saved -eq 'ja' -or $saved -eq 'zh') { return ($saved -eq 'ja') }
+    if ($saved -in @('ja','zh','en')) { return $saved }
   } catch {}
-  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "language:'ja'") { return $true } } catch {}
-  return ((Get-Culture).Name -like 'ja*')
+  try { if ((Get-Content -LiteralPath (Join-Path $app 'lib\settings.mjs') -Raw -Encoding UTF8 -ErrorAction Stop) -match "ui:\{language:'(ja|en)'") { return $Matches[1] } } catch {}
+  if ((Get-Culture).Name -like 'ja*') { return 'ja' } else { return 'zh' }
 }
-$ja=Test-JapaneseUi $AppDirectory
+$lang=Get-UiLanguage $AppDirectory
 $entries=@(
- @('.pdf','OfficeToolbox.Open','用 PDF 工具打开','PDF ツールで開く','merge'),
- @('.pdf','OfficeToolbox.Merge','合并这些 PDF','選択した PDF を結合','merge'),
- @('.pdf','OfficeToolbox.Pages','加页码 / 盖章 / 压缩…','ページ番号 / 押印 / 圧縮…','pageNumbers'),
- @('.jpg','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf'),
- @('.jpeg','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf'),
- @('.png','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf'))
+ @('.pdf','OfficeToolbox.Open','用 PDF 工具打开','PDF ツールで開く','merge','Open with PDF Tools'),
+ @('.pdf','OfficeToolbox.Merge','合并这些 PDF','選択した PDF を結合','merge','Merge these PDFs'),
+ @('.pdf','OfficeToolbox.Pages','加页码 / 盖章 / 压缩…','ページ番号 / 押印 / 圧縮…','pageNumbers','Page numbers / stamps / compress…'),
+ @('.jpg','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf','Convert to PDF'),
+ @('.jpeg','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf','Convert to PDF'),
+ @('.png','OfficeToolbox.Pdf','转成 PDF','PDF に変換','images-to-pdf','Convert to PDF'))
 foreach ($entry in $entries) {
  $key='HKCU:\Software\Classes\SystemFileAssociations\'+$entry[0]+'\shell\'+$entry[1]
  if ($Action -eq 'Uninstall' -or $NoContextMenu) {
@@ -41,13 +41,14 @@ foreach ($entry in $entries) {
    if ($cmd -and ([string]$cmd).Contains($AppDirectory)) { Remove-Item -LiteralPath $key -Recurse }
  } else {
    New-Item -Path ($key+'\command') -Force | Out-Null
-   Set-Item -LiteralPath $key -Value $(if($ja){$entry[3]}else{$entry[2]})
+   Set-Item -LiteralPath $key -Value $(if($lang -eq 'ja'){$entry[3]}elseif($lang -eq 'en'){$entry[5]}else{$entry[2]})
    Set-ItemProperty -LiteralPath $key -Name MultiSelectModel -Value Player
    Set-ItemProperty -LiteralPath $key -Name Icon -Value (Join-Path $AppDirectory 'public\pdf-tools.ico')
    $cmd='"'+$powershell+'" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $AppDirectory 'PdfLaunch.ps1')+'" -Action '+$entry[4]+' -InputPath "%1"'
    Set-Item -LiteralPath ($key+'\command') -Value $cmd
  }
 }
+$pdfNames=@{zh='PDF 工具.lnk';ja='PDF ツール.lnk';en='PDF Tools.lnk'}
 $shell=New-Object -ComObject WScript.Shell
 # 判断快捷方式是不是本目录建的：复制成英文名再读，原因同下。
 function Test-OwnedShortcut($file) {
@@ -56,10 +57,10 @@ function Test-OwnedShortcut($file) {
   catch { return $false } finally { Remove-Item -LiteralPath $copy -ErrorAction SilentlyContinue }
 }
 foreach($folder in @([Environment]::GetFolderPath('Desktop'),[Environment]::GetFolderPath('Programs'))) {
- foreach($name in @('PDF 工具.lnk','PDF ツール.lnk')) {
+ foreach($name in @($pdfNames.Values)) {
    $file=Join-Path $folder $name
    if ($Action -eq 'Uninstall') { if((Test-Path -LiteralPath $file) -and (Test-OwnedShortcut $file)){Remove-Item -LiteralPath $file} }
-   elseif (-not $NoShortcut -and $name -eq $(if($ja){'PDF ツール.lnk'}else{'PDF 工具.lnk'})) {
+   elseif (-not $NoShortcut -and $name -eq $pdfNames[$lang]) {
      # WScript.Shell 存不了系统代码页里没有的文件名（英文 Windows 上的“工具”“ツール”会变成 ?），先用英文名存，再改名。
      $temporary=Join-Path $folder ('OfficeToolbox-'+[Guid]::NewGuid().ToString('N')+'.lnk')
      $link=$shell.CreateShortcut($temporary);$link.TargetPath=$powershell;$link.Arguments='-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "'+(Join-Path $AppDirectory 'Launch.ps1')+'" -Page pdf';$link.WorkingDirectory=$AppDirectory;$link.IconLocation=Join-Path $AppDirectory 'public\pdf-tools.ico';$link.Save()

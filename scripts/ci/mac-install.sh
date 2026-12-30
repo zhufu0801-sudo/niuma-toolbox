@@ -1,12 +1,12 @@
 #!/bin/bash
 # GitHub 的 macOS 机器上：打 Mac 安装包，再像用户双击“install.command”那样装一次（不需要人操作）。
-#   bash scripts/ci/mac-install.sh      打中文、日文两个包，安装中文版
-#   bash scripts/ci/mac-install.sh ja   安装日文版（包已经打好时不重打）
+#   bash scripts/ci/mac-install.sh      打中文、日文、英文三个包，安装中文版
+#   bash scripts/ci/mac-install.sh ja   安装日文版（包已经打好时不重打）；en 是英文版
 # 之后由 scripts/ci/mac-check.mjs 检查本机服务、WPS 登记、钥匙串、中文和带空格的路径、Office 侧栏、卸载。
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ROOT="$(pwd)"
-SUF=""; if [ "${1:-}" = ja ]; then SUF="-ja"; fi
+SUF=""; case "${1:-}" in ja|en) SUF="-$1";; esac
 NAME="OfficeToolbox-$(node -p "require('./package.json').version")-macOS$SUF"
 # 1. 打包：底包用项目自己（npm ci 之后 node_modules 里是 Mac 的组件）；Mac 包不带 Node，runtime 放空文件夹。
 if [ ! -f "release/$NAME.zip" ]; then

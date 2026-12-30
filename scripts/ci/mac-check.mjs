@@ -1,7 +1,7 @@
 // GitHub 的 macOS 机器上检查装好的办公工具箱（先运行 scripts/ci/mac-install.sh）。
 //   node scripts/ci/mac-check.mjs          检查安装结果
 //   node scripts/ci/mac-check.mjs uninstall 检查卸载
-// 装的是日文版时，最后加 ja。
+// 装的是日文版时，最后加 ja；英文版加 en。
 // 这台机器上没有 WPS 和 Office，所以只能测“不用界面”的部分：本机服务、登记文件、钥匙串、路径、Office 侧栏网页、卸载。
 // 功能区按钮、侧栏里的操作还是要在真的 Mac 上点一遍。
 import fs from 'node:fs/promises';
@@ -17,7 +17,8 @@ const PLIST = path.join(HOME, 'Library', 'LaunchAgents', 'com.officetoolbox.serv
 const run = (cmd, args) => new Promise((ok, bad) => execFile(cmd, args, { encoding: 'utf8', timeout: 120000 }, (e, out, err) => e ? bad(Object.assign(e, { stderr: err })) : ok(out)));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const exists = p => fs.stat(p).then(() => true, () => false);
-const JA = process.argv.slice(2).includes('ja'), PDF_APP = path.join(HOME, 'Applications', (JA ? 'PDF ツール' : 'PDF 工具') + '.app'), DESKTOP_START = path.join(HOME, 'Desktop', (JA ? 'オフィスツールボックス' : '办公工具箱') + '.command');
+const LANG = process.argv.slice(2).find(a => a === 'ja' || a === 'en') || 'zh', LANGS = ['zh', 'ja', 'en'], PDF_NAME = { zh: 'PDF 工具', ja: 'PDF ツール', en: 'PDF Tools' };
+const PDF_APP = path.join(HOME, 'Applications', PDF_NAME[LANG] + '.app'), DESKTOP_START = path.join(HOME, 'Desktop', { zh: '办公工具箱', ja: 'オフィスツールボックス', en: 'Office Toolbox' }[LANG] + '.command');
 let failed = 0;
 async function step(name, fn) { try { await fn(); console.log('✓ ' + name); } catch (e) { failed++; console.log('✗ ' + name + '\n   ' + String(e && e.stack || e).split('\n').slice(0, 4).join('\n   ')); } }
 async function health(ms = 30000) { const end = Date.now() + ms; let last; while (Date.now() < end) { try { const r = await fetch(BASE + '/api/health'); if (r.ok) return r.json(); last = 'HTTP ' + r.status; } catch (e) { last = e.message; } await sleep(1000); } throw Error('本机服务没有响应：' + last); }
@@ -30,12 +31,12 @@ async function showLog() { try { const log = await fs.readFile(path.join(APP, 'g
 if (process.argv[2] === 'uninstall') {
   await step('卸载：运行 uninstall.command', async () => { const pkg = (await fs.readdir('/tmp/unzip-check')).find(n => /macOS/.test(n)); await run('bash', [path.join('/tmp/unzip-check', pkg, 'uninstall.command')]); });
   await step('卸载后：自动启动项删掉了、服务停了', async () => { assert.equal(await exists(PLIST), false); await sleep(2000); let up = true; try { await fetch(BASE + '/api/health'); } catch { up = false; } assert.equal(up, false, '服务还在运行'); });
-  await step('卸载后：访达右键菜单里的三项已移除，别的不动', async () => { const names = await fs.readdir(SERVICES).catch(() => []); assert.deepEqual(names.filter(n => FINDER.some(a => n === a.zh + '.workflow' || n === a.ja + '.workflow')), []); assert.ok(names.includes('CI-other.workflow'), '别人的“快速操作”被删了'); });
+  await step('卸载后：访达右键菜单里的三项已移除，别的不动', async () => { const names = await fs.readdir(SERVICES).catch(() => []); assert.deepEqual(names.filter(n => FINDER.some(a => LANGS.some(l => n === a[l] + '.workflow'))), []); assert.ok(names.includes('CI-other.workflow'), '别人的“快速操作”被删了'); });
   await step('卸载后：独立 PDF 应用和桌面启动文件已移除', async () => { assert.equal(await exists(PDF_APP), false); assert.equal(await exists(DESKTOP_START), false); });
   await step('卸载后：WPS 登记里没有办公工具箱了，设置保留', async () => { const xml = await fs.readFile(path.join(HOME, '.kingsoft', 'wps', 'jsaddons', 'publish.xml'), 'utf8'); assert.doesNotMatch(xml, /WpsCoach/); assert.ok(await exists(path.join(APP, 'generated'))); });
 } else {
   await step('独立 PDF 应用存在且启动器可执行', async () => { const executable=path.join(PDF_APP,'Contents','MacOS','pdf-toolbox');assert.ok((await fs.stat(executable)).mode & 0o111);assert.match(await fs.readFile(executable,'utf8'),/pdf\.html/); });
-  await step('名字和界面的语言跟着安装包', async () => { const other = JA ? 'PDF 工具.app' : 'PDF ツール.app'; assert.equal(await exists(path.join(HOME, 'Applications', other)), false); assert.ok(await exists(DESKTOP_START)); await health(); const lang = (await (await fetch(BASE + '/api/settings', { headers: { 'X-Coach-Token': await token() } })).json()).settings.ui.language; assert.equal(lang, JA ? 'ja' : 'auto'); });
+  await step('名字和界面的语言跟着安装包', async () => { for (const l of LANGS) if (l !== LANG) assert.equal(await exists(path.join(HOME, 'Applications', PDF_NAME[l] + '.app')), false, l); assert.ok(await exists(DESKTOP_START)); await health(); const lang = (await (await fetch(BASE + '/api/settings', { headers: { 'X-Coach-Token': await token() } })).json()).settings.ui.language; assert.equal(lang, LANG === 'zh' ? 'auto' : LANG); });
   await step('图片组件：Apple 芯片和 Intel 的都在，这台机器上能画图', async () => { for (const arch of process.env.MAC_ALL_CHIPS ? ['arm64', 'x64'] : [process.arch]) assert.ok((await fs.readdir(path.join(APP, 'node_modules', '@napi-rs', 'canvas-darwin-' + arch))).some(n => n.endsWith('.node')), arch); const { createRequire } = await import('node:module'); const { createCanvas } = createRequire(path.join(APP, 'package.json'))('@napi-rs/canvas'); const c = createCanvas(20, 20); c.getContext('2d').fillRect(0, 0, 20, 20); assert.ok(c.toBuffer('image/png').length > 50); });
   await step('本机服务由 launchd 自动启动，版本号正确', async () => { const h = await health(); const pkg = JSON.parse(await fs.readFile(path.join(APP, 'package.json'), 'utf8')); assert.equal(h.version, pkg.version); assert.match(await fs.readFile(PLIST, 'utf8'), /com\.officetoolbox\.server/); });
   await step('WPS 登记：publish.xml 里有文字、表格、演示三条', async () => { const xml = await fs.readFile(path.join(HOME, '.kingsoft', 'wps', 'jsaddons', 'publish.xml'), 'utf8'); for (const n of ['WpsCoachWriter', 'WpsCoachSheets', 'WpsCoachSlides']) assert.match(xml, new RegExp('name="' + n + '"')); });
@@ -71,8 +72,8 @@ if (process.argv[2] === 'uninstall') {
     const dir = path.join(HOME, 'Documents', '访达 测试'); await fs.mkdir(dir, { recursive: true }); await fs.mkdir(path.join(SERVICES, 'CI-other.workflow'), { recursive: true });
     const pdfs = ['2 合同.pdf', '10 合同.pdf'].map(n => path.join(dir, n)), pic = path.join(dir, '照片.png'); for (const f of [...pdfs, pic]) await fs.writeFile(f, 'x');
     for (const a of FINDER) {
-      assert.equal(await exists(path.join(SERVICES, (JA ? a.zh : a.ja) + '.workflow')), false);
-      const bundle = path.join(SERVICES, (JA ? a.ja : a.zh) + '.workflow'), wflow = path.join(bundle, 'Contents', 'document.wflow'); await run('plutil', ['-lint', path.join(bundle, 'Contents', 'Info.plist'), wflow]);
+      for (const l of LANGS) if (l !== LANG) assert.equal(await exists(path.join(SERVICES, a[l] + '.workflow')), false, l);
+      const bundle = path.join(SERVICES, a[LANG] + '.workflow'), wflow = path.join(bundle, 'Contents', 'document.wflow'); await run('plutil', ['-lint', path.join(bundle, 'Contents', 'Info.plist'), wflow]);
       const command = JSON.parse(await run('plutil', ['-convert', 'json', '-o', '-', wflow])).actions[0].action.ActionParameters.COMMAND_STRING, files = a.action === 'images-to-pdf' ? [pic] : [...pdfs].reverse();
       const out = await new Promise((ok, bad) => execFile('/bin/bash', ['-c', command, 'bash', ...files], { encoding: 'utf8', env: { ...process.env, TOOLBOX_PRINT_URL: '1' }, timeout: 90000 }, (e, o, err) => e ? bad(Object.assign(e, { stderr: err })) : ok(o))), url = new URL(out.trim());
       assert.equal(url.searchParams.get('action'), a.action); assert.deepEqual(JSON.parse(url.searchParams.get('files')), a.action === 'images-to-pdf' ? [pic] : pdfs);

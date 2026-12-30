@@ -11,7 +11,7 @@ on:
         required: true
         default: v0.17.0
       lang:
-        description: ja 或 zh
+        description: zh、ja 或 en
         required: true
         default: ja
   # 打包流程在发布前调用：测刚打好的包（artifact），不从 Release 下载。
@@ -53,7 +53,7 @@ jobs:
       - name: 下载安装包并解压到带空格和括号的文件夹
         shell: pwsh
         run: |
-          $v = $env:TAG.TrimStart('v'); $suffix = if ($env:PKG_LANG -eq 'ja') { '-ja' } else { '' }
+          $v = $env:TAG.TrimStart('v'); $suffix = @{ zh = ''; ja = '-ja'; en = '-en' }[$env:PKG_LANG]
           $name = "OfficeToolbox-$v-Windows-x64$suffix"
           if (-not (Test-Path -LiteralPath (Join-Path $env:RUNNER_TEMP "$name.zip"))) { gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern "$name.zip" --dir $env:RUNNER_TEMP }
           Get-FileHash (Join-Path $env:RUNNER_TEMP "$name.zip") -Algorithm SHA256 | Format-List
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: 用浏览器打开日文界面，截图并找中文残留
+      - name: 用浏览器打开日文、英文界面，截图并找中文残留
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pw" | Out-Null
@@ -96,7 +96,9 @@ jobs:
           npm init -y | Out-Null
           npm install playwright@1 --no-audit --no-fund | Out-Null
           npx playwright install chromium | Out-Null
-          node windows-pages.cjs "$env:RUNNER_TEMP\shots"
+          node windows-pages.cjs "$env:RUNNER_TEMP\shots" ja
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node windows-pages.cjs "$env:RUNNER_TEMP\shots" en
       - name: 再双击一次启动（服务已在运行时不应出错）
         shell: cmd
         timeout-minutes: 4

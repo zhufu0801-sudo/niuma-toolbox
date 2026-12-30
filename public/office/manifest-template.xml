@@ -6,8 +6,8 @@
   <Version>{{VERSION}}</Version>
   <ProviderName>OfficeToolbox</ProviderName>
   <DefaultLocale>zh-CN</DefaultLocale>
-  <DisplayName DefaultValue="办公工具箱"><Override Locale="ja-JP" Value="オフィスツールボックス"/></DisplayName>
-  <Description DefaultValue="本机处理的办公小工具：表格整理、图片排版、办公方法卡。"><Override Locale="ja-JP" Value="このパソコン内で動くオフィス用ツール：表の整理、画像のレイアウト、テクニック集。"/></Description>
+  <DisplayName DefaultValue="办公工具箱"><Override Locale="ja-JP" Value="オフィスツールボックス"/><Override Locale="en-US" Value="Office Toolbox"/><Override Locale="en-GB" Value="Office Toolbox"/></DisplayName>
+  <Description DefaultValue="本机处理的办公小工具：表格整理、图片排版、办公方法卡。"><Override Locale="ja-JP" Value="このパソコン内で動くオフィス用ツール：表の整理、画像のレイアウト、テクニック集。"/><Override Locale="en-US" Value="Office tools that run on this computer: tidy tables, arrange pictures, how-to cards."/><Override Locale="en-GB" Value="Office tools that run on this computer: tidy tables, arrange pictures, how-to cards."/></Description>
   <IconUrl DefaultValue="{{BASE}}/office/icon-32.png"/>
   <HighResolutionIconUrl DefaultValue="{{BASE}}/office/icon-80.png"/>
   <SupportUrl DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}"/>
@@ -89,13 +89,13 @@
         <bt:Image id="Icon.80" DefaultValue="{{BASE}}/office/icon-80.png"/>
       </bt:Images>
       <bt:Urls><bt:Url id="Taskpane.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}"/><bt:Url id="Find.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}&amp;view=search"/><bt:Url id="Pdf.Url" DefaultValue="{{BASE}}/office/taskpane.html?v={{VERSION}}&amp;view=pdf"/></bt:Urls>
-      <bt:ShortStrings><bt:String id="Find.Label" DefaultValue="找功能"><bt:Override Locale="ja-JP" Value="機能を探す"/></bt:String><bt:String id="Pdf.Label" DefaultValue="PDF 工具"><bt:Override Locale="ja-JP" Value="PDF ツール"/></bt:String>
-        <bt:String id="Tab.Label" DefaultValue="办公工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/></bt:String>
-        <bt:String id="Group.Label" DefaultValue="工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/></bt:String>
-        <bt:String id="Open.Label" DefaultValue="打开工具箱"><bt:Override Locale="ja-JP" Value="ツールボックスを開く"/></bt:String>
+      <bt:ShortStrings><bt:String id="Find.Label" DefaultValue="找功能"><bt:Override Locale="ja-JP" Value="機能を探す"/><bt:Override Locale="en-US" Value="Find a tool"/><bt:Override Locale="en-GB" Value="Find a tool"/></bt:String><bt:String id="Pdf.Label" DefaultValue="PDF 工具"><bt:Override Locale="ja-JP" Value="PDF ツール"/><bt:Override Locale="en-US" Value="PDF Tools"/><bt:Override Locale="en-GB" Value="PDF Tools"/></bt:String>
+        <bt:String id="Tab.Label" DefaultValue="办公工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/><bt:Override Locale="en-US" Value="Office Toolbox"/><bt:Override Locale="en-GB" Value="Office Toolbox"/></bt:String>
+        <bt:String id="Group.Label" DefaultValue="工具箱"><bt:Override Locale="ja-JP" Value="ツールボックス"/><bt:Override Locale="en-US" Value="Toolbox"/><bt:Override Locale="en-GB" Value="Toolbox"/></bt:String>
+        <bt:String id="Open.Label" DefaultValue="打开工具箱"><bt:Override Locale="ja-JP" Value="ツールボックスを開く"/><bt:Override Locale="en-US" Value="Open toolbox"/><bt:Override Locale="en-GB" Value="Open toolbox"/></bt:String>
       </bt:ShortStrings>
-      <bt:LongStrings><bt:String id="Find.Tip" DefaultValue="不知道在哪里？输入你想做的事。"><bt:Override Locale="ja-JP" Value="何をしたいか入力して機能を探します。"/></bt:String><bt:String id="Pdf.Tip" DefaultValue="合并、拆分、页码、水印、盖章、压缩，原文件不改。"><bt:Override Locale="ja-JP" Value="結合・分割・ページ番号・透かし・押印・圧縮。元のファイルは変更しません。"/></bt:String>
-        <bt:String id="Open.Tip" DefaultValue="打开侧栏。按钮灰色时，请先点文档上方黄色条里的“启用编辑”。"><bt:Override Locale="ja-JP" Value="ボタンが灰色の場合は、文書上部の黄色いバーで「編集を有効にする」を選んでください。"/></bt:String>
+      <bt:LongStrings><bt:String id="Find.Tip" DefaultValue="不知道在哪里？输入你想做的事。"><bt:Override Locale="ja-JP" Value="何をしたいか入力して機能を探します。"/><bt:Override Locale="en-US" Value="Not sure where it is? Type what you want to do."/><bt:Override Locale="en-GB" Value="Not sure where it is? Type what you want to do."/></bt:String><bt:String id="Pdf.Tip" DefaultValue="合并、拆分、页码、水印、盖章、压缩，原文件不改。"><bt:Override Locale="ja-JP" Value="結合・分割・ページ番号・透かし・押印・圧縮。元のファイルは変更しません。"/><bt:Override Locale="en-US" Value="Merge, split, page numbers, watermarks, stamps and compression. Your original files are not changed."/><bt:Override Locale="en-GB" Value="Merge, split, page numbers, watermarks, stamps and compression. Your original files are not changed."/></bt:String>
+        <bt:String id="Open.Tip" DefaultValue="打开侧栏。按钮灰色时，请先点文档上方黄色条里的“启用编辑”。"><bt:Override Locale="ja-JP" Value="ボタンが灰色の場合は、文書上部の黄色いバーで「編集を有効にする」を選んでください。"/><bt:Override Locale="en-US" Value="Opens the side pane. If the button is gray, first click “Enable Editing” in the yellow bar above the document."/><bt:Override Locale="en-GB" Value="Opens the side pane. If the button is gray, first click “Enable Editing” in the yellow bar above the document."/></bt:String>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

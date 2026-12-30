@@ -18,9 +18,10 @@ import checks from './manual-checks.cjs';
 const BOOKS=[
  {name:'manual-zh',lang:'zh',source:'zh.md',title:'办公工具箱 详细功能参考'},
  {name:'manual-ja',lang:'ja',source:'ja.md',title:'オフィスツールボックス 機能リファレンス'},
- {name:'manual-en',lang:'en',source:'en.md',title:'Office Toolbox Detailed User Manual'},
+ {name:'manual-en',lang:'en',source:'en.md',title:'Office Toolbox Feature Reference'},
  {name:'guide-zh',lang:'zh',source:'guide-zh.md',title:'办公工具箱 使用说明书'},
- {name:'guide-ja',lang:'ja',source:'guide-ja.md',title:'オフィスツールボックス 操作ガイド'}
+ {name:'guide-ja',lang:'ja',source:'guide-ja.md',title:'オフィスツールボックス 操作ガイド'},
+ {name:'guide-en',lang:'en',source:'guide-en.md',title:'Office Toolbox User Guide'}
 ];
 const tocTitle={zh:'自动目录',ja:'自動目次',en:'Automatic contents'};
 const strip=s=>s.replace(/<a id="[^"]+"><\/a>/g,'').replace(/\[([^\]]+)\]\([^)]+\)/g,'$1').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/`([^`]+)`/g,'$1').replace(/<br\s*\/?\s*>/g,'\n');

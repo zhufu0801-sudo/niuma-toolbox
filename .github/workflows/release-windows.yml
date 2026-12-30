@@ -1,5 +1,5 @@
 # 补打或重打 Windows 安装包：运行组件取自同一版已发布的 Windows 中文包，程序代码取自当前分支。
-# 手动运行：Actions → 打 Windows 安装包 → Run workflow，填版本标签（如 v0.17.0）和语言（ja 或 zh）。打好的 zip 先在 Windows 机器上装一遍，通过后加到这个标签的 Release 里（同名的包会换成新的，其他文件不动）。
+# 手动运行：Actions → 打 Windows 安装包 → Run workflow，填版本标签（如 v0.17.0）和语言（zh、ja 或 en）。打好的 zip 先在 Windows 机器上装一遍，通过后加到这个标签的 Release 里（同名的包会换成新的，其他文件不动）。
 # 只有从 main 运行才会发布；从别的分支运行时只打包、在 Windows 上测，不动 Release 里的文件（合并前先验证用）。
 # 说明书用 docs/ 里已经生成好、检查过的 PDF 和 Word（自动测试会核对它们和 docs/manual 里的原稿是不是同一版）。
 # 重打中文包会同时更新 SHA256SUMS.txt 里它那一行，下次再打时底包校验才对得上。
@@ -13,11 +13,11 @@ on:
         required: true
         default: v0.17.0
       lang:
-        description: ja（日文包）或 zh（中文包）
+        description: zh（中文包）、ja（日文包）或 en（英文包）
         required: true
         default: ja
         type: choice
-        options: [ja, zh]
+        options: [ja, zh, en]
 
 permissions:
   contents: read

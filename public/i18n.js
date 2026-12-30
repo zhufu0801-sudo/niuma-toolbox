@@ -6,7 +6,9 @@
   var JA=root.OfficeI18nJa||{},RULES=root.OfficeI18nJaRules||[],KEY='officeTools.lang',MARK='⁣',listeners=[];
   var has=Object.prototype.hasOwnProperty,pref='auto',lang='zh',pattern=null;
   function esc(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
-  function system(){var list=[];try{list=root.navigator.languages&&root.navigator.languages.length?root.navigator.languages:[root.navigator.language];}catch(ignore){}for(var i=0;i<list.length;i++){var l=String(list[i]||'').toLowerCase();if(l.indexOf('ja')===0)return 'ja';if(l.indexOf('zh')===0)return 'zh';if(l.indexOf('en')===0)return 'en';}return 'zh';}
+  // 和 lib/settings.mjs 里的同名设置一样：中文安装包打包时改成 'zh'。
+  var ENGLISH_SYSTEM='en';
+  function system(){var list=[];try{list=root.navigator.languages&&root.navigator.languages.length?root.navigator.languages:[root.navigator.language];}catch(ignore){}for(var i=0;i<list.length;i++){var l=String(list[i]||'').toLowerCase();if(l.indexOf('ja')===0)return 'ja';if(l.indexOf('zh')===0)return 'zh';if(l.indexOf('en')===0)return ENGLISH_SYSTEM;}return 'zh';}
   // 英文词典没加载的页面（旧缓存）退回中文，不会半中半英。
   function EN(){return root.OfficeI18nEn;}
   function known(p){return p==='ja'||p==='zh'||p==='en';}
@@ -95,9 +97,11 @@
   if(typeof setInterval==='function')setInterval(function(){try{pollShared();}catch(ignore){}},2000);
   // 没有 WPS 时，用本机服务报的系统语言；
   // WPS 自己的界面语言比浏览器语言更准：日文版 WPS 在“跟随系统”时显示日文。
-  function hint(l){if(!known(l)||hinted===l)return;hinted=l;if(pref==='auto'){var before=lang;lang=resolve(pref);applyDocument();if(before!==lang)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});}}
+  function hint(l){if(l==='en')l=ENGLISH_SYSTEM;if(!known(l)||hinted===l)return;hinted=l;if(pref==='auto'){var before=lang;lang=resolve(pref);applyDocument();if(before!==lang)listeners.forEach(function(fn){try{fn(lang,pref);}catch(ignore){}});}}
   function bindSettings(){var s=root.WorkbenchSettings;if(!s||bindSettings.done)return;bindSettings.done=true;function sync(data){if(hinted===null&&data&&known(data.systemLanguage))hint(data.systemLanguage);var p=data&&data.settings&&data.settings.ui&&data.settings.ui.language;if(p&&p!==pref)setPreference(p,'sync');}s.subscribe(sync);sync(s.snapshot());}
-  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,zh:function(s){return lang==='en'?translate(s):s;},mark:mark,keys:function(s){return MAC?macKeys(String(s)):s;},lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
+  // 英文提示是从哪句中文来的：代码里要按“没有……”“已取消”判断时，用 original() 找回中文再判断。
+  var made=Object.create(null),madeCount=0;
+  root.OfficeI18n={debug:function(){var nav='';try{nav=(root.navigator.languages||[root.navigator.language]).join(',');}catch(ignore){}var snap='',ls='';try{var d=root.WorkbenchSettings&&root.WorkbenchSettings.snapshot();snap=d?String(d.settings&&d.settings.ui&&d.settings.ui.language)+'@'+d.revision:'none';}catch(e){snap='err';}try{ls=root.localStorage.getItem(KEY);}catch(e){ls='err';}return 'wrap='+wrapNote.join(',')+';hint='+hinted+';sys='+system()+';nav='+nav+';bound='+!!bindSettings.done+';snap='+snap+';ls='+ls+';applied='+applied;},t:translate,zh:function(s){if(lang!=='en')return s;var out=translate(s);if(out!==s){if(++madeCount>3000){made=Object.create(null);madeCount=0;}made[out]=s;}return out;},original:function(s){s=String(s==null?'':s);return made[s]||s;},mark:mark,keys:function(s){return MAC?macKeys(String(s)):s;},lang:function(){return lang;},preference:function(){return pref;},system:system,set:function(p){return setPreference(p,'save');},use:function(p){return setPreference(p,'preview');},share:share,hint:hint,onChange:function(fn){listeners.push(fn);},apply:walk,start:start,bindSettings:bindSettings};
   root.OfficeI18n.extend=extend;
   // 浏览器里的提示框也跟随语言。
   // 实测 WPS 的功能区主页面：改写 window.alert 会报错，报错会让后面的初始化全部跳过，所以每一步都单独兜住。

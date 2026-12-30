@@ -13,7 +13,7 @@ async function post(body){var f=root.fetch.bind(root),s=await f('/api/session').
  var r=await f('/api/tools/mask',{method:'POST',headers:{'Content-Type':'application/json','X-Coach-Token':s.token},body:JSON.stringify(Object.assign({lang:lang()},body))}),d=await r.json().catch(function(){return {};});if(!r.ok)throw Error(d.error||M('没有完成，请重试。','完了できませんでした。もう一度お試しください。'));return d;}
 function say(m,bad){var s=$('mkStatus');if(!s)return;s.textContent=m||'';s.className='mk-status'+(bad?' bad':'');}
 function task(fn){if(busy)return;checkDocument();busy=true;box.querySelectorAll('button,input,select,textarea').forEach(function(b){b.disabled=true;});
- Promise.resolve().then(fn).catch(function(e){var m=String(e&&e.message||e);try{if(ja()&&root.OfficeI18n&&root.OfficeI18n.t)m=root.OfficeI18n.t(m);}catch(ignore){}say(/^(已取消|キャンセル)/.test(m)?m:M('未完成：','完了できませんでした：')+m,true);}).then(function(){busy=false;box.querySelectorAll('button,input,select,textarea').forEach(function(b){b.disabled=false;});sync();});}
+ Promise.resolve().then(fn).catch(function(e){var m=String(e&&e.message||e);try{if(ja()&&root.OfficeI18n&&root.OfficeI18n.t)m=root.OfficeI18n.t(m);}catch(ignore){}say(/^(已取消|キャンセル|Cancel)/.test(m)?m:M('未完成：','完了できませんでした：')+m,true);}).then(function(){busy=false;box.querySelectorAll('button,input,select,textarea').forEach(function(b){b.disabled=false;});sync();});}
 var MODES=[['star','中间打码','一部を伏せ字','138****5678、张*','090-****-5678、田*'],['block','整段遮住','全部を黒塗り','■■■■■■','■■■■■■'],['code','换成代号','記号に置き換え','【电话1】、【名称A】，同一个始终同一个代号','【電話1】、【名称A】（同じ内容は同じ記号）']];
 function scope(){var r=box.querySelector('input[name="mkScope"]:checked');return r?r.value:'all';}
 function mode(){var r=box.querySelector('input[name="mkMode"]:checked');return r?r.value:'star';}

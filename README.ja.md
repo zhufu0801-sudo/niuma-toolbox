@@ -25,8 +25,8 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 
 | お使いのパソコン | ダウンロード | 入れ方 |
 |---|---|---|
-| Windows 10 / 11（64 ビット） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) | 展開して `Start.cmd` をダブルクリックし、WPS か Office を選びます |
-| Mac（ベータ） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) | 展開して `install.command` をダブルクリックします |
+| Windows 10 / 11（64 ビット） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [英語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-en.zip) | 展開して `Start.cmd` をダブルクリックし、WPS か Office を選びます |
+| Mac（ベータ） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS.zip) · [英語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS-en.zip) | 展開して `install.command` をダブルクリックします |
 
 初回はシステムの確認が一度出ます。押すボタンは[インストール](#インストール)をご覧ください。入れたあと WPS / Office を完全に終了して開き直すと、上部にタブが表示されます。
 [ダウンロードページ](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/tag/v0.17.0)の Source code はソースコードなので、ダウンロードする必要はありません。
@@ -39,7 +39,7 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 - **ワンクリック**：200 以上のボタンを「文書 / 表計算 / プレゼン」に分けて配置。メニューを探す必要はありません。
 - **確認してから処理**：元に戻せるかは、アプリと機能によって異なります。WPS 表計算へのツール書き込みは通常 Ctrl+Z で戻せません。重要なファイルは先にバックアップし、出力先を確認してください。
 - **データはパソコンの中だけ**：書式の整え、表の整理、テンプレート、ファイル処理はすべて手元のパソコンで動きます。
-- **日本語と中国語**：画面は日本語と中国語を切り替えられます。ビジネス文書、和暦、押印欄、縦書き、はがき宛名などにも対応しています。
+- **日本語・中国語・英語**：画面の言語は設定で切り替えられます。ビジネス文書、和暦、押印欄、縦書き、はがき宛名などにも対応しています。
 - **AI は任意**：AI で文章作成や翻訳をしたいときは、ご自分の API を設定してください。設定しなくてもほかの機能はすべて使えます。
 
 > 現在は公開ベータ版（0.17.0）です。いちばん多くテストしているのは Windows + WPS の組み合わせです。Microsoft Office 版は Windows の Microsoft 365 で機能を一つずつ確認しました。Mac 版は、インストール、PDF、右クリックメニュー、画像からの文字の読み取り、アンインストールまで確認済みで、WPS・Office の中のボタンはまだ Mac で確認していません。大事なファイルは先にバックアップを取ってからお使いください。

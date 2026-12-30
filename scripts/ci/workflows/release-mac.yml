@@ -70,6 +70,16 @@ jobs:
           MAC_ALL_CHIPS: 1
       - name: 卸载日文版并检查
         run: node scripts/ci/mac-check.mjs uninstall ja
+      - name: 安装英文版
+        run: |
+          rm -rf "$HOME/Library/Application Support/OfficeToolbox"
+          bash scripts/ci/mac-install.sh en
+      - name: 检查英文版
+        run: node scripts/ci/mac-check.mjs en
+        env:
+          MAC_ALL_CHIPS: 1
+      - name: 卸载英文版并检查
+        run: node scripts/ci/mac-check.mjs uninstall en
       - uses: actions/upload-artifact@v4
         with:
           name: mac-packages
