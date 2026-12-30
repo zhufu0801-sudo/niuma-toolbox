@@ -232,6 +232,5 @@
   reg('addCjkSpace','中英文间加空格','中文和英文、数字之间加半角空格','spacing',cjkSpace(true));
   reg('removeCjkSpace','去掉中英文空格','删除中文和英文、数字之间的空格','spacing',cjkSpace(false));
   T.DocPlus={scanBlank:scanBlank,HEAD:HEAD,OPT:OPT};
-  // 只在试验里：先摆好要处理的内容并选中
   T.register({id:'probeSelect',label:'probe',desc:'probe',icon:'text',group:'format',fields:[{key:'where',label:'where'}],hosts:{wps:function(c){var d=c.a.ActiveDocument,o=JSON.parse(c.options.where),e;function sel(s,t){var r=d.Range(s,t);r.Select();return 'selected '+JSON.stringify(String(c.a.Selection.Text||'').slice(0,60));}if(o.all){d.Content.Select();return 'all';}if(o.para){for(var i=1;i<=d.Paragraphs.Count;i++){var r=d.Paragraphs.Item(i).Range;if(String(r.Text).length>20&&!r.Information(12))return sel(r.Start,r.End-1);}return 'no para';}d.Content.InsertParagraphAfter();e=d.Content.End-1;if(o.pic){var p=d.InlineShapes.AddPicture(o.pic,false,true,d.Range(e,e));return sel(p.Range.Start,p.Range.End)+' pic '+p.Width+'x'+p.Height;}d.Range(e,e).InsertAfter(o.insert.replace(/\n/g,'\r'));return sel(e,d.Content.End-1);}}});
 })(window);

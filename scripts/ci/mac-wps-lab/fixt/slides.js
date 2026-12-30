@@ -224,6 +224,5 @@
   T.register({id:'applyDesign',label:'套用模板',desc:'换上另一个模板的背景、配色和版式',icon:'presentation',group:'slide',undo:false,hosts:{wpp:applyDesign}});
   T.register({id:'removeNotes',label:'删除全部备注',desc:'清空所有页的演讲者备注，发给别人前用',icon:'clean',group:'slide',undo:false,hosts:{wpp:removeNotes}});
   T.register({id:'matchFormat',labels:{wpp:'匹配本页格式'},descs:{wpp:'粘贴的文字或表格跟随本页'},hosts:{wpp:function(c){return matchSlide(c.a);}}});
-  // 只在试验里：先摆好要处理的内容并选中
   T.register({id:'probeSelect',label:'probe',desc:'probe',icon:'text',group:'slide',undo:false,fields:[{key:'where',label:'where'}],hosts:{wpp:function(c){var d=c.a.ActivePresentation,s=c.a.ActiveWindow.View.Slide;s.Shapes.Item(1).TextFrame.TextRange.Select();return 'selected type '+c.a.ActiveWindow.Selection.Type;}}});
 })(window);

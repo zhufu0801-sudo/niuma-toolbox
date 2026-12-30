@@ -260,6 +260,5 @@
 
   // 第二批表格工具（sheet-data.js）共用这些读写函数。
   T.SheetPlus={widen:widen,uniqueName:uniqueName,grid:grid,put:put,safe:safe,empty:empty,rightColumn:rightColumn,newSheet:newSheet,writeAt:writeAt,limit:limit,addr:addr,hasFormula:hasFormula};
-  // 只在试验里：先摆好要处理的内容并选中
   T.register({id:'probeSelect',label:'probe',desc:'probe',icon:'text',group:'format',fields:[{key:'where',label:'where'}],hosts:{et:function(c){var a=c.a,ws=a.ActiveSheet,o=JSON.parse(c.options.where);if(o.at){var z=ws.Range(o.at+'1'),C=n(z.Column);o.put.forEach(function(row,i){row.forEach(function(v,j){var x=ws.Cells.Item(i+1,C+j);if(typeof v==='object'){x.NumberFormat='yyyy/m/d';x.Value2=v[0];}else if(String(v).charAt(0)==='=')x.Formula=v;else{if(typeof v==='string')x.NumberFormat='@';x.Value2=v;}});});if(o.merge){a.DisplayAlerts=false;ws.Range(ws.Cells.Item(1,C),ws.Cells.Item(2,C)).Merge();ws.Range(ws.Cells.Item(3,C),ws.Cells.Item(5,C)).Merge();a.DisplayAlerts=true;}ws.Range(ws.Cells.Item(1,C),ws.Cells.Item(o.put.length,C+o.put[0].length-1)).Select();}else ws.Range(o.sel).Select();return 'selected '+a.Selection.Address(false,false);}}});
 })(window);
