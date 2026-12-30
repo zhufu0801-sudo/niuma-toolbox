@@ -31,7 +31,7 @@ find /Applications/wpsoffice.app \( -iname '*jsaddon*' -o -iname '*jsapi*' -o -i
 
 say "toolbox from the download page"
 curl -fsSL -o /tmp/tb.zip https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-macOS$SUF.zip; mkdir -p /tmp/tb && unzip -q /tmp/tb.zip -d /tmp/tb; T=/tmp/tb/OfficeToolbox-0.17.0-macOS$SUF
-for f in windows mac-install open-document studio; do cp "$LAB/fix/$f.mjs" "$T/app/lib/$f.mjs"; done; cp "$LAB"/fixp/*.js "$T/app/public/"   # 换上修好的文件
+for f in windows mac-install open-document studio; do cp "$LAB/fix/$f.mjs" "$T/app/lib/$f.mjs"; done; cp "$LAB"/fixp/*.js "$T/app/public/"; cp "$LAB"/fixt/*.js "$T/app/public/tools/"   # 换上修好的文件
 bash "$T/install.command" </dev/null 2>&1 | tail -12
 APP=$(plutil -extract ProgramArguments json -o - ~/Library/LaunchAgents/com.officetoolbox.server.plist); echo "$APP"
 SRV=$(echo "$APP" | python3 -c 'import json,sys;print([x for x in json.load(sys.stdin) if x.endswith("server.mjs")][0])'); cd "$(dirname "$SRV")"
@@ -60,7 +60,7 @@ for x in docx xlsx pptx; do cp "$LAB/f/$WL.$x" "/tmp/lab/test.$x"; done
 give(){ [ -f "$1" ] || return; echo "@@SHOT-BEGIN $2@@"; base64 -b 120 -i "$1"; echo "@@SHOT-END@@"; }
 for p in "wps docx" "et xlsx" "wpp pptx"; do set -- $p; one test.$2
   hit '跳过引导|Skip the|スキップ' && { sleep 3; shot "pane2-$2" 0; }
-  perl -e 'alarm shift; exec @ARGV' 600 node "$LAB/drive.mjs" $1 /tmp/lab/test.$2 $WL 2>&1; shot "after-$2" 0
+  perl -e 'alarm shift; exec @ARGV' 900 node "$LAB/drive.mjs" $1 /tmp/lab/test.$2 $WL 2>&1; shot "after-$2" 0
   lim 10 osascript -e 'tell application "System Events" to keystroke "s" using command down'; sleep 5; shot "saved-$2" 0; clean; give /tmp/lab/test.$2 "result.$2"; done
 find /tmp/lab ~/Desktop ~/Documents -newer /tmp/lab/test.docx -type f 2>/dev/null | head -60; ls -la /tmp/lab
 tail -5 /tmp/server.log

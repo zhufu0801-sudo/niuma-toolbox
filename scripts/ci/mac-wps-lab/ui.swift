@@ -22,10 +22,17 @@ case "ocr": for l in read(a[2]) { print("\(Int(l.x)),\(Int(l.y)) \(l.t)") }
 case "find":
   let re = try! NSRegularExpression(pattern: a[3])
   for l in read(a[2]) where re.firstMatch(in: l.t, range: NSRange(l.t.startIndex..., in: l.t)) != nil { print("\(Int(l.x)) \(Int(l.y)) \(l.t)") }
-case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那段话
-  let ls = read(a[2]); if let ok = ls.first(where: { ["OK", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
+case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那段话；只看见取消就请按回车；选文件夹的窗口打印 PANEL
+  let ls = read(a[2]); let one = { (l: Line) -> String in l.t.trimmingCharacters(in: .whitespaces) }
+  if ls.contains(where: { ["New Folder", "新建文件夹", "新規フォルダ", "新规フォルダ"].contains(one($0)) }) {
+    if let b = ls.filter({ ["Open", "Choose", "Select", "打开", "选取", "选择", "開く", "選択"].contains(one($0)) }).max(by: { $0.y < $1.y }) { print("PANEL \(Int(b.x)) \(Int(b.y))") } else { print("PANEL") }
+    exit(0) }
+  if ls.contains(where: { ["Cancel", "取消", "キャンセル"].contains(one($0)) }) && !ls.contains(where: { ["OK", "确定", "はい"].contains(one($0)) }) { print("RETURN " + ls.filter { $0.t.count > 8 }.map { $0.t }.joined(separator: " ")); exit(0) }
+  if let ok = ls.first(where: { ["OK", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
     let t = ls.filter { $0.y < ok.y - 8 && $0.y > ok.y - 190 && abs($0.x - (ok.x - 90)) < 230 }.sorted { $0.y < $1.y }.map { $0.t }.joined(separator: " ")
     print("\(Int(ok.x)) \(Int(ok.y)) \(t)") }
+case "key": // 按一个键：36 回车、53 退出
+  for d in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(Int(a[2])!), keyDown: d)?.post(tap: .cghidEventTap); usleep(60_000) }
 case "click": click(Double(a[2])!, Double(a[3])!, 1)
 case "dclick": click(Double(a[2])!, Double(a[3])!, 2)
 default: print("?")
