@@ -1,5 +1,5 @@
 #!/bin/bash
-# 第二轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第三轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
@@ -11,7 +11,7 @@ asked(){ echo "requests: $(grep -c . /tmp/requests.log 2>/dev/null)"; cut -c1-15
 ui(){ perl -e 'alarm shift; exec @ARGV' 40 /tmp/ui "$@" 2>/dev/null; }
 ax(){ lim 60 osascript "$LAB/ax.applescript" wpsoffice "$@" | cut -c1-200; }
 # 金山的第一次打开画面：勾上条款（用户 12-30 同意了），点 Start Now。不点登录。
-agree(){ lim 30 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'repeat with w in windows' -e 'repeat with c in checkboxes of w' -e 'if (name of c) contains "I have read" or (name of c) contains "已阅读" then' -e 'if (value of c) is 0 then click c' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end tell'; sleep 2; shot agree-1 20; ax press "Start Now|开始使用|立即体验"; sleep 10; }
+agree(){ lim 30 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'repeat with w in windows' -e 'repeat with c in checkboxes of w' -e 'if (name of c) contains "I have read" or (name of c) contains "已阅读" then' -e 'if (value of c) is 0 then click c' -e 'end if' -e 'end repeat' -e 'end repeat' -e 'end tell'; sleep 2; shot agree-1 20; hit 'Start Now|开始使用|立即体验'; sleep 12; hit 'Start Now|开始使用|立即体验' && sleep 12; }
 mkdir -p /tmp/lab
 swiftc -O "$LAB/ui.swift" -o /tmp/ui && echo ui-ok
 defaults write com.apple.dock autohide -bool true; defaults write com.apple.dock autohide-delay -float 1000; killall Dock
