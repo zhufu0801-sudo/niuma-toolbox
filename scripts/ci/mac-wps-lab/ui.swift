@@ -27,6 +27,7 @@ case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那�
   if ls.contains(where: { ["New Folder", "新建文件夹", "新規フォルダ", "新规フォルダ"].contains(one($0)) }) {
     if let b = ls.filter({ ["Open", "Choose", "Select", "打开", "选取", "选择", "開く", "選択"].contains(one($0)) }).max(by: { $0.y < $1.y }) { print("PANEL \(Int(b.x)) \(Int(b.y))") } else { print("PANEL") }
     exit(0) }
+  if let f = ls.first(where: { ["File name", "文件名", "ファイル名"].contains(one($0).trimmingCharacters(in: CharacterSet(charactersIn: ":： "))) }), ls.contains(where: { one($0).hasPrefix("File type") || one($0).hasPrefix("文件类型") || one($0).hasPrefix("ファイルの種類") || one($0).hasPrefix("ファイル形式") || one($0).hasPrefix("ファイルタイプ") }) { print("FILE \(Int(f.x) + 260) \(Int(f.y))"); exit(0) }
   if ls.contains(where: { ["Cancel", "取消", "キャンセル"].contains(one($0)) }) && !ls.contains(where: { ["OK", "确定", "はい"].contains(one($0)) }) { print("RETURN " + ls.filter { $0.t.count > 8 }.map { $0.t }.joined(separator: " ")); exit(0) }
   if let ok = ls.first(where: { ["OK", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
     let t = ls.filter { $0.y < ok.y - 8 && $0.y > ok.y - 190 && abs($0.x - (ok.x - 90)) < 230 }.sorted { $0.y < $1.y }.map { $0.t }.joined(separator: " ")

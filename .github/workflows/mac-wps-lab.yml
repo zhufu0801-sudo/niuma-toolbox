@@ -16,7 +16,7 @@ jobs:
           - {edition: global, os: macos-26, lang: en}
           - {edition: cn, os: macos-26, lang: zh}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

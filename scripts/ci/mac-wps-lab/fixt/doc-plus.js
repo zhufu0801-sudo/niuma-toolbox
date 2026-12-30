@@ -52,7 +52,7 @@
 
   // ---------- 公文格式（GB/T 9704-2012）和日文商务文书格式 ----------
   function fontSet(a){var set=null;try{var f=a.FontNames,n=Number(f.Count);if(n>0){set={};for(var i=1;i<=n;i++)set[String(f.Item(i))]=1;}}catch(ignore){}return set;}
-  function pick(set,list){if(!set)return list[list.length-1];for(var i=0;i<list.length;i++)if(set[list[i]])return list[i];return list[list.length-1];}
+  function pick(set,list,usual){if(!usual)usual=list[list.length-1];if(!set)return usual;for(var i=0;i<list.length;i++)if(set[list[i]])return list[i];return usual;}
   function setFont(r,name,size,bold){r.Font.NameFarEast=name;r.Font.Name=name;if(size)r.Font.Size=size;if(bold!==undefined)r.Font.Bold=bold?1:0;}
   function pageSetup(d,m){for(var i=1;i<=Number(d.Sections.Count);i++){var ps=d.Sections.Item(i).PageSetup;if(Number(ps.Orientation)!==1){ps.PageWidth=210*MM;ps.PageHeight=297*MM;}ps.TopMargin=m[0]*MM;ps.BottomMargin=m[1]*MM;ps.LeftMargin=m[2]*MM;ps.RightMargin=m[3]*MM;}}
   function footersEmpty(d){for(var i=1;i<=Number(d.Sections.Count);i++)for(var k=1;k<=3;k++){try{if(bare(d.Sections.Item(i).Footers.Item(k).Range.Text))return false;}catch(ignore){}}return true;}
@@ -90,7 +90,7 @@
   }
   function formatJa(c){
     var a=c.a,d=c.d;if(!L.ask('将按日文商务文书的常用格式排版整篇文档：A4、页边距上 35 / 下 30 / 左右 30 毫米，正文明朝体 10.5 磅，标题哥特体加粗居中，“記”居中、“以上”靠右、开头的日期靠右'+(footersEmpty(d)?'，并在页脚中间加“- 1 -”式页码':'（已有页脚，不改页码）')+'。\n可以按 Ctrl+Z 撤销。是否执行？'))return '已取消。';
-    var fs=fontSet(a),mincho=pick(fs,['游明朝','Yu Mincho','ＭＳ 明朝','MS Mincho','宋体']),gothic=pick(fs,['游ゴシック','Yu Gothic','ＭＳ ゴシック','MS Gothic','黑体']);
+    var fs=fontSet(a),mincho=pick(fs,['游明朝','Yu Mincho','ＭＳ 明朝','MS Mincho','游明朝体','YuMincho','ヒラギノ明朝 ProN','Hiragino Mincho ProN'],'游明朝'),gothic=pick(fs,['游ゴシック','Yu Gothic','ＭＳ ゴシック','MS Gothic','游ゴシック体','YuGothic','ヒラギノ角ゴ ProN','Hiragino Kaku Gothic ProN'],'游ゴシック');
     pageSetup(d,[35,30,30,30]);var ps=paragraphsOf(d.Content),ti=titleIndex(ps,true),recipientEnd=-1,n={title:0,head:0,body:0};ps.forEach(function(p,i){if(i<ti&&/(御中|様|各位)$/.test(String(p.Range.Text).trim()))recipientEnd=i;});
     ps.forEach(function(p,i){var r=R(d,p),t=String(r.Text).trim();if(r.Information(12))return;if(!bare(t))return;
       lineSpacing(r,18);r.ParagraphFormat.SpaceBefore=0;r.ParagraphFormat.SpaceAfter=0;
@@ -232,4 +232,5 @@
   reg('addCjkSpace','中英文间加空格','中文和英文、数字之间加半角空格','spacing',cjkSpace(true));
   reg('removeCjkSpace','去掉中英文空格','删除中文和英文、数字之间的空格','spacing',cjkSpace(false));
   T.DocPlus={scanBlank:scanBlank,HEAD:HEAD,OPT:OPT};
+  T.register({id:'probeFonts',label:'probe',desc:'probe',icon:'text',group:'format',hosts:{wps:function(c){var s=fontSet(c.a),k=s?Object.keys(s):[];return 'fonts '+k.length+': '+k.filter(function(x){return /[\u3040-\u30ff\u3400-\u9fff]|Mincho|Gothic|Hiragino|Song|Fang|Kai|Hei/i.test(x);}).slice(0,120).join(', ');}}});
 })(window);
