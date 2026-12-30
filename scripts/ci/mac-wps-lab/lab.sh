@@ -1,5 +1,5 @@
 #!/bin/bash
-# 第四轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
+# 第五轮：装 WPS、过第一次打开的画面（同意金山的条款；不登录、不试用、不付款）、装下载页的工具箱、看那一栏出不出来。
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
 ROOT="$(pwd)"; LAB="$ROOT/scripts/ci/mac-wps-lab"; ED="$1"; N=0; A="$(uname -m)"
@@ -38,16 +38,18 @@ nohup node --import "$LAB/log-requests.mjs" server.mjs > /tmp/server.log 2>&1 & 
 cp "$LAB/docs.mjs" ./lab-docs.mjs; node lab-docs.mjs; rm lab-docs.mjs; cp "$LAB/plain.xlsx" /tmp/lab/plain.xlsx; cp "$LAB/plain.pptx" /tmp/lab/plain.pptx; ls -la /tmp/lab; cd "$ROOT"
 where(){ find ~/Library/Containers ~/Library/Group\ Containers ~/.kingsoft -maxdepth 7 \( -name 'publish.xml*' -o -name jsaddons \) 2>/dev/null; ls -d ~/Library/Containers/*ingsoft* 2>/dev/null; }
 
+# 登录窗口只关掉，不登录；挡路的提示点 OK。
+clean(){ lim 40 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'set r to ""' -e 'repeat 3 times' -e 'repeat with w in (get windows)' -e 'try' -e 'set n to name of w as text' -e 'if n contains "Login" or n contains "登录" or n contains "Sign In" then' -e 'click (first button of w whose description is "close button")' -e 'set r to r & "closed " & n & "; "' -e 'delay 2' -e 'else if exists (button "OK" of w) then' -e 'click button "OK" of w' -e 'set r to r & "ok; "' -e 'delay 1' -e 'end if' -e 'end try' -e 'end repeat' -e 'end repeat' -e 'return r' -e 'end tell'; }
+wins(){ lim 20 osascript -e 'tell application "System Events" to tell process "wpsoffice" to get name of windows'; }
+quit(){ lim 10 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'keystroke "q" using command down' -e 'end tell'; sleep 5; pkill -x wpsoffice; pkill -f promecef; sleep 3; }
+look(){ open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 16; clean; sleep 5; wins; shot "$2-$1"; asked; }
 say "first start"
-open -a /Applications/wpsoffice.app /tmp/lab/weekly.docx; sleep 20; shot first-1; lim 40 osascript "$LAB/ax.applescript" wpsoffice tree 6 | cut -c1-160 | head -50
-agree; shot first-2; ax tree 7 | head -70
-sleep 10; shot first-4; ps axo pid,comm | grep -i wps | head; where; asked
-
-for f in plain.xlsx weekly.docx; do open -a /Applications/wpsoffice.app /tmp/lab/$f; sleep 14; shot "before-$f"; asked; done
-say "second start, after the container exists"
-lim 10 osascript -e 'tell application "System Events" to tell process "wpsoffice"' -e 'set frontmost to true' -e 'keystroke "q" using command down' -e 'end tell'; sleep 6; shot quit-1 20; pkill -x wpsoffice; sleep 3
-bash "$T/install.command" </dev/null 2>&1 | grep -i "登记\|WPS" ; launchctl bootout gui/$(id -u)/com.officetoolbox.server 2>/dev/null; sleep 2; curl -s -o /dev/null -m 3 -w 'health %{http_code}\n' http://127.0.0.1:39127/api/health || { cd "$(dirname "$SRV")"; nohup node --import "$LAB/log-requests.mjs" server.mjs > /tmp/server.log 2>&1 & sleep 4; cd "$ROOT"; }
-where; agree_again(){ ax tree 3 | grep -q "Start Now" && agree; }; for f in weekly.docx plain.xlsx plain.pptx; do say $f; open -a /Applications/wpsoffice.app /tmp/lab/$f; sleep 18; agree_again; shot "again-$f"; ax tree 9 | grep -v "|  |  | $" | head -60; hit '办公工具箱' && { sleep 6; shot "tab-$f"; }; asked; done
-hit '打开工具箱' && { sleep 10; shot pane; asked; }
-tail -5 /tmp/server.log
+open -a /Applications/wpsoffice.app /tmp/lab/weekly.docx; sleep 20; agree; clean; sleep 6; wins; shot first; asked; where
+say "A: registered only in ~/.kingsoft (what the package does now)"
+quit; look weekly.docx plain
+say "B: also registered inside the container"
+quit; B=com.kingsoft.wpsoffice.mac; [ "$ED" = cn ] || B=$B.global; J=~/Library/Containers/$B/Data/.kingsoft/wps/jsaddons
+ls -la "$J"; mkdir -p "$J"; cp ~/.kingsoft/wps/jsaddons/publish.xml "$J/publish.xml"; cat "$J/publish.xml"
+for f in weekly.docx plain.xlsx plain.pptx; do say $f; look $f box; ax tree 9 | grep -v "|  |  | $" | grep -i "工具箱\|toolbox\|Tools\|信任\|allow"; hit '办公工具箱$' ; sleep 6; shot "tab-$f"; hit '打开工具箱|开工具箱' && { sleep 10; shot "pane-$f"; }; asked; done
+find "$J" -maxdepth 2 | head; tail -5 /tmp/server.log
 exit 0
