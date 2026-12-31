@@ -30,8 +30,8 @@ case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那�
   if let f = ls.first(where: { ["File name", "文件名", "文件名称", "ファイル名"].contains(one($0).trimmingCharacters(in: CharacterSet(charactersIn: ":： "))) }), ls.contains(where: { one($0).hasPrefix("File type") || one($0).hasPrefix("文件类型") || one($0).hasPrefix("ファイルの種類") || one($0).hasPrefix("ファイル形式") || one($0).hasPrefix("ファイルタイプ") }) {
     let rows = ls.filter { $0.y < f.y - 20 && $0.y > f.y - 420 && $0.x > f.x - 60 && $0.x < f.x + 330 && $0.t.range(of: "\\.(docx|xlsx|pptx)", options: .regularExpression) != nil }
     if let r = rows.first(where: { $0.t.contains("pick") }) ?? rows.min(by: { $0.y < $1.y }) { print("FILE \(Int(r.x)) \(Int(r.y))") } else { print("FILE") }; exit(0) }
-  if ls.contains(where: { ["Cancel", "取消", "キャンセル"].contains(one($0)) }) && !ls.contains(where: { ["OK", "确定", "はい"].contains(one($0)) }) { print("RETURN " + ls.filter { $0.t.count > 8 }.map { $0.t }.joined(separator: " ")); exit(0) }
-  if let ok = ls.first(where: { ["OK", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
+  if ls.contains(where: { ["Cancel", "取消", "キャンセル"].contains(one($0)) }) && !ls.contains(where: { ["OK", "oK", "0K", "Ok", "ok", "确定", "はい"].contains(one($0)) }) { print("RETURN " + ls.filter { $0.t.count > 8 }.map { $0.t }.joined(separator: " ")); exit(0) }
+  if let ok = ls.first(where: { ["OK", "oK", "0K", "Ok", "ok", "确定", "はい"].contains($0.t.trimmingCharacters(in: .whitespaces)) }) {
     let t = ls.filter { $0.y < ok.y - 8 && $0.y > ok.y - 190 && abs($0.x - (ok.x - 90)) < 230 }.sorted { $0.y < $1.y }.map { $0.t }.joined(separator: " ")
     print("\(Int(ok.x)) \(Int(ok.y)) \(t)") }
 case "key": // 按一个键：36 回车、53 退出

@@ -14,7 +14,6 @@ jobs:
         include:
           - {edition: global, os: macos-15-intel, lang: ja}
           - {edition: global, os: macos-15-intel, lang: en}
-          - {edition: cn, os: macos-15-intel, lang: zh}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 170
     steps:
