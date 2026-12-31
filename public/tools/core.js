@@ -31,11 +31,20 @@
       var end=reach(at+len),start=len?reach(at+1)-1:end;if(end-start!==len)return null;r=d.Range(start,end);}// 批注正好插在这几个字中间：不动，免得把批注一起删了
     return len&&r.Text!=null&&String(r.Text)!==expect?null:r;}
   function missed(n){return n?'\n有 '+n+' 处因为文字里有域或隐藏内容，位置对不上，没有改，请手动看一下。':'';}
-  function wordSelection(a){var s=a.Selection;if(!s||!String(s.Text||'').replace(/[\r\n\u0007\s]/g,''))throw Error('请先在正文里选中要处理的文字。');if(String(s.Text).length>50000)throw Error('一次最多处理 5 万字，请缩小选区。');return s;}
+  // WPS 里只放着光标、没有选中时，Selection.Text 也会给出后面那个字：开头和结尾在同一处就是没有选中。
+  function caret(s){try{var b=s.Start,e=s.End;return typeof b==='number'&&typeof e==='number'&&b===e;}catch(x){return false;}}
+  function selText(s){return !s||caret(s)?'':String(s.Text||'');}
+  // 打开文件、选文件夹的窗口是 WPS 画的，标题和文件类型要自己先换成界面的语言。
+  function shown(s){var t=i18n();return t&&t.t?t.t(s):s;}
+  // Mac 的路径用 /，Windows 用 \。
+  function sepOf(p){p=String(p);return /\//.test(p)&&!/\\/.test(p)?'/':'\\';}
+  function wordSelection(a){var s=a.Selection;if(!s||!selText(s).replace(/[\r\n\u0007\s]/g,''))throw Error('请先在正文里选中要处理的文字。');if(String(s.Text).length>50000)throw Error('一次最多处理 5 万字，请缩小选区。');return s;}
   // 全选整张表、点列标选中整列时，只处理有内容的那一块（2026-12-30 真机：Ctrl+A 按两下后好几个工具都说“选区太大”）。
   function usedPart(a,r){var ws=a.ActiveSheet,u=ws&&ws.UsedRange;if(!u||!u.Rows||!ws.Range)return r;
     var r1=Math.max(Number(r.Row),Number(u.Row)),c1=Math.max(Number(r.Column),Number(u.Column)),r2=Math.min(Number(r.Row)+Number(r.Rows.Count),Number(u.Row)+Number(u.Rows.Count))-1,c2=Math.min(Number(r.Column)+Number(r.Columns.Count),Number(u.Column)+Number(u.Columns.Count))-1;
     if(!(r1>0&&c1>0&&r2>0&&c2>0))return r;if(r2<r1||c2<c1)throw Error('选区里没有内容。');return ws.Range(ws.Cells.Item(r1,c1),ws.Cells.Item(r2,c2));}
+  // 不经过 cells() 的工具也一样：选中整张表、整列时只看有内容的那一块，不然会一个个格子数到卡死。
+  function trimmed(a,r){return Number(r.Rows.Count)>1000||Number(r.Columns.Count)>50?usedPart(a,r):r;}
   function cells(a){var r=a.Selection;if(!r||!r.Rows||!r.Columns)throw Error('请先选择单元格区域。');if(r.Areas&&r.Areas.Count>1)throw Error('请先选择一片连续的单元格区域。');if(r.Rows.Count>1000||r.Columns.Count>50){r=usedPart(a,r);if(r.Rows.Count>1000||r.Columns.Count>50)throw Error('选区超过 1000 行或 50 列，请缩小范围。');}if(a.ActiveSheet.ProtectContents)throw Error('工作表已受保护，请在可编辑副本中操作。');return r;}
   function rgb(r,g,b){return r+g*256+b*65536;}
   function tableInput(options){var text=String(options.text||'').replace(/\r/g,'').replace(/^\n+|\n+$/g,'');if(!text.trim())throw Error('请先填写表格内容。');var rows=text.split('\n').map(function(line){return line.split('\t');});var cols=Math.max.apply(null,rows.map(function(row){return row.length;}));if(rows.length>20||cols>10)throw Error('快速插入最多 20 行、10 列，请拆分内容。');if(text.length>10000)throw Error('内容过长，请缩小范围。');rows.forEach(function(row){while(row.length<cols)row.push('');});return rows;}
@@ -125,5 +134,5 @@
     wpp:['unifyDeckFont','removeAnimations','removeNotes','unifyTitles','slideNumbers','bodySpacing','applyDesign','arrangeVisuals','sendToDoc','insertLatest','insertTransfer']};
   async function runFromUi(id,options){var h=host(),tool=describe(id,h);if(['capture','pasteBarCollect','saveCard','backupFile','exportPdf','printPreflight','sheetCheck','rangeToImage','exportSheets','batchPdf','saveLinkedModule'].indexOf(id)<0&&(SELF_ASK[h]||[]).indexOf(id)<0&&!(tool&&tool.ownConfirm&&tool.ownConfirm.indexOf(h)>=0)){var note=h==='wpp'?'\n部分演示操作无法撤销，建议先保存副本。':'';if(!ask('将执行“'+(tool&&tool.label||id)+'”，修改当前文档或选区。是否继续？'+note))return '已取消。';}return run(id,options);}
   root.OfficeTools={beginWorkflow:beginWorkflow,endWorkflow:endWorkflow,workflowActive:function(){return !!workflow;},run:run,runFromUi:runFromUi,selfAsk:SELF_ASK,host:host,app:app,tableInput:tableInput,version:VERSION,register:register,list:list,describe:describe,hidden:hidden,setHidden:setHidden,isHidden:isHidden,prefsStamp:prefsStamp,ribbonStamp:ribbonStamp,ready:ready,settings:settings,environment:environment,reportHost:reportHost,
-    lib:{labels:labels,mark:mark,markTitle:markTitle,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,pieces:pieces,spot:spot,missed:missed,cells:cells,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
+    lib:{labels:labels,mark:mark,markTitle:markTitle,ask:ask,localFont:localFont,RESTART:RESTART,active:active,identity:identity,wordSelection:wordSelection,selText:selText,shown:shown,sepOf:sepOf,pieces:pieces,spot:spot,missed:missed,cells:cells,trimmed:trimmed,rgb:rgb,tableInput:tableInput,localFetch:localFetch,api:api,selectedEnd:selectedEnd,replaceOptions:replaceOptions,position:position}};
 })(window);

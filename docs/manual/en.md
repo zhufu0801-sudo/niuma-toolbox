@@ -33,7 +33,7 @@ Ordinary formatting, data cleanup, templates, PDF tools, and masking run locally
 
 Begin with a saved, small sample. Text selections, the active cell, and the current slide determine many operation targets. Whole-document, batch, and file-generation operations may extend beyond the selection. Read confirmations, inspect results, and then save. The toolbox does not automatically send fax or email or start physical printing.
 
-This manual covers version 0.17.0. The Mac edition has not completed full testing on real machines. The Microsoft Office edition was tested in Microsoft 365 for Windows; see “Microsoft Office differences” for the scope. Please report problems through GitHub Issues.
+This manual covers version 0.17.0. The Mac edition was tested tool by tool in WPS for Mac, but its buttons inside Office for Mac were not tested. The Microsoft Office edition was tested in Microsoft 365 for Windows; see “Microsoft Office differences” for the scope. Please report problems through GitHub Issues.
 
 <a id="install"></a>
 ## 2 Installation and removal
@@ -55,7 +55,7 @@ To upgrade, extract the new version into a new folder and double-click Start.cmd
 3. You or IT decide whether to trust the Office localhost certificate. macOS may ask for your login password.
 4. Fully quit and reopen the host. In Office, open it from Home, Add-ins; older versions list it under Insert, Add-ins, My Add-ins.
 
-Mac WPS add-in support varies by version. System OCR needs macOS 11 or later for Chinese and 13 or later for Japanese. Features such as PDF image extraction may be unavailable without their image component. Installation, the local service, PDF tools, the Finder context menu, system OCR, clipboard history, and uninstall were tested on GitHub’s Mac machines. The buttons inside WPS for Mac and Office for Mac were not tested.
+Mac WPS add-in support varies by version. System OCR needs macOS 11 or later for Chinese and 13 or later for Japanese. Features such as PDF image extraction may be unavailable without their image component. Installation, the local service, PDF tools, the Finder context menu, system OCR, clipboard history, and uninstall were tested on GitHub’s Mac machines. The tools inside WPS for Mac 12.1 (international and Chinese editions) were also used one by one. The buttons inside Office for Mac were not tested.
 
 Differences from Windows: the tab does not appear by itself in Office, so open it from Add-ins each time; converting Office files to PDF inside WPS before merging is not available.
 

@@ -43,7 +43,7 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 - **中文、日文、英文**：三种界面都有，在设置里切换。中国公文、日本商务文书、日本年号、审批盖章栏、竖排都考虑到了。
 - **AI 可选**：想用 AI 写作、翻译时，接入你自己的 API；不接也不影响其他功能。
 
-> 现在是公开测试版（0.17.0）。Windows + WPS 测得最多；Microsoft Office 版在 Windows 的 Microsoft 365 里逐个工具测过。Mac 版测过安装、PDF、右键菜单、图片转文字和卸载，WPS、Office 里的按钮还没有在 Mac 上测过。用于重要文件前请先备份。
+> 现在是公开测试版（0.17.0）。Windows + WPS 测得最多；Microsoft Office 版在 Windows 的 Microsoft 365 里逐个工具测过。Mac 版测过安装、PDF、右键菜单、图片转文字和卸载，也在 Mac 版 WPS（中国版和国际版）里逐个用过工具；Mac 版 Office 里的按钮还没有测过。用于重要文件前请先备份。
 
 ## 0.17.0 的变化
 
@@ -166,7 +166,7 @@ npm start       # 启动本机服务
 
 ### WPS 和 Microsoft Office 都能用吗？
 
-Windows 上都能用；有些按钮只在 WPS 里有。Mac 版是测试版，WPS 和 Office 里的按钮还没有在 Mac 上测过。
+Windows 上都能用；有些按钮只在 WPS 里有。Mac 版是测试版：Mac 版 WPS 里的工具逐个用过，Mac 版 Office 里的按钮还没有测过。
 
 ### WPS 文字里怎么一次删掉空白页？
 

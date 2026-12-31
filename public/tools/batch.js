@@ -5,15 +5,15 @@
   var T=root.OfficeTools;if(!T)return;var L=T.lib;
   var MAX=100;
   var KINDS={wps:{desc:'文字文档',pattern:'*.docx;*.doc;*.wps;*.rtf;*.docm',re:/\.(docx?|wps|rtf|docm)$/i},et:{desc:'表格',pattern:'*.xlsx;*.xls;*.et;*.xlsm;*.csv',re:/\.(xlsx?|et|xlsm|csv)$/i},wpp:{desc:'演示文稿',pattern:'*.pptx;*.ppt;*.dps;*.pptm',re:/\.(pptx?|dps|pptm)$/i}};
-  function sepOf(p){return /\//.test(p)&&!/\\/.test(p)?'/':'\\';}
-  function join(folder,name){folder=String(folder).replace(/[\\\/]+$/,'');return folder+sepOf(folder)+name;}
+  function join(folder,name){folder=String(folder).replace(/[\\\/]+$/,'');return folder+L.sepOf(folder)+name;}
   function baseName(p){return String(p).split(/[\\\/]/).pop();}
   function stem(p){return baseName(p).replace(/\.[^.]+$/,'');}
   function dirOf(p){var s=String(p),i=Math.max(s.lastIndexOf('\\'),s.lastIndexOf('/'));return i>0?s.slice(0,i):'';}
   function clean(name){return String(name).replace(/[\\\/:*?"<>|\r\n\t\x07\x0b\x0c]/g,'_').replace(/\s+/g,' ').trim().slice(0,60)||'未命名';}
-  function pickFiles(a,h,title){var k=KINDS[h],dlg=a.FileDialog(3);dlg.Title=title;dlg.AllowMultiSelect=true;try{dlg.Filters.Clear();dlg.Filters.Add(k.desc,k.pattern);}catch(ignore){}if(dlg.Show()!==-1)return null;var list=[];for(var i=1;i<=dlg.SelectedItems.Count;i++)list.push(String(dlg.SelectedItems.Item(i)));
+  function copyTag(zh,ja,en){var i=root.OfficeI18n,l=i&&i.lang?i.lang():'zh';return l==='ja'?ja:l==='en'?en:zh;}
+  function pickFiles(a,h,title){var k=KINDS[h],dlg=a.FileDialog(3);dlg.Title=L.shown(title);dlg.AllowMultiSelect=true;try{dlg.Filters.Clear();dlg.Filters.Add(L.shown(k.desc),k.pattern);}catch(ignore){}if(dlg.Show()!==-1)return null;var list=[];for(var i=1;i<=dlg.SelectedItems.Count;i++)list.push(String(dlg.SelectedItems.Item(i)));
     list=list.filter(function(p){return k.re.test(p);});if(!list.length)throw Error('没有选中'+k.desc+'。');if(list.length>MAX)throw Error('一次最多处理 '+MAX+' 个文件，请分批。');list.sort(function(x,y){return baseName(x).localeCompare(baseName(y),'zh-Hans-CN',{numeric:true});});return list;}
-  function pickFolder(a,title,start){var dlg=a.FileDialog(4);dlg.Title=title;try{if(start)dlg.InitialFileName=start+sepOf(start);}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1)).replace(/[\\\/]+$/,'');}
+  function pickFolder(a,title,start){var dlg=a.FileDialog(4);dlg.Title=L.shown(title);try{if(start)dlg.InitialFileName=start+L.sepOf(start);}catch(ignore){}if(dlg.Show()!==-1)return null;return String(dlg.SelectedItems.Item(1)).replace(/[\\\/]+$/,'');}
   // 核对磁盘和本批次名称；服务不可用时停止，避免覆盖。
   async function freeNames(paths){
     if(!paths.length)return [];
@@ -50,7 +50,7 @@
   async function batchReplace(c){var a=c.a,o=c.options||{},find=String(o.find||''),rep=String(o.replace==null?'':o.replace);if(!find)throw Error('请填写要查找的文字。');if(find.length>250||rep.length>250)throw Error('查找和替换的文字各不超过 250 个字。');
     var files=pickFiles(a,'wps','选择要批量替换的文字文档（可多选）');if(!files)return '已取消。';var folder=pickFolder(a,'选择改好的文档保存到哪个文件夹',dirOf(files[0]));if(!folder)return '已取消。';
     var same=files.some(function(f){return dirOf(f).toLowerCase()===folder.toLowerCase();});
-    var outs=await freeNames(files.map(function(f){return join(folder,clean(stem(f))+(same?'-替换':'')+'.docx');}));
+    var outs=await freeNames(files.map(function(f){return join(folder,clean(stem(f))+(same?copyTag('-替换','-置換','-replaced'):'')+'.docx');}));
     if(!(await L.ask('将在 '+files.length+' 个文档里把“'+find+'”换成'+(rep?'“'+rep+'”':'空（删除）')+'，改好的文档另存到：\n'+folder+'\n原文件不改。是否开始？')))return '已取消。';
     var done=[],failed=[],total=0,none=[];
     for(var i=0;i<files.length;i++){var d=null;try{d=openDoc(a,'wps',files[i]);var n=countIn(String(d.Content.Text||''),find);var stories=d.StoryRanges;
@@ -63,7 +63,7 @@
       sh.WrapFormat.AllowOverlap=true;sh.WrapFormat.Side=3;sh.WrapFormat.Type=3;sh.RelativeHorizontalPosition=0;sh.RelativeVerticalPosition=0;sh.Left=-999995;sh.Top=-999995;n++;}return n;}
   async function batchWatermark(c){var a=c.a,text=String((c.options||{}).text||'').trim();if(!text)throw Error('请填写水印文字，例如“内部资料”。');if(text.length>20)throw Error('水印文字不超过 20 个字。');
     var files=pickFiles(a,'wps','选择要加水印的文字文档（可多选）');if(!files)return '已取消。';var folder=pickFolder(a,'选择加好水印的文档保存到哪个文件夹',dirOf(files[0]));if(!folder)return '已取消。';
-    var same=files.some(function(f){return dirOf(f).toLowerCase()===folder.toLowerCase();});var outs=await freeNames(files.map(function(f){return join(folder,clean(stem(f))+(same?'-水印':'')+'.docx');}));
+    var same=files.some(function(f){return dirOf(f).toLowerCase()===folder.toLowerCase();});var outs=await freeNames(files.map(function(f){return join(folder,clean(stem(f))+(same?copyTag('-水印','-透かし','-watermark'):'')+'.docx');}));
     if(!(await L.ask('将给 '+files.length+' 个文档加上斜着的浅灰色水印“'+text+'”，另存到：\n'+folder+'\n原文件不改。是否开始？')))return '已取消。';
     var done=[],failed=[];for(var i=0;i<files.length;i++){var d=null;try{d=openDoc(a,'wps',files[i]);if(!addWatermark(d,text))throw Error('没有可以放水印的页眉');d.SaveAs2(outs[i],16);done.push(outs[i]);}catch(e){failed.push({file:files[i],error:errText(e)});}finally{if(d)closeDoc('wps',d);}}
     return report(done,failed,'加水印并另存',folder);}
@@ -95,7 +95,7 @@
       if(!(await L.ask('将把选中的内容（连图片、表格和格式）插到《'+target.Name+'》的末尾。是否继续？')))return '已取消。';
       var dest,e=Number(target.Content.End)-1;dest=target.Range(e,e);if(String(target.Range(Math.max(0,e-1),e).Text||'')!=='\r'&&e>0){dest.InsertParagraphAfter();e=Number(target.Content.End)-1;dest=target.Range(e,e);}
       dest.FormattedText=src.FormattedText;return '已发送到《'+target.Name+'》（在那个文档里可以按 Ctrl+Z 撤销）。原文没有改动。';}
-    if(h==='et'){var r=a.Selection;if(!r||!r.Cells)throw Error('请先选中要发送的单元格。');if(r.Areas&&r.Areas.Count>1)throw Error('请只选一块连续的区域。');
+    if(h==='et'){var r=a.Selection;if(!r||!r.Cells)throw Error('请先选中要发送的单元格。');if(r.Areas&&r.Areas.Count>1)throw Error('请只选一块连续的区域。');r=L.trimmed(a,r);
       var ws=target.ActiveSheet,cell=null;try{target.Activate();cell=a.ActiveCell;}catch(e){cell=null;}try{d.Activate();}catch(ignore){}if(!cell||String(cell.Worksheet.Parent.Name)!==String(target.Name))cell=ws.Range('A1');
       var dest2=cell.Resize(r.Rows.Count,r.Columns.Count),used=0;for(var i=1;i<=Math.min(r.Rows.Count,200);i++)for(var j=1;j<=Math.min(r.Columns.Count,50);j++){var v=dest2.Cells.Item(i,j).Value2;if(v!==undefined&&v!==null&&v!=='')used++;}
       if(!(await L.ask('将把选中的 '+r.Address(false,false)+' 复制到《'+target.Name+'》的“'+ws.Name+'”'+dest2.Address(false,false)+(used?'，其中 '+used+' 个单元格已有内容，会被覆盖':'')+'。WPS 表格的撤销不能还原这一步。是否继续？')))return '已取消。';

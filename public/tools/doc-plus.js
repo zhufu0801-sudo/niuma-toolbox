@@ -8,7 +8,7 @@
   function rgbHex(h){var m=/^#?([0-9a-f]{6})$/i.exec(String(h||''));if(!m)return 14281463;var n=parseInt(m[1],16);return (n>>16)+((n>>8)&255)*256+(n&255)*65536;}
   function bare(t){return String(t||'').replace(/[\r\n\x07\x0b\x0c\s　 ​]/g,'');}
   // 选区有文字就处理选区，否则（只是光标）问一次，处理全文。
-  function scope(a,d,what,preview){var s=a.Selection,has=s&&bare(s.Text).length>0;
+  function scope(a,d,what,preview){var s=a.Selection,has=s&&bare(L.selText(s)).length>0;
     if(!preview&&!L.ask(has?'将对选中的内容执行“'+what+'”。可以按 Ctrl+Z 撤销。是否执行？':'没有选中文字。要对整篇文档执行“'+what+'”吗？'))return null;return {range:has?s.Range:d.Content,all:!has};}
   function paragraphsOf(range){var list=[],ps=range.Paragraphs,n=Number(ps.Count)||0;if(n>20000)throw Error('一次最多处理 2 万个段落，请分段选择。');for(var i=1;i<=n;i++)list.push(ps.Item(i));return list;}
   // 真机发现：WPS 里通过 Paragraphs.Item(i).Range 改字体、段落格式不生效（能读不能写），所以改格式一律用 d.Range(起,止)。
@@ -52,7 +52,7 @@
 
   // ---------- 公文格式（GB/T 9704-2012）和日文商务文书格式 ----------
   function fontSet(a){var set=null;try{var f=a.FontNames,n=Number(f.Count);if(n>0){set={};for(var i=1;i<=n;i++)set[String(f.Item(i))]=1;}}catch(ignore){}return set;}
-  function pick(set,list){if(!set)return list[list.length-1];for(var i=0;i<list.length;i++)if(set[list[i]])return list[i];return list[list.length-1];}
+  function pick(set,list,usual){if(!usual)usual=list[list.length-1];if(!set)return usual;for(var i=0;i<list.length;i++)if(set[list[i]])return list[i];return usual;}
   function setFont(r,name,size,bold){r.Font.NameFarEast=name;r.Font.Name=name;if(size)r.Font.Size=size;if(bold!==undefined)r.Font.Bold=bold?1:0;}
   function pageSetup(d,m){for(var i=1;i<=Number(d.Sections.Count);i++){var ps=d.Sections.Item(i).PageSetup;if(Number(ps.Orientation)!==1){ps.PageWidth=210*MM;ps.PageHeight=297*MM;}ps.TopMargin=m[0]*MM;ps.BottomMargin=m[1]*MM;ps.LeftMargin=m[2]*MM;ps.RightMargin=m[3]*MM;}}
   function footersEmpty(d){for(var i=1;i<=Number(d.Sections.Count);i++)for(var k=1;k<=3;k++){try{if(bare(d.Sections.Item(i).Footers.Item(k).Range.Text))return false;}catch(ignore){}}return true;}
@@ -90,7 +90,7 @@
   }
   function formatJa(c){
     var a=c.a,d=c.d;if(!L.ask('将按日文商务文书的常用格式排版整篇文档：A4、页边距上 35 / 下 30 / 左右 30 毫米，正文明朝体 10.5 磅，标题哥特体加粗居中，“記”居中、“以上”靠右、开头的日期靠右'+(footersEmpty(d)?'，并在页脚中间加“- 1 -”式页码':'（已有页脚，不改页码）')+'。\n可以按 Ctrl+Z 撤销。是否执行？'))return '已取消。';
-    var fs=fontSet(a),mincho=pick(fs,['游明朝','Yu Mincho','ＭＳ 明朝','MS Mincho','宋体']),gothic=pick(fs,['游ゴシック','Yu Gothic','ＭＳ ゴシック','MS Gothic','黑体']);
+    var fs=fontSet(a),mincho=pick(fs,['游明朝','Yu Mincho','ＭＳ 明朝','MS Mincho','游明朝体','YuMincho','ヒラギノ明朝 ProN','Hiragino Mincho ProN'],'游明朝'),gothic=pick(fs,['游ゴシック','Yu Gothic','ＭＳ ゴシック','MS Gothic','游ゴシック体','YuGothic','ヒラギノ角ゴ ProN','Hiragino Kaku Gothic ProN'],'游ゴシック');
     pageSetup(d,[35,30,30,30]);var ps=paragraphsOf(d.Content),ti=titleIndex(ps,true),recipientEnd=-1,n={title:0,head:0,body:0};ps.forEach(function(p,i){if(i<ti&&/(御中|様|各位)$/.test(String(p.Range.Text).trim()))recipientEnd=i;});
     ps.forEach(function(p,i){var r=R(d,p),t=String(r.Text).trim();if(r.Information(12))return;if(!bare(t))return;
       lineSpacing(r,18);r.ParagraphFormat.SpaceBefore=0;r.ParagraphFormat.SpaceAfter=0;
@@ -116,7 +116,7 @@
 
   // ---------- 选中内容改横向 ----------
   function landscape(c){
-    var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(s.Text))throw Error('请先选中要横向显示的内容（例如一张宽表格）。');
+    var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(L.selText(s)))throw Error('请先选中要横向显示的内容（例如一张宽表格）。');
     var r=s.Range,start=Number(r.Start),end=Number(r.End),docEnd=Number(d.Content.End)-1,sec=r.Sections.Item(1),secR=sec.Range;
     if(Number(r.Sections.Count)===1&&Number(secR.Start)===start&&Number(secR.End)>=end-1){var ps=sec.PageSetup,land=Number(ps.Orientation)===1;if(!L.ask('所选内容已单独成节，将改为'+(land?'纵向':'横向')+'。可以按 Ctrl+Z 撤销。是否执行？'))return '已取消。';ps.Orientation=land?0:1;return land?'这一节原来是横向，已改回纵向。':'所选内容已单独成节，已改为横向。';}
     if(!L.ask('将在所选内容前后各插入一个“下一页”分节符，并把这部分改成横向，前后页面保持纵向。是否执行？'))return '已取消。';
@@ -189,7 +189,7 @@
   }
 
   // ---------- 中英文之间加空格 / 去空格 ----------
-  function plainSelection(a,d){var s=a.Selection,r=s&&s.Range;if(!r||!bare(r.Text))throw Error('请先选中要处理的文字（全文可按 Ctrl+A）。');
+  function plainSelection(a,d){var s=a.Selection,r=s&&s.Range;if(!r||!bare(L.selText(r)))throw Error('请先选中要处理的文字（全文可按 Ctrl+A）。');
     if(Number(r.StoryType)!==1||Number(r.Fields&&r.Fields.Count)||d.TrackRevisions)throw Error('只支持未开修订、不含域（如目录、页码）的正文选区，请缩小选区。');if(String(r.Text).length>200000)throw Error('一次最多处理 20 万字，请分段选择。');return r;}
   function cjkSpace(add){return function(c){
     var a=c.a,d=c.d,r=plainSelection(a,d),pos=[],done=0;

@@ -44,7 +44,7 @@ Office work is full of small, repetitive steps: deleting blank pages, unifying f
 - **English, Chinese and Japanese**: change the interface language in Settings. It also covers Chinese official-document format (GB/T 9704), Japanese business documents, Japanese era dates, seal boxes, vertical text and postcard addressing.
 - **Optional AI**: bring your own API key for AI writing and translation. Everything else works without it.
 
-> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; on macOS, installation, PDF tools, the Finder menu, text recognition, and uninstall were tested, but not the buttons inside WPS or Office. Back up important files first.
+> Public beta (0.17.0). Windows + WPS is the most tested setup. The Microsoft Office version was tested tool by tool in Microsoft 365 for Windows; on macOS, installation, PDF tools, the Finder menu, text recognition, and uninstall were tested, and the tools were used one by one in WPS for Mac (international and Chinese editions). The buttons inside Office for Mac have not been tested. Back up important files first.
 
 ## What changed in 0.17.0
 
@@ -160,7 +160,7 @@ It is free, needs no account, and the source is published under GPL-3.0. AI is o
 
 ### Does it work in both WPS and Microsoft Office?
 
-On Windows, yes; some buttons exist only in WPS. The Mac version is a beta, and its buttons inside WPS and Office have not been tested on a Mac yet.
+On Windows, yes; some buttons exist only in WPS. The Mac version is a beta: its tools were used one by one in WPS for Mac, but its buttons inside Office for Mac have not been tested yet.
 
 ### How do I delete blank pages in WPS Writer in one go?
 

@@ -7,7 +7,7 @@
   function addr(c){return String(typeof c.Address==='function'?c.Address(false,false):c.Address);}
   var S=root.OfficeSheetLogic,classify=S.classify,report=S.report;
   T.register({id:'sheetCheck',label:'表格体检',desc:'找出查不到、求和不对、数字变样的原因',icon:'check',group:'sheetplus',undo:false,hosts:{et:function(c){
-    var a=c.a,ws=a.ActiveSheet,sel=a.Selection,range=sel&&n(sel.Rows.Count)*n(sel.Columns.Count)>1?sel:ws.UsedRange,total=n(range.Rows.Count)*n(range.Columns.Count);
+    var a=c.a,ws=a.ActiveSheet,sel=a.Selection;if(sel&&sel.Rows&&sel.Columns)sel=T.lib.trimmed(a,sel);var range=sel&&n(sel.Rows.Count)*n(sel.Columns.Count)>1?sel:ws.UsedRange,total=n(range.Rows.Count)*n(range.Columns.Count);
     if(total>200000)throw Error('检查范围超过 20 万个单元格，请先选中要检查的部分。');
     var found={},extra=[],scope=range===sel?'选区 '+addr(range):'整张工作表（'+addr(range)+'）';
     for(var i=1;i<=n(range.Rows.Count);i++)for(var j=1;j<=n(range.Columns.Count);j++){var cell=range.Cells.Item(i,j),v=cell.Value2,f=hasFormula(cell)?String(cell.Formula):'';if((v===undefined||v===null||v==='')&&!f)continue;

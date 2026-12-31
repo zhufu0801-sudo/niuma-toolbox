@@ -38,7 +38,7 @@
     // 实测 WPS 12.1：只设 Visible/Character 会显示成“1. 2. 3.”，要先把类型设成圆点（ppBulletUnnumbered=1）。
     soft(function(){para.ParagraphFormat.Bullet.Visible=-1;});soft(function(){para.ParagraphFormat.Bullet.Type=1;});soft(function(){para.ParagraphFormat.Bullet.Character=8226;});
     soft(function(){para.ParagraphFormat.Bullet.Font.Color.RGB=rgb(ACCENT);});
-    soft(function(){para.ParagraphFormat.SpaceWithin=1.2;para.ParagraphFormat.SpaceAfter=Math.round(bodySize*0.45);});
+    soft(function(){setLines(para,1.2);});soft(function(){if(lineRule(para.ParagraphFormat,'LineRuleAfter',false))para.ParagraphFormat.SpaceAfter=Math.round(bodySize*0.45);});
   }
   // 表格页：表头用设置里的“表头颜色”，数据行隔行浅底纹，细分隔线；原内容自带格式时保留原格式。
   function tableLook(grid,values,hasFormat){
@@ -155,10 +155,19 @@
     var on=0,boxes=0;for(var i=1;i<=n;i++){var s=d.Slides.Item(i),want=!(skip&&i===1);try{s.HeadersFooters.SlideNumber.Visible=want;if(want)on++;continue;}catch(ignore){}
       if(!want)continue;try{var w=d.PageSetup.SlideWidth,h=d.PageSetup.SlideHeight,box=s.Shapes.AddTextbox(1,w-90,h-40,70,26);box.Name='办公工具箱页码';var tr=box.TextFrame.TextRange;tr.Text=String(i);tr.Font.Size=12;tr.Font.Color.RGB=8421504;tr.ParagraphFormat.Alignment=3;boxes++;}catch(ignore){}}
     return on?'已给 '+on+' 页打开页码'+(skip?'，封面不显示':'')+'。页码位置和样式跟着母版，可以在“视图 → 幻灯片母版”里调整。':'这个版本不支持自动页码，已在 '+boxes+' 页右下角加了页码文本框（调整页面顺序后需要重新加）。';}
-  function bodySpacing(c){var d=c.a.ActivePresentation,o=c.options||{},line=Number(o.line)||1.2;if(!(line>=0.8&&line<=3))throw Error('行距请填 0.8～3 倍。');var frames=0,paras=0;
+  // 行距按“倍数”设。Mac 版 WPS 有时把 1.2 倍存成 1.2 磅（字全叠在一起），所以设完读回来核对；不行就退回原样。
+  // 2026-12-31 在真的 Mac 版 WPS 里试出来：那里“是不是倍数”这个开关是反的（写 true 变成磅，写 0 才是倍数），读出来的值是对的。
+  // 所以先读，已经对就不碰它；不对再换几种写法，读回来对了才算。
+  function lineRule(pf,key,lines){var ok=function(){var r=pf[key];return r===undefined||(r!==false&&Number(r)!==0)===lines;};if(ok())return true;
+    var tries=lines?[true,-1,0]:[false,0,-1];for(var i=0;i<tries.length;i++){try{pf[key]=tries[i];}catch(ignore){}if(ok())return true;}return false;}
+  function setLines(range,lines){var pf=range.ParagraphFormat,was=Number(pf.SpaceWithin),r=pf.LineRuleWithin,rule=r!==false&&Number(r)!==0;
+    if(lineRule(pf,'LineRuleWithin',true)){pf.SpaceWithin=lines;if(lineRule(pf,'LineRuleWithin',true)&&Math.abs(Number(pf.SpaceWithin)-lines)<0.02)return true;}
+    if(lineRule(pf,'LineRuleWithin',rule)&&was>0)pf.SpaceWithin=was;return false;}
+  function bodySpacing(c){var d=c.a.ActivePresentation,o=c.options||{},line=Number(o.line)||1.2;if(!(line>=0.8&&line<=3))throw Error('行距请填 0.8～3 倍。');var frames=0,paras=0,failed=0;
     if(!L.ask('将把所有页正文文字框（不含标题）的行距统一为 '+line+' 倍，段后留 6 磅。是否执行？'+KEEP))return '已取消。';
-    for(var i=1;i<=d.Slides.Count;i++){var shapes=d.Slides.Item(i).Shapes;for(var k=1;k<=shapes.Count;k++){var sh=shapes.Item(k),isTitle=false;try{var t=Number(sh.PlaceholderFormat.Type);isTitle=t===1||t===3;}catch(ignore){}if(isTitle)continue;try{if(!sh.HasTextFrame||!String(sh.TextFrame.TextRange.Text||'').trim())continue;var pf=sh.TextFrame.TextRange.ParagraphFormat;pf.LineRuleWithin=true;pf.SpaceWithin=line;pf.LineRuleAfter=false;pf.SpaceAfter=6;frames++;paras+=Number(sh.TextFrame.TextRange.Paragraphs().Count)||0;}catch(ignore){}}}
-    return '已统一 '+frames+' 个文字框的行距（'+line+' 倍，段后 6 磅）。';}
+    for(var i=1;i<=d.Slides.Count;i++){var shapes=d.Slides.Item(i).Shapes;for(var k=1;k<=shapes.Count;k++){var sh=shapes.Item(k),isTitle=false;try{var t=Number(sh.PlaceholderFormat.Type);isTitle=t===1||t===3;}catch(ignore){}if(isTitle)continue;try{if(!sh.HasTextFrame||!String(sh.TextFrame.TextRange.Text||'').trim())continue;var range=sh.TextFrame.TextRange,pf=range.ParagraphFormat;if(!setLines(range,line)){failed++;continue;}if(lineRule(pf,'LineRuleAfter',false))pf.SpaceAfter=6;frames++;paras+=Number(sh.TextFrame.TextRange.Paragraphs().Count)||0;}catch(ignore){}}}
+    if(!frames&&failed)throw Error('这个版本的 WPS 设不了倍数行距，文字没有改动。');
+    return '已统一 '+frames+' 个文字框的行距（'+line+' 倍，段后 6 磅）。'+(failed?'\n有 '+failed+' 个文字框设不了，没有改动。':'');}
   // Generated editorial decks contain slide-local artwork, so ApplyTemplate cannot reproduce their theme safely.
   function themeInk(hex){var v=hex.match(/../g).map(function(x){var n=parseInt(x,16)/255;return n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4);}),l=v[0]*.2126+v[1]*.7152+v[2]*.0722;return l>.179?'000000':'FFFFFF';}
   function themeShape(shape,font,background){
@@ -176,7 +185,7 @@
     for(var i=1;i<=d.Slides.Count;i++){var slide=d.Slides.Item(i);slide.FollowMasterBackground=0;slide.Background.Fill.Solid();slide.Background.Fill.ForeColor.RGB=rgb('#'+bg);for(var k=1;k<=slide.Shapes.Count;k++)themeShape(slide.Shapes.Item(k),font,bg);}
     return '已套用模板配色和字体，内容和位置保持不变。请逐页核对图片与文字的对比。';
   }
-  async function applyDesign(c){var a=c.a,d=a.ActivePresentation,p;if(c.options&&c.options.templateId){return applyLibraryDesign(c);}else{var dlg=a.FileDialog(3);dlg.Title='选择要套用的模板或演示文稿';dlg.AllowMultiSelect=false;try{dlg.Filters.Clear();dlg.Filters.Add('模板和演示文稿','*.potx;*.pptx;*.dpt;*.dps;*.ppt;*.pot');}catch(ignore){}if(dlg.Show()!==-1)return '已取消。';p=String(dlg.SelectedItems.Item(1));}
+  async function applyDesign(c){var a=c.a,d=a.ActivePresentation,p;if(c.options&&c.options.templateId){return applyLibraryDesign(c);}else{var dlg=a.FileDialog(3);dlg.Title=L.shown('选择要套用的模板或演示文稿');dlg.AllowMultiSelect=false;try{dlg.Filters.Clear();dlg.Filters.Add(L.shown('模板和演示文稿'),'*.potx;*.pptx;*.dpt;*.dps;*.ppt;*.pot');}catch(ignore){}if(dlg.Show()!==-1)return '已取消。';p=String(dlg.SelectedItems.Item(1));}
     if(!L.ask('将把“'+p.split(/[\\\/]/).pop()+'”的母版（背景、配色、字体、版式）套用到全部 '+d.Slides.Count+' 页。各页的文字和图片不动，但位置可能跟着新版式变化。是否执行？'+KEEP))return '已取消。';
     try{d.ApplyTemplate(p);}catch(e){throw Error('没能套用这个模板：'+String(e&&e.message||e).slice(0,80)+'。可以改用“设计 → 导入模板”。');}
     return '已套用模板，共 '+d.Slides.Count+' 页。不满意可以关闭不保存，或用备份恢复。';}

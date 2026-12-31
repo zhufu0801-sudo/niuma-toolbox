@@ -388,12 +388,13 @@ Tested:
 - Word, Excel and PowerPoint in Microsoft 365: the tab appears by itself, and the tools in the side pane were run one by one to check that the document really changes. These tests used the Chinese and Japanese interfaces.
 - PDF workspace, workflows, slide studio, content workspace and settings: used the way you would, and the created files opened and checked.
 - Mac: installation, local service, removal, PDF Tools, the Finder right-click menu, text in pictures and clipboard history.
+- WPS for Mac (international edition in English and Japanese, Chinese edition 12.1 in Chinese, not signed in): on Apple silicon, the tools in Writer, Spreadsheets and Presentation were used one by one in Chinese and most of them in English and Japanese, and the results opened and checked.
 
 - WPS Writer, Spreadsheets and Presentation with the English interface: common tools (dates, typos, spaces, splitting a sheet, slide titles, Word to slides) used the usual way on a real Windows 11 computer.
 
 Not tested yet:
 
-- Buttons inside WPS and Office for Mac.
+- Buttons inside Office for Mac.
 - Long workflows run inside WPS, and many documents open at once.
 - Centrally managed company computers and different security software.
 

@@ -46,7 +46,9 @@
   function macPath(s){return s.replace(/((?:例如 ?|例：|（|e\.g\. ?|For example: ?))C:\\((?:[^\\\s（）。]+\\)*)([^\\\s（）。]+)/g,function(m,lead,dirs,name){return lead+'/Users/'+(lang==='ja'?'ユーザー名':lang==='en'?'you':'你的用户名')+'/Documents/'+name;});}
   function macSentence(s){var m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);return has.call(MAC_TEXT,m[2])?m[1]+MAC_TEXT[m[2]]+m[3]:s;}
   // 复制、粘贴、撤销、保存这些在 Mac 上是 Command；Excel 的 Ctrl+E（快速填充）、Ctrl+G（定位）等在 Mac 上仍是 Control，不换。
-  function macKeys(s){return s.replace(/Ctrl\+([CVXZSAP])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command').replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
+  function macKeys(s){s=s.replace(/Ctrl\+([CVXZSAP])(?![A-Za-z+])/g,'Command+$1').replace(/Ctrl\+Alt\+/g,'Control+Option+').replace(/Alt\+Tab/g,'Command+Tab').replace(/Alt\+(F11|Enter)/g,'Option+$1').replace(/Ctrl(?![A-Za-z+])/g,'Command');
+    // 桌面图标的名字跟着语言；英文的本来就叫 Office Toolbox，不能换成中文。
+    return lang==='en'?s:s.replace(/“Office Toolbox”/g,'“办公工具箱”').replace(/「Office Toolbox」/g,'「オフィスツールボックス」');}
   function own(k){return lang==='ja'?(has.call(JA,k)?JA[k]:null):lang==='en'&&EN()&&has.call(EN().words,k)?EN().words[k]:null;}
   function mark(text){return MARK+String(text==null?'':text)+MARK;}
   function piece(s){var re=fragments();if(re)s=s.replace(re,function(m){return JA[m];});return s.replace(/“/g,'「').replace(/”/g,'」').replace(/，/g,'、');}
@@ -57,7 +59,7 @@
     if(lang!=='zh'){var whole=String(text),tm=whole.match(/^(\s*)([\s\S]*?)(\s*)$/),done=tm[2]?own(tm[2]):null;if(done!==null)return tm[1]+(MAC?macPath(macKeys(done)):done)+tm[3];}
     if(MAC)text=macPath(String(text));
     // 标了“用户内容”的部分先整段抽走，逐行、按句式再翻译时都碰不到它。
-    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,mine){if(lang==='zh'&&!MAC)return mine;paths.push(mine);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|tmp|var)\/)[^\r\n<>|"⁣]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
+    var paths=[],s=String(text).replace(new RegExp(MARK+'([^'+MARK+']*)'+MARK,'g'),function(m,mine){if(lang==='zh'&&!MAC)return mine;paths.push(mine);return '\uE100'+(paths.length-1)+'\uE101';}).replace(/(?:[A-Za-z]:[\\/]|\\\\|\/(?:Users|home|Volumes|private|tmp|var)\/)[^\r\n<>|"⁣。]*/g,function(p){paths.push(p);return '\uE100'+(paths.length-1)+'\uE101';});
     // 只还原本次替换的占位符；多行消息逐行再翻译时，外层的占位符要留给外层还原。
     var out=translateCore(s);if(MAC)out=macKeys(out);
     return out.replace(/\uE100(\d+)\uE101/g,function(m,i){return Number(i)<paths.length?paths[Number(i)]:m;});

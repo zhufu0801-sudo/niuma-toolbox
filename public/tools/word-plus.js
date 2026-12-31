@@ -4,7 +4,7 @@
   'use strict';
   var T=root.OfficeTools,L=T.lib;
   function bare(t){return String(t||'').replace(/[\r\n\x07\x0b\x0c\s　 ​]/g,'');}
-  function scope(a,d,what){var s=a.Selection,has=s&&bare(s.Text).length>0;if(has)return s.Range;if(!L.ask('没有选中文字。要对整篇文档执行“'+what+'”吗？'))return null;return d.Content;}
+  function scope(a,d,what){var s=a.Selection,has=s&&bare(L.selText(s)).length>0;if(has)return s.Range;if(!L.ask('没有选中文字。要对整篇文档执行“'+what+'”吗？'))return null;return d.Content;}
   // ---- 化学式和单位上下标 ----
   // 单位：m2、cm3、km2 等的数字改上标；化学式：只由元素符号和数字组成、含数字的词（H2O、CO2、H2SO4），数字改下标。
   var ELEMENTS='H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Ti Cr Mn Fe Co Ni Cu Zn Br Ag Sn I Ba Au Hg Pb'.split(' ');
@@ -21,7 +21,7 @@
     if(!done)return '没有找到要改的内容（如 m2、cm3、H2O、CO2）。';
     return '已设置 '+done+' 处上标 / 下标：'+words.slice(0,8).join('、')+(words.length>8?'…':'')+'（可按 Ctrl+Z 撤销）。';}
   // ---- 落款靠右 ----
-  function alignSignature(c){var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(s.Text))throw Error('请先选中落款的几行（单位名称、日期等）。');var ps=s.Range.Paragraphs,n=Number(ps.Count)||0;if(n>12)throw Error('选中的段落太多了：落款通常只有几行，请只选落款部分。');var fixed=0;
+  function alignSignature(c){var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(L.selText(s)))throw Error('请先选中落款的几行（单位名称、日期等）。');var ps=s.Range.Paragraphs,n=Number(ps.Count)||0;if(n>12)throw Error('选中的段落太多了：落款通常只有几行，请只选落款部分。');var fixed=0;
     for(var i=n;i>=1;i--){var pr=ps.Item(i).Range,st=Number(pr.Start),t=String(pr.Text),lead=(t.match(/^[ \t　 ]+/)||[''])[0].length;if(lead){d.Range(st,st+lead).Delete();fixed++;}var r=d.Range(Number(ps.Item(i).Range.Start),Number(ps.Item(i).Range.End));r.ParagraphFormat.Alignment=2;r.ParagraphFormat.FirstLineIndent=0;r.ParagraphFormat.CharacterUnitFirstLineIndent=0;}
     return '已把 '+n+' 行设为靠右对齐'+(fixed?'，去掉了 '+fixed+' 行前面用来对齐的空格':'')+'（可按 Ctrl+Z 撤销）。';}
   // ---- 斜线表头 ----
@@ -31,7 +31,7 @@
     else note='在这个格子里先写右上角的标题（如“月份”），回车，再写左下角的标题（如“部门”），然后再点一次本按钮排好左右。';
     return '已在左上角单元格加了斜线。'+note;}
   // ---- 合并多个文档 ----
-  function insertFiles(c){var a=c.a,d=c.d,dlg=a.FileDialog(3);dlg.Title='选择要合并进来的文档（可多选）';dlg.AllowMultiSelect=true;if(dlg.Show()!==-1)return '已取消。';
+  function insertFiles(c){var a=c.a,d=c.d,dlg=a.FileDialog(3);dlg.Title=L.shown('选择要合并进来的文档（可多选）');dlg.AllowMultiSelect=true;if(dlg.Show()!==-1)return '已取消。';
     var files=[];for(var i=1;i<=dlg.SelectedItems.Count;i++)files.push(String(dlg.SelectedItems.Item(i)));files=files.filter(function(f){return /\.(docx?|wps|wpt|rtf|txt)$/i.test(f)&&f.toLowerCase()!==String(d.FullName||'').toLowerCase();});
     if(!files.length)throw Error('没有可合并的文档（支持 doc、docx、wps、rtf、txt，不能选当前文档本身）。');files.sort(function(x,y){return x.localeCompare(y,'zh');});
     if(!L.ask('将按文件名顺序，把下面 '+files.length+' 个文档接在当前文档末尾（每个从新的一页开始），原文件不变：\n'+files.map(function(f){return f.replace(/^.*[\\\/]/,'');}).slice(0,12).join('\n')+(files.length>12?'\n…':'')+'\n是否继续？'))return '已取消。';
@@ -40,7 +40,8 @@
     return '已合并 '+ok+' 个文档'+(fail.length?'；没能合并：'+fail.join('、'):'')+'。检查无误后请另存为新文件。';}
   // ---- WPS 表格：输入内容后自动加边框 ----
   function autoBorder(c){var a=c.a,r=a.Selection;if(!r||Number(r.Areas&&r.Areas.Count||1)>1)throw Error('请选中一块连续区域（例如 A2:F500）。');if(Number(r.Rows.Count)<2&&Number(r.Columns.Count)<2)throw Error('请选中要自动加边框的整块区域（例如 A2:F500）。');
-    if(Number(r.Rows.Count)>100000)throw Error('选区太大，请少选一些行。');var tl=r.Cells.Item(1,1);try{tl.Activate();}catch(ignore){}
+    // 选中整张表或整列：从有内容的地方开始，往下多留到 1000 行，以后填的行也会有边框。
+    if(Number(r.Rows.Count)>100000||Number(r.Columns.Count)>200){var u=L.trimmed(a,r),ws=a.ActiveSheet;r=ws.Range(ws.Cells.Item(Number(u.Row),Number(u.Column)),ws.Cells.Item(Number(u.Row)+Math.max(Number(u.Rows.Count),1000)-1,Number(u.Column)+Number(u.Columns.Count)-1));}var tl=r.Cells.Item(1,1);try{tl.Activate();}catch(ignore){}
     var first=String(tl.Address(false,false)).replace(/[0-9]+$/,''),row=String(tl.Row),last=String(r.Cells.Item(1,Number(r.Columns.Count)).Address(false,false)).replace(/[0-9]+$/,''),formula='=COUNTA($'+first+row+':$'+last+row+')>0';
     var f=r.FormatConditions.Add(2,undefined,formula);[-4131,-4152,-4160,-4107].forEach(function(k){try{f.Borders.Item(k).LineStyle=1;}catch(ignore){try{f.Borders(k).LineStyle=1;}catch(e){}}});
     if(String(f.Formula1).replace(/\$/g,'').indexOf(first+row)<0){try{f.Delete();}catch(ignore){}throw Error('没能设置：请从区域左上角开始选中，再执行一次。');}
@@ -77,13 +78,13 @@
   function lineOf(r){return Number(r.Information(10))||0;}
   function squeeze(d,r){var s=Number(r.Start),e=Number(r.End);while(e>s&&/[\r\x07\n]/.test(String(d.Range(e-1,e).Text)))e--;if(e<=s)return 0;var x=d.Range(s,e);try{d.Repaginate();}catch(ig){}if(lineOf(d.Range(s,s))===lineOf(d.Range(e-1,e-1)))return 0;var sc=Number(x.Font.Scaling)||100;
     while(sc>70){sc-=5;x.Font.Scaling=sc;try{d.Repaginate();}catch(ig){}if(lineOf(d.Range(s,s))===lineOf(d.Range(e-1,e-1)))return sc;}x.Font.Scaling=100;return -1;}
-  function fitOneLine(c){var a=c.a,d=c.d,sel=a.Selection;if(!sel||!bare(sel.Text))throw Error('请先选中要挤到一行的文字，或选中表格里的几个格子。');var units=[];
+  function fitOneLine(c){var a=c.a,d=c.d,sel=a.Selection;if(!sel||!bare(L.selText(sel)))throw Error('请先选中要挤到一行的文字，或选中表格里的几个格子。');var units=[];
     try{if(Number(sel.Cells.Count)>0&&inTable(sel.Range)){for(var i=1;i<=Number(sel.Cells.Count);i++)units.push(sel.Cells.Item(i).Range);}}catch(e){}if(!units.length)paras(sel.Range).forEach(function(p){units.push(p.Range);});
     if(units.length>200)throw Error('一次最多处理 200 段或 200 个格子。');var ok=0,fail=0;units.forEach(function(u){var r=squeeze(d,u);if(r>0)ok++;else if(r<0)fail++;});
     if(!ok&&!fail)return '选中的内容本来就都在一行里。';
     return '已把 '+ok+' 处文字压到一行（字符缩放）'+(fail?'；'+fail+' 处多出的字太多，压到 70% 也放不下，请把格子拉宽或删减文字':'')+'（可按 Ctrl+Z 撤销）。';}
   // 打印超大字：选中的每个字放在新文档的一页上（横向 A4），适合做门牌、桌牌、标语。
-  function printBigText(c){var a=c.a,s=a.Selection,t=String(s&&s.Text||'').replace(/[\s\r\n\x07\x0b\x0c]/g,'');if(!t)throw Error('请先选中要放大打印的文字（例如“会议室”）。');var chars=Array.from(t);if(chars.length>60)throw Error('一次最多 60 个字。');
+  function printBigText(c){var a=c.a,s=a.Selection,t=L.selText(s).replace(/[\s\r\n\x07\x0b\x0c]/g,'');if(!t)throw Error('请先选中要放大打印的文字（例如“会议室”）。');var chars=Array.from(t);if(chars.length>60)throw Error('一次最多 60 个字。');
     var nd=a.Documents.Add(),ps=nd.PageSetup;try{ps.Orientation=1;}catch(ignore){}ps.TopMargin=28;ps.BottomMargin=28;ps.LeftMargin=28;ps.RightMargin=28;
     var r=nd.Content;r.Text=chars.join('\r');var f=nd.Content;f.Font.Name=L.localFont('黑体');try{f.Font.NameFarEast=L.localFont('黑体');}catch(ignore){}f.Font.Size=430;f.ParagraphFormat.Alignment=1;f.ParagraphFormat.SpaceBefore=0;f.ParagraphFormat.SpaceAfter=0;try{f.ParagraphFormat.LineSpacingRule=0;}catch(ignore){}
     for(var i=2;i<=Number(nd.Paragraphs.Count);i++){var pr=nd.Paragraphs.Item(i).Range;nd.Range(Number(pr.Start),Number(pr.End)).ParagraphFormat.PageBreakBefore=-1;}
@@ -106,7 +107,7 @@
     var ok=0;for(var i=hits.length-1;i>=0;i--){var h=hits[i],x=L.spot(d,h.p,h.at,h.len);if(!x)continue;x.Text='　　';ok++;}
     return '已清空 '+ok+' 处答案（可按 Ctrl+Z 撤销）。'+L.missed(hits.length-ok);}
   // 合同落款：甲方、乙方写在同一行，用制表位左右对齐，不再敲空格。
-  function contractSign(c){var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(s.Text))throw Error('请先选中“甲方：……  乙方：……”这几行落款。');var list=paras(s.Range);if(list.length>15)throw Error('选中的段落太多了，请只选落款部分。');
+  function contractSign(c){var a=c.a,d=c.d,s=a.Selection;if(!s||!bare(L.selText(s)))throw Error('请先选中“甲方：……  乙方：……”这几行落款。');var list=paras(s.Range);if(list.length>15)throw Error('选中的段落太多了，请只选落款部分。');
     var ps=d.PageSetup,width=Number(ps.PageWidth)-Number(ps.LeftMargin)-Number(ps.RightMargin),pos=Math.round(width/2),fixed=0;
     for(var i=list.length-1;i>=0;i--){var pr=list[i].Range,st=Number(pr.Start),t=String(pr.Text).replace(/[\r\x07]+$/,''),m=t.match(/^(\S.*?\S)([ 　\t]{2,}|\t)(\S.*)$/);if(!m)continue;var gs=st+m[1].length,ge=gs+m[2].length;var g=d.Range(gs,ge);if(String(g.Text)!==m[2])continue;g.Text='\t';fixed++;}
     list=paras(s.Range);list.forEach(function(p){var f=d.Range(Number(p.Range.Start),Number(p.Range.End)).ParagraphFormat;try{f.TabStops.ClearAll();}catch(ignore){}f.TabStops.Add(pos,0);f.Alignment=0;f.FirstLineIndent=0;try{f.CharacterUnitFirstLineIndent=0;}catch(ignore){}});
