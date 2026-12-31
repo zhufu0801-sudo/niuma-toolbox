@@ -52,7 +52,8 @@ sleep 8; ax tree 3 | grep -q AXCheckBox || { open -a /Applications/wpsoffice.app
 agree; clean; sleep 5; wins; shot first; asked
 # 登录窗口关掉；“信任这个加载项吗”点 OK（就是我们自己的办公工具箱）；直到那一栏出现。
 settle(){ local i; for i in $(seq 1 14); do r="$(clean)"; [ -z "$r" ] || echo "clean: $r"; screencapture -x -t png /tmp/s.png
-    if [ -n "$(ui find /tmp/s.png 'trust or not|信任|信頼|首次加载' | head -1)" ]; then echo "trust dialog at round $i"; shot "trust-$1-$i" 0; hit '^(OK|确定|信任|はい)$'
+    if [ -n "$(ui find /tmp/s.png 'can not be executed|对话框打开时|命令无法执行|実行できません' | head -1)" ]; then echo "blocked by the sign-in window at round $i"; hit '^(OK|oK|0K|ok|确定)$'; sleep 3; clean; sleep 3; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 12
+    elif [ -n "$(ui find /tmp/s.png 'trust or not|信任|信頼|首次加载' | head -1)" ]; then echo "trust dialog at round $i"; shot "trust-$1-$i" 0; hit '^(OK|确定|信任|はい)$'
     elif [ -n "$(ui find /tmp/s.png "$TAB\$" | head -1)" ]; then echo "tab at round $i"; return; fi; sleep 4; done; echo "no tab: $1"; }
 one(){ say "$1"; open -a /Applications/wpsoffice.app "/tmp/lab/$1"; sleep 14; settle "$1"; shot "b-$1"; asked; hit "^$TAB\$" || hit "$TAB\$"; sleep 8; shot "tab-$1"; hit "$OPENT|开工具箱" && { sleep 15; shot "pane-$1"; }; asked; }
 pkill -f 'Problem Reporter'; defaults write com.apple.CrashReporter DialogType none
