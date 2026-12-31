@@ -9,7 +9,7 @@ jobs:
   lab:
     strategy:
       fail-fast: false
-      max-parallel: 2   # 同时要几台 Mac 时常排不上
+      max-parallel: 1   # 同时要几台 Mac 时常排不上
       matrix:
         include:
           - {edition: global, os: macos-26, lang: ja}

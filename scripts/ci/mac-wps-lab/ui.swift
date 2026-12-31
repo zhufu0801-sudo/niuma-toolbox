@@ -27,7 +27,7 @@ case "dialog": // 找到单独的 OK／确定，打印它的坐标和上方那�
   if ls.contains(where: { ["New Folder", "新建文件夹", "新規フォルダ", "新规フォルダ"].contains(one($0)) }) {
     if let b = ls.filter({ ["Open", "Choose", "Select", "打开", "选取", "选择", "開く", "選択"].contains(one($0)) }).max(by: { $0.y < $1.y }) { print("PANEL \(Int(b.x)) \(Int(b.y))") } else { print("PANEL") }
     exit(0) }
-  if let f = ls.first(where: { ["File name", "文件名", "ファイル名"].contains(one($0).trimmingCharacters(in: CharacterSet(charactersIn: ":： "))) }), ls.contains(where: { one($0).hasPrefix("File type") || one($0).hasPrefix("文件类型") || one($0).hasPrefix("ファイルの種類") || one($0).hasPrefix("ファイル形式") || one($0).hasPrefix("ファイルタイプ") }) {
+  if let f = ls.first(where: { ["File name", "文件名", "文件名称", "ファイル名"].contains(one($0).trimmingCharacters(in: CharacterSet(charactersIn: ":： "))) }), ls.contains(where: { one($0).hasPrefix("File type") || one($0).hasPrefix("文件类型") || one($0).hasPrefix("ファイルの種類") || one($0).hasPrefix("ファイル形式") || one($0).hasPrefix("ファイルタイプ") }) {
     let rows = ls.filter { $0.y < f.y - 20 && $0.y > f.y - 420 && $0.x > f.x - 60 && $0.x < f.x + 330 && $0.t.range(of: "\\.(docx|xlsx|pptx)", options: .regularExpression) != nil }
     if let r = rows.first(where: { $0.t.contains("pick") }) ?? rows.min(by: { $0.y < $1.y }) { print("FILE \(Int(r.x)) \(Int(r.y))") } else { print("FILE") }; exit(0) }
   if ls.contains(where: { ["Cancel", "取消", "キャンセル"].contains(one($0)) }) && !ls.contains(where: { ["OK", "确定", "はい"].contains(one($0)) }) { print("RETURN " + ls.filter { $0.t.count > 8 }.map { $0.t }.joined(separator: " ")); exit(0) }
