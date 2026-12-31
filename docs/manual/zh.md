@@ -36,7 +36,7 @@
 
 开始前先保存一份小样本。文字选区、活动单元格、当前幻灯片决定许多工具的作用位置；“全部”“批量”及新文件操作可能超出当前选区。先读确认信息，再保存结果。工具箱不自动发送传真或邮件，也不自动让打印机出纸。
 
-本手册对应 0.17.0 版。Mac 版还没有完整实测；Microsoft Office 版在 Windows 的 Microsoft 365 里测过，范围见“Microsoft Office 版的差异”。遇到问题请在 GitHub Issues 反馈。
+本手册对应 0.17.0 版。Mac 版在 Mac 版 WPS 里逐个工具用过，Mac 版 Office 里的按钮没有测过；Microsoft Office 版在 Windows 的 Microsoft 365 里测过，范围见“Microsoft Office 版的差异”。遇到问题请在 GitHub Issues 反馈。
 
 <a id="install"></a>
 ## 2 安装与卸载
@@ -58,7 +58,7 @@
 3. Office 的 localhost 证书信任由本人或 IT 决定；系统可能请求登录密码。
 4. 完全退出并重开宿主。Office 从“开始 → 加载项 → 办公工具箱”打开；旧版在“插入 → 加载项 → 我的加载项”里。
 
-Mac 的 WPS 加载项支持取决于版本。系统 OCR 中文需要 macOS 11 或以后，日文需要 macOS 13 或以后；PDF 图片提取等依赖图像组件的分支可能不可用。安装、本机服务、PDF、访达右键菜单、系统 OCR、剪贴板记录和卸载在 GitHub 的 Mac 上测过；Mac 版 WPS 和 Mac 版 Office 里的按钮没有测过。
+Mac 的 WPS 加载项支持取决于版本。系统 OCR 中文需要 macOS 11 或以后，日文需要 macOS 13 或以后；PDF 图片提取等依赖图像组件的分支可能不可用。安装、本机服务、PDF、访达右键菜单、系统 OCR、剪贴板记录和卸载在 GitHub 的 Mac 上测过；Mac 版 WPS 12.1（中国版和国际版）里的工具也逐个用过。Mac 版 Office 里的按钮没有测过。
 
 和 Windows 版不同：Office 顶上不会自动出现标签，每次从“加载项”打开；不能在 WPS 里把 Office 文件转成 PDF 再合并。
 
