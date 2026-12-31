@@ -9,12 +9,12 @@ jobs:
   lab:
     strategy:
       fail-fast: false
-      max-parallel: 1   # 同时要几台 Mac 时常排不上
+      max-parallel: 2
       matrix:
         include:
-          - {edition: global, os: macos-26, lang: ja}
-          - {edition: global, os: macos-26, lang: en}
-          - {edition: cn, os: macos-26, lang: zh}
+          - {edition: global, os: macos-15-intel, lang: ja}
+          - {edition: global, os: macos-15-intel, lang: en}
+          - {edition: cn, os: macos-15-intel, lang: zh}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 170
     steps:
