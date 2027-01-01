@@ -24,6 +24,8 @@ WPS / Microsoft Office 免费开源工具箱：公文格式、删除空白页、
 
 ## 下载
 
+**不想先装？** 在[网页试用](https://app.zhizhuai.top:8715/more/toolbox/?lang=zh)里用示例文件点着试几个功能，不用安装。
+
 | 你的电脑 | 点这里下载 | 装法 |
 |---|---|---|
 | Windows 10 / 11（64 位） | [中文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [日文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [英文版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-en.zip) | 解压，双击 `Start.cmd`，选 WPS 或 Office |

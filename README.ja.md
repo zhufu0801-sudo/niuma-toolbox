@@ -23,6 +23,8 @@ WPS / Microsoft Office 向けの無料オープンソースツール：ビジネ
 
 ## ダウンロード
 
+**入れる前に試したい方へ**：[ブラウザーで体験](https://app.zhizhuai.top:8715/more/toolbox/?lang=ja)では、インストールなしで、見本のファイルを使って一部の機能を試せます。
+
 | お使いのパソコン | ダウンロード | 入れ方 |
 |---|---|---|
 | Windows 10 / 11（64 ビット） | [日本語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-ja.zip) · [中国語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64.zip) · [英語版](https://github.com/zhufu0801-sudo/niuma-toolbox/releases/download/v0.17.0/OfficeToolbox-0.17.0-Windows-x64-en.zip) | 展開して `Start.cmd` をダブルクリックし、WPS か Office を選びます |

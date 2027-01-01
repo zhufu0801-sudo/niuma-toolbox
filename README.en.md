@@ -23,6 +23,8 @@ Free open-source toolbox for WPS / Microsoft Office: document formatting, blank-
 
 ## Download
 
+**Want to look first?** [Try it in your browser](https://app.zhizhuai.top:8715/more/toolbox/?lang=en): a few of the tools with sample files, nothing to install.
+
 The interface is in English, Chinese and Japanese. The packages differ only in the default language and the manuals inside; you can change the language in Settings.
 
 | Your computer | Download | How to install |
